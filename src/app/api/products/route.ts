@@ -1,28 +1,20 @@
 import { NextResponse } from 'next/server';
 import connectDB from '@/lib/db';
 import Product from '@/models/Product';
-import { generateUniqueProductSlug } from '@/lib/products';
+import { generateUniqueProductSlug, getProductCategoryFilter } from '@/lib/products';
 import { getProductSlug } from '@/lib/productSlug';
 import { logAudit } from '@/lib/audit';
 import { getClientIp } from '@/lib/rateLimit';
 import { z } from 'zod';
+import { requiredProductText, optionalProductText } from '@/lib/productText';
+import { cartonSchema } from '@/lib/cartonSchema';
 import {
   sanitizeAssetPath,
   sanitizeSearchTerm,
-  sanitizeTextForStorage,
   sanitizeUrl,
   toSafeBoolean,
   toSafeInt,
 } from '@/lib/inputSecurity';
-
-const optionalTextField = (maxLength: number) =>
-  z.string().max(maxLength).optional().transform((value) => {
-    if (typeof value !== 'string') {
-      return undefined;
-    }
-    const sanitized = sanitizeTextForStorage(value, maxLength);
-    return sanitized || undefined;
-  });
 
 const productImageSchema = z.string().min(1).max(2048).transform((value) => {
   const safeUrl = sanitizeUrl(value, 2048);
@@ -35,25 +27,26 @@ const productImageSchema = z.string().min(1).max(2048).transform((value) => {
 }).refine((value) => Boolean(value), 'Invalid image URL');
 
 const productCreateSchema = z.object({
-  name: z.string().min(1).max(200).transform((value) => sanitizeTextForStorage(value, 200)),
-  description: z.string().min(1).max(5000).transform((value) => sanitizeTextForStorage(value, 5000)),
+  carton: cartonSchema,
+  name: requiredProductText(200),
+  description: requiredProductText(5000),
   price: z.preprocess((value) => Number(value), z.number().finite().min(0).max(100000000)),
-  category: z.string().min(1).max(120).transform((value) => sanitizeTextForStorage(value, 120)),
+  category: requiredProductText(120),
   images: z.array(productImageSchema).min(1).max(20),
   stock: z.preprocess((value) => value === undefined ? 0 : Number(value), z.number().int().min(0).max(1000000)),
   featured: z.any().optional().transform((value) => toSafeBoolean(value)),
-  composition: optionalTextField(2000),
-  dosageInstructions: optionalTextField(2000),
-  indications: optionalTextField(2000),
-  sideEffects: optionalTextField(2000),
-  precautions: optionalTextField(2000),
+  composition: optionalProductText(2000),
+  dosageInstructions: optionalProductText(2000),
+  indications: optionalProductText(2000),
+  sideEffects: optionalProductText(2000),
+  precautions: optionalProductText(2000),
   isQualityAssured: z.any().optional().transform((value) => toSafeBoolean(value)),
   isGmpCertified: z.any().optional().transform((value) => toSafeBoolean(value)),
   isWhoApproved: z.any().optional().transform((value) => toSafeBoolean(value)),
   strengthVariants: z.array(z.string().max(100)).max(20).optional().default([]),
   packagingOptions: z.array(z.string().max(200)).max(20).optional().default([]),
-  storageConditions: optionalTextField(500),
-  shelfLife: optionalTextField(100),
+  storageConditions: optionalProductText(500),
+  shelfLife: optionalProductText(100),
 }).strict();
 
 export async function GET(request: Request) {
@@ -64,7 +57,7 @@ export async function GET(request: Request) {
 
     const query: Record<string, unknown> = {};
     if (category && category !== 'All') {
-      query.category = category;
+      query.category = await getProductCategoryFilter(category);
     }
 
     const page = toSafeInt(searchParams.get('page'), 0, 0, 10000);
@@ -84,6 +77,7 @@ export async function GET(request: Request) {
 
     const transformedProducts = products.map(product => ({
       _id: product._id,
+      carton: product.carton,
       id: product._id.toString(),
       slug: getProductSlug({ name: product.name, slug: product.slug }),
       name: product.name,
@@ -184,6 +178,7 @@ export async function POST(request: Request) {
     const slug = await generateUniqueProductSlug(name);
 
     const newProduct = await Product.create({
+      carton: parsedProduct.data.carton,
       slug,
       name,
       description,

@@ -4,7 +4,8 @@ import ProductModel from '@/models/Product';
 import { Product } from '@/types/product';
 import { products as staticProducts } from '@/data/products';
 import type { Product as StaticProduct } from '@/data/products';
-import { isValidObjectId } from '@/lib/inputSecurity';
+import { escapeHtml, isValidObjectId } from '@/lib/inputSecurity';
+import { decodeProductText } from '@/lib/productText';
 import {
   extractIdentifierFromProductSegment,
   getLegacyProductSlug,
@@ -14,6 +15,7 @@ import {
 } from '@/lib/productSlug';
 
 type ProductRecord = {
+  carton?: Product['carton'];
   _id: { toString(): string };
   slug?: string;
   name: string;
@@ -43,7 +45,7 @@ const staticSlugs = new Set(
 );
 
 function toProductRecord(product: unknown): ProductRecord {
-  return product as ProductRecord;
+  return product instanceof mongoose.Document ? product.toObject<ProductRecord>() : product as ProductRecord;
 }
 
 function buildProduct(product: ProductRecord, slug: string): Product {
@@ -52,6 +54,7 @@ function buildProduct(product: ProductRecord, slug: string): Product {
 
   return {
     id: product._id.toString(),
+    carton: product.carton,
     slug,
     name: product.name,
     description: product.description,
@@ -355,6 +358,15 @@ export async function getProduct(id: string): Promise<Product | null> {
   }
 }
 
+export async function getProductCategoryFilter(category: string) {
+  const label = decodeProductText(category);
+  if (escapeHtml(label) === label) return label;
+
+  // distinct returns the stored values, including categories escaped by older saves.
+  const stored = await ProductModel.distinct<string>('category');
+  return { $in: [label, ...stored.filter(value => value !== label && decodeProductText(value) === label)] };
+}
+
 export async function getRelatedProducts(category: string, currentProductId: string, limit: number = 4): Promise<Product[]> {
   // Get related from static data
   const staticRelated = staticProducts
@@ -364,7 +376,7 @@ export async function getRelatedProducts(category: string, currentProductId: str
 
   try {
     await connectDB();
-    const query: Record<string, unknown> = { category };
+    const query: Record<string, unknown> = { category: await getProductCategoryFilter(category) };
     if (isValidObjectId(currentProductId)) {
       query._id = { $ne: new mongoose.Types.ObjectId(currentProductId) };
     }

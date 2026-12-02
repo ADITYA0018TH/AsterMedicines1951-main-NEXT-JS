@@ -7,21 +7,17 @@ import Navbar from "@/components/Navbar";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
+import ProductGallery from "@/components/ProductGallery";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
-import { ArrowLeft, CheckCircle2, Shield, AlertTriangle, ShieldCheck, Microscope, FlaskConical, Stethoscope, FileText, ArrowRight, Award, Download, Loader2, ZoomIn } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Shield, AlertTriangle, ShieldCheck, Microscope, FlaskConical, Stethoscope, FileText, ArrowRight, Award, Download, Loader2 } from "lucide-react";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Product } from "@/types/product";
 import { getProductPath, getProductSlug } from "@/lib/productSlug";
 import { toast } from "sonner";
-import dynamic from "next/dynamic";
 import { useTrackProductView } from "@/hooks/useTrackProductView";
-import { decodeHtmlEntities } from "@/lib/generateProductPDF";
-
-const ImageLightbox = dynamic(() => import("@/components/ImageLightbox"), { ssr: false });
 
 interface ProductDetailContentProps {
     product: Product;
@@ -30,18 +26,14 @@ interface ProductDetailContentProps {
 
 const ProductDetailContent = ({ product, relatedProducts }: ProductDetailContentProps) => {
     const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
-    const [lightboxOpen, setLightboxOpen] = useState(false);
-    const [lightboxIndex, setLightboxIndex] = useState(0);
-
-    const cleanCategory = useMemo(() => decodeHtmlEntities(product.category), [product.category]);
 
     // Track product view for analytics
     const productViewData = useMemo(() => ({
         productId: product.id,
         productSlug: product.slug || getProductSlug({ name: product.name }),
         productName: product.name,
-        category: cleanCategory,
-    }), [product, cleanCategory]);
+        category: product.category,
+    }), [product]);
     
     useTrackProductView(productViewData);
 
@@ -62,11 +54,6 @@ const ProductDetailContent = ({ product, relatedProducts }: ProductDetailContent
             setIsGeneratingPDF(false);
         }
     }, [product]);
-
-    const openLightbox = useCallback((index: number) => {
-        setLightboxIndex(index);
-        setLightboxOpen(true);
-    }, []);
 
     useGSAP(() => {
         gsap.registerPlugin(ScrollTrigger);
@@ -104,46 +91,7 @@ const ProductDetailContent = ({ product, relatedProducts }: ProductDetailContent
 
                         {/* LEFT COLUMN: Sticky Product Imagery */}
                         <div className="lg:col-span-5 lg:sticky lg:top-32 gsap-fade-in">
-                            <div className="bg-white dark:bg-neutral-900 rounded-[2rem] border border-slate-200 dark:border-white/10 shadow-2xl overflow-hidden relative group">
-                                {/* Decorative Gradient */}
-                                <div className="absolute inset-0 bg-gradient-to-tr from-slate-100 to-transparent dark:from-white/5 dark:to-transparent opacity-50" />
-
-                                <Carousel className="w-full relative z-10" opts={{ loop: true }}>
-                                    <CarouselContent>
-                                        {(product.images && product.images.length > 0 ? product.images : ["/placeholder.png"]).map((img, index) => (
-                                            <CarouselItem key={index}>
-                                                <button
-                                                    onClick={() => openLightbox(index)}
-                                                    className="aspect-square flex items-center justify-center p-4 sm:p-8 lg:p-12 w-full cursor-zoom-in"
-                                                >
-                                                    <div className="relative w-full h-full transition-transform duration-500 group-hover:scale-105">
-                                                        <Image
-                                                            src={img}
-                                                            alt={`${product.name} view ${index + 1}`}
-                                                            fill
-                                                            className="object-contain"
-                                                            priority={index === 0}
-                                                            sizes="(max-width: 768px) 100vw, 50vw"
-                                                        />
-                                                        {/* Zoom indicator */}
-                                                        <div className="absolute bottom-2 right-2 bg-black/50 text-white text-xs px-2 py-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1">
-                                                            <ZoomIn className="w-3 h-3" />
-                                                            Click to zoom
-                                                        </div>
-                                                    </div>
-                                                </button>
-                                            </CarouselItem>
-                                        ))}
-                                    </CarouselContent>
-
-                                    {product.images?.length > 1 && (
-                                        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2">
-                                            <CarouselPrevious className="static translate-y-0 h-10 w-10 border-0 bg-black/5 hover:bg-black/10 dark:bg-white/10 dark:text-white" />
-                                            <CarouselNext className="static translate-y-0 h-10 w-10 border-0 bg-black/5 hover:bg-black/10 dark:bg-white/10 dark:text-white" />
-                                        </div>
-                                    )}
-                                </Carousel>
-                            </div>
+                            <ProductGallery key={product.id} product={product} />
 
                             {/* Verification Badges */}
                             <div className="grid grid-cols-3 gap-2 sm:gap-4 mt-6">
@@ -167,7 +115,7 @@ const ProductDetailContent = ({ product, relatedProducts }: ProductDetailContent
                             <div>
                                 <div className="flex items-center gap-3 mb-4">
                                     <Badge variant="outline" className="text-brand-accent border-brand-accent/30 bg-brand-accent/5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider">
-                                        {cleanCategory}
+                                        {product.category}
                                     </Badge>
                                     {product.availability === "In Stock" && (
                                         <Badge variant="secondary" className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-0 px-3 py-1 rounded-full text-xs">
@@ -292,7 +240,7 @@ const ProductDetailContent = ({ product, relatedProducts }: ProductDetailContent
                                                 <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-4">Dosage Instructions</h3>
                                                 <div className="bg-slate-50 dark:bg-white/5 p-6 rounded-xl border-l-4 border-brand-accent">
                                                     <p className="text-slate-700 dark:text-slate-300 italic">
-                                                        " {product.dosageInstructions || "As prescribed by the registered medical practitioner."} "
+                                                        &quot; {product.dosageInstructions || "As prescribed by the registered medical practitioner."} &quot;
                                                     </p>
                                                 </div>
                                             </div>
@@ -379,7 +327,7 @@ const ProductDetailContent = ({ product, relatedProducts }: ProductDetailContent
                                 Related Products
                             </h2>
                             <p className="text-slate-600 dark:text-slate-400">
-                                More {cleanCategory} solutions from our catalog
+                                More {product.category} solutions from our catalog
                             </p>
                         </div>
                         <Link href="/products" className="hidden md:flex items-center text-brand-accent font-semibold hover:underline">
@@ -432,14 +380,6 @@ const ProductDetailContent = ({ product, relatedProducts }: ProductDetailContent
                 </div>
             </section>
 
-            {/* Image Lightbox */}
-            <ImageLightbox
-                images={product.images && product.images.length > 0 ? product.images : ["/placeholder.png"]}
-                initialIndex={lightboxIndex}
-                isOpen={lightboxOpen}
-                onClose={() => setLightboxOpen(false)}
-                alt={product.name}
-            />
         </div>
     );
 };

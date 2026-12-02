@@ -1,5 +1,6 @@
 import React from 'react';
 import { getProductPath } from '@/lib/productSlug';
+import { serializeJsonLd } from '@/lib/serializeJsonLd';
 
 interface ProductJsonLdProps {
   product: {
@@ -89,7 +90,7 @@ export default function ProductJsonLd({ product }: ProductJsonLdProps) {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+      dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }}
     />
   );
 }

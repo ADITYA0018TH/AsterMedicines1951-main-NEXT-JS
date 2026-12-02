@@ -20,7 +20,12 @@ import NeonCheckbox from "@/components/ui/NeonCheckbox";
 import { toast } from "sonner";
 import ImageDropzone from "@/components/ImageDropzone";
 
+import CartonEditor from "@/components/CartonEditor";
+import { getProductCarton, type ProductCarton } from "@/data/productCartons";
+
 interface Product {
+    slug?: string;
+    carton?: ProductCarton | null;
     _id: string;
     name: string;
     description: string;
@@ -56,6 +61,10 @@ function validationMessage(body: { message?: string; errors?: Record<string, { _
 const ProductFormContent = ({ product }: { product?: Product }) => {
     const { setIsOpen } = useMorphingDialog();
     const queryClient = useQueryClient();
+
+    const initialCarton = product ? getProductCarton(product) : null;
+    const [carton, setCarton] = useState(initialCarton);
+    const [uploadingCarton, setUploadingCarton] = useState(false);
 
     // Initial state based on product prop (if editing)
     const [formData, setFormData] = useState({
@@ -127,8 +136,14 @@ const ProductFormContent = ({ product }: { product?: Product }) => {
             toast.error("Upload at least one product image before saving.");
             return;
         }
+        if (uploadingCarton) return;
+        if (carton && !carton.faces.front) {
+            toast.error("Upload the front panel artwork before saving the 360° carton.");
+            return;
+        }
         const data = {
             ...formData,
+            carton: carton === initialCarton ? undefined : carton,
             price: parseFloat(formData.price),
             stock: parseInt(formData.stock),
         };
@@ -303,6 +318,7 @@ const ProductFormContent = ({ product }: { product?: Product }) => {
                         maxFiles={10}
                     />
                 </div>
+                <CartonEditor carton={carton} onChange={setCarton} busy={uploadingCarton || isSubmitting} onUploadChange={setUploadingCarton} />
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4">
                     <div className="flex items-center space-x-2 bg-secondary/50 p-4 rounded-xl border border-border">
                         <NeonCheckbox
@@ -351,7 +367,7 @@ const ProductFormContent = ({ product }: { product?: Product }) => {
                     <Button type="button" variant="outline" onClick={() => setIsOpen(false)} className="px-6 h-12 border-border hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors">
                         Cancel
                     </Button>
-                    <Button type="submit" disabled={isSubmitting} className="px-6 h-12 bg-brand-accent hover:bg-brand-accent/90 text-white font-medium rounded-lg shadow-lg hover:shadow-brand-accent/25 transition-all duration-300 group">
+                    <Button type="submit" disabled={isSubmitting || uploadingCarton} className="px-6 h-12 bg-brand-accent hover:bg-brand-accent/90 text-white font-medium rounded-lg shadow-lg hover:shadow-brand-accent/25 transition-all duration-300 group">
                         {isSubmitting ? (
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                         ) : (

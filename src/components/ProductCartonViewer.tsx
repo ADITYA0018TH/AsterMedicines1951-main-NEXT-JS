@@ -1,0 +1,119 @@
+"use client";
+
+import Image from "next/image";
+import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, RotateCcw, Ruler } from "lucide-react";
+import { cartonFaces, type CartonFace, type ProductCarton } from "@/data/productCartons";
+import styles from "./ProductCartonViewer.module.css";
+
+const initialView = { pitch: -15, yaw: 23 };
+const turnButtons = [
+  { label: "Rotate left", icon: ChevronLeft, pitch: 0, yaw: -45 },
+  { label: "Rotate right", icon: ChevronRight, pitch: 0, yaw: 45 },
+  { label: "Tilt up", icon: ChevronUp, pitch: -45, yaw: 0 },
+  { label: "Tilt down", icon: ChevronDown, pitch: 45, yaw: 0 },
+];
+
+export default function ProductCartonViewer({ carton, name }: { carton: ProductCarton; name: string }) {
+  const [view, setView] = useState(initialView);
+  const drag = useRef<{ id: number; x: number; y: number; pitch: number; yaw: number } | null>(null);
+  const instructions = useId();
+  const { lengthMm, breadthMm, heightMm } = carton;
+  const printedFaces = cartonFaces.filter(face => carton.faces[face]);
+  // The broad printed face is length × breadth. Height is the carton thickness.
+  const scale = 82 / Math.hypot(lengthMm, breadthMm, heightMm);
+  const length = lengthMm * scale;
+  const breadth = breadthMm * scale;
+  const height = heightMm * scale;
+  const panels: Record<CartonFace, [number, number, string, number]> = {
+    front: [length, breadth, "rotateY(0deg)", height],
+    back: [length, breadth, "rotateY(180deg)", height],
+    left: [height, breadth, "rotateY(-90deg)", length],
+    right: [height, breadth, "rotateY(90deg)", length],
+    top: [length, height, "rotateX(90deg)", breadth],
+    bottom: [length, height, "rotateX(-90deg)", breadth],
+  };
+
+  function turn(pitch: number, yaw: number) {
+    setView(previous => ({ pitch: (previous.pitch + pitch) % 360, yaw: (previous.yaw + yaw) % 360 }));
+  }
+
+  function startDrag(event: PointerEvent<HTMLDivElement>) {
+    if (event.button !== 0 || !event.isPrimary) return;
+    drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, ...view };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function moveDrag(event: PointerEvent<HTMLDivElement>) {
+    const start = drag.current;
+    if (!start || start.id !== event.pointerId) return;
+    const speed = 300 / event.currentTarget.clientWidth;
+    setView({
+      pitch: (start.pitch - (event.clientY - start.y) * speed) % 360,
+      yaw: (start.yaw + (event.clientX - start.x) * speed) % 360,
+    });
+  }
+
+  function endDrag(event: PointerEvent<HTMLDivElement>) {
+    if (drag.current?.id === event.pointerId) drag.current = null;
+  }
+
+  function handleKey(event: KeyboardEvent<HTMLDivElement>) {
+    switch (event.key) {
+      case "ArrowLeft": turn(0, -15); break;
+      case "ArrowRight": turn(0, 15); break;
+      case "ArrowUp": turn(-15, 0); break;
+      case "ArrowDown": turn(15, 0); break;
+      case "Home": setView(initialView); break;
+      default: return;
+    }
+    event.preventDefault();
+  }
+
+  return (
+    <div>
+      <div className={styles.stage} role="group" tabIndex={0} aria-label={`Interactive 3D carton of ${name}`}
+        aria-describedby={instructions} onKeyDown={handleKey} onPointerDown={startDrag}
+        onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onLostPointerCapture={endDrag}>
+        <div className={styles.shadow} aria-hidden="true" />
+        <div className={styles.carton} aria-hidden="true" style={{ transform: `rotateX(${view.pitch}deg) rotateY(${view.yaw}deg)` }}>
+          {cartonFaces.map(face => {
+            const [width, faceHeight, rotation, depth] = panels[face];
+            const faceStyle: CSSProperties = {
+              width: `${width}cqw`, height: `${faceHeight}cqw`,
+              transform: `translate(-50%, -50%) ${rotation} translateZ(${depth / 2}cqw)`,
+            };
+            const src = carton.faces[face];
+            return (
+              <div className={styles.face} data-panel={face} key={face} style={faceStyle}>
+                {src && <Image src={src} alt="" draggable={false} fill unoptimized className="pointer-events-none" />}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="space-y-3 border-t border-border bg-background px-4 py-4 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <span className="text-sm font-semibold">{carton.packLabel || "Carton dimensions"}</span>
+          <span className="flex items-center gap-2 text-sm tabular-nums text-muted-foreground">
+            <Ruler size={16} aria-hidden="true" />
+            <span aria-label={`Length ${lengthMm}, breadth ${breadthMm}, height ${heightMm} millimetres`}>{lengthMm} × {breadthMm} × {heightMm} mm</span>
+          </span>
+        </div>
+        {printedFaces.length < cartonFaces.length && (
+          <p className="text-xs text-muted-foreground">Available artwork · {printedFaces.join(", ")}</p>
+        )}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p id={instructions} className="text-sm text-muted-foreground">Drag to rotate<span className="sr-only">, or use the arrow keys. Press Home to reset.</span></p>
+          <div className="flex items-center" role="group" aria-label="Carton view controls">
+            {turnButtons.map(({ label, icon: Icon, pitch, yaw }) => (
+              <button className={styles.control} type="button" key={label} aria-label={label} title={label} onClick={() => turn(pitch, yaw)}><Icon size={18} /></button>
+            ))}
+            <button className={styles.control} type="button" aria-label="Reset view" title="Reset view" onClick={() => setView(initialView)}><RotateCcw size={16} /></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

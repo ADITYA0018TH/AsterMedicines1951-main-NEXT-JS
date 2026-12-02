@@ -13,11 +13,12 @@ import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from "@/co
 
 import {
     Download, GitCompare, Send, Loader2, Search, Filter, X,
-    Check, ArrowUpRight, FlaskConical, Microscope, Atom
+    Box, Check, ArrowUpRight, FlaskConical, Microscope, Atom
 } from "lucide-react";
 import { Product } from "@/data/products";
 import { fetchProducts, fetchCategories } from "@/services/api";
 import { cn } from "@/lib/utils";
+import { getProductCarton } from "@/data/productCartons";
 import { getProductPath } from "@/lib/productSlug";
 import dynamic from "next/dynamic";
 import { toast } from "sonner";
@@ -382,6 +383,13 @@ const ProductsContent = () => {
                                                             </div>
                                                         </div>
                                                     </Link>
+
+                                                    {getProductCarton(product) && (
+                                                        <Link href={getProductPath(product)} aria-label={`View ${product.name} in 360°`}
+                                                            className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 text-sm font-medium shadow-sm hover:text-brand-accent">
+                                                            <Box size={15} />360° view
+                                                        </Link>
+                                                    )}
 
                                                     {/* Selection Action Button (Floating outside card) */}
                                                     <button

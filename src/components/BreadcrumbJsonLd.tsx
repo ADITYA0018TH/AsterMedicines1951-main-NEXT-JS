@@ -1,4 +1,5 @@
 import React from 'react';
+import { serializeJsonLd } from '@/lib/serializeJsonLd';
 
 type BreadcrumbItem = {
     name: string;
@@ -24,7 +25,7 @@ export default function BreadcrumbJsonLd({ items }: BreadcrumbJsonLdProps) {
     return (
         <script
             type="application/ld+json"
-            dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbList) }}
+            dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbList) }}
         />
     );
 }

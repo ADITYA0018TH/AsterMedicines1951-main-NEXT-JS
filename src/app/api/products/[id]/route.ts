@@ -1,26 +1,20 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
+import { getProductPath } from '@/lib/productSlug';
 import connectDB from '@/lib/db';
 import Product from '@/models/Product';
 import { generateUniqueProductSlug, getProduct } from '@/lib/products';
 import { logAudit } from '@/lib/audit';
 import { getClientIp } from '@/lib/rateLimit';
 import { z } from 'zod';
+import { requiredProductText, optionalProductText } from '@/lib/productText';
+import { cartonSchema } from '@/lib/cartonSchema';
 import {
   isValidObjectId,
   sanitizeAssetPath,
-  sanitizeTextForStorage,
   sanitizeUrl,
   toSafeBoolean,
 } from '@/lib/inputSecurity';
-
-const optionalTextField = (maxLength: number) =>
-  z.string().max(maxLength).optional().transform((value) => {
-    if (typeof value !== 'string') {
-      return undefined;
-    }
-    const sanitized = sanitizeTextForStorage(value, maxLength);
-    return sanitized || undefined;
-  });
 
 const productImageSchema = z.string().min(1).max(2048).transform((value) => {
   const safeUrl = sanitizeUrl(value, 2048);
@@ -33,25 +27,26 @@ const productImageSchema = z.string().min(1).max(2048).transform((value) => {
 }).refine((value) => Boolean(value), 'Invalid image URL');
 
 const productUpdateSchema = z.object({
-  name: z.string().min(1).max(200).transform((value) => sanitizeTextForStorage(value, 200)).optional(),
-  description: z.string().min(1).max(5000).transform((value) => sanitizeTextForStorage(value, 5000)).optional(),
+  carton: cartonSchema,
+  name: requiredProductText(200).optional(),
+  description: requiredProductText(5000).optional(),
   price: z.preprocess((value) => Number(value), z.number().finite().min(0).max(100000000)).optional(),
-  category: z.string().min(1).max(120).transform((value) => sanitizeTextForStorage(value, 120)).optional(),
+  category: requiredProductText(120).optional(),
   images: z.array(productImageSchema).min(1).max(20).optional(),
   stock: z.preprocess((value) => Number(value), z.number().int().min(0).max(1000000)).optional(),
   featured: z.any().optional().transform((value) => value === undefined ? undefined : toSafeBoolean(value)),
-  composition: optionalTextField(2000),
-  dosageInstructions: optionalTextField(2000),
-  indications: optionalTextField(2000),
-  sideEffects: optionalTextField(2000),
-  precautions: optionalTextField(2000),
+  composition: optionalProductText(2000),
+  dosageInstructions: optionalProductText(2000),
+  indications: optionalProductText(2000),
+  sideEffects: optionalProductText(2000),
+  precautions: optionalProductText(2000),
   isQualityAssured: z.any().optional().transform((value) => value === undefined ? undefined : toSafeBoolean(value)),
   isGmpCertified: z.any().optional().transform((value) => value === undefined ? undefined : toSafeBoolean(value)),
   isWhoApproved: z.any().optional().transform((value) => value === undefined ? undefined : toSafeBoolean(value)),
   strengthVariants: z.array(z.string().max(100)).max(20).optional(),
   packagingOptions: z.array(z.string().max(200)).max(20).optional(),
-  storageConditions: optionalTextField(500),
-  shelfLife: optionalTextField(100),
+  storageConditions: optionalProductText(500),
+  shelfLife: optionalProductText(100),
 }).strict().refine((value) => Object.keys(value).length > 0, 'At least one field is required for update');
 
 export async function GET(
@@ -97,7 +92,10 @@ export async function PUT(
 
     const updatePayload: Record<string, unknown> = { ...parsedUpdates.data };
     if (typeof parsedUpdates.data.name === 'string' && parsedUpdates.data.name) {
-      updatePayload.slug = await generateUniqueProductSlug(parsedUpdates.data.name, id);
+      const existing = await Product.findById(id, 'name slug');
+      updatePayload.slug = existing?.name === parsedUpdates.data.name && existing.slug
+        ? existing.slug
+        : await generateUniqueProductSlug(parsedUpdates.data.name, id);
     }
 
     const updatedProduct = await Product.findByIdAndUpdate(
@@ -108,6 +106,10 @@ export async function PUT(
 
     if (!updatedProduct) {
       return NextResponse.json({ message: 'Product not found' }, { status: 404 });
+    }
+
+    if (parsedUpdates.data.carton !== undefined) {
+      revalidatePath(getProductPath({ name: updatedProduct.name, slug: updatedProduct.slug }));
     }
 
     await logAudit({

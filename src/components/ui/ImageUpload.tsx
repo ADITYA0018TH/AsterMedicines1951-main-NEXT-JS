@@ -11,9 +11,10 @@ interface ImageUploadProps {
     onChange: (url: string) => void;
     disabled?: boolean;
     folder?: string;
+    onUploadingChange?: (uploading: boolean) => void;
 }
 
-export function ImageUpload({ value, onChange, disabled, folder = "aster-medicines/uploads" }: ImageUploadProps) {
+export function ImageUpload({ value, onChange, disabled, onUploadingChange, folder = "aster-medicines/uploads" }: ImageUploadProps) {
     const [dragActive, setDragActive] = useState(false);
     const [uploading, setUploading] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -59,6 +60,7 @@ export function ImageUpload({ value, onChange, disabled, folder = "aster-medicin
         }
 
         setUploading(true);
+        onUploadingChange?.(true);
         const formData = new FormData();
         formData.append("images", file); // API expects 'images' field
         if (folder) {
@@ -91,6 +93,7 @@ export function ImageUpload({ value, onChange, disabled, folder = "aster-medicin
             toast.error("Failed to upload image");
         } finally {
             setUploading(false);
+            onUploadingChange?.(false);
             if (inputRef.current) {
                 inputRef.current.value = "";
             }
@@ -105,7 +108,7 @@ export function ImageUpload({ value, onChange, disabled, folder = "aster-medicin
         <div className="space-y-4 w-full">
             <div
                 className={`
-                    relative border-2 border-dashed rounded-lg p-6 flex flex-col items-center justify-center gap-2 transition-colors
+                    relative focus-within:ring-2 focus-within:ring-primary border-2 border-dashed rounded-lg p-6 flex flex-col items-center justify-center gap-2 transition-colors
                     ${dragActive ? "border-primary bg-primary/5" : "border-muted-foreground/25"}
                     ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer hover:border-primary/50"}
                 `}
@@ -118,7 +121,8 @@ export function ImageUpload({ value, onChange, disabled, folder = "aster-medicin
                 <input
                     ref={inputRef}
                     type="file"
-                    className="hidden"
+                    className="sr-only"
+                    aria-label="Upload image"
                     accept="image/*"
                     onChange={handleChange}
                     disabled={disabled || uploading}
@@ -141,6 +145,8 @@ export function ImageUpload({ value, onChange, disabled, folder = "aster-medicin
                             <p className="text-white font-medium text-sm">Click or Drop to replace</p>
                         </div>
                         <Button
+                            type="button"
+                            aria-label="Remove image"
                             variant="destructive"
                             size="icon"
                             className="absolute top-2 right-2 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"

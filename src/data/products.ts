@@ -1,4 +1,7 @@
+import type { ProductCarton } from "@/data/productCartons";
+
 export interface Product {
+  carton?: ProductCarton | null;
   id: number;
   slug?: string;
   name: string;

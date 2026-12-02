@@ -1,0 +1,58 @@
+.stage {
+  position: relative;
+  aspect-ratio: 1.24;
+  overflow: hidden;
+  container-type: inline-size;
+  perspective: 1500px;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  background: radial-gradient(ellipse at 48% 36%, #fff 8%, #f2f3f6 68%, #e2e5eb);
+}
+.stage:active { cursor: grabbing; }
+.stage:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+.shadow {
+  position: absolute;
+  left: 15%;
+  right: 15%;
+  top: 81%;
+  height: 5%;
+  border-radius: 50%;
+  background: #24334d36;
+  filter: blur(2cqw);
+}
+.carton {
+  position: absolute;
+  left: 50%;
+  top: 49%;
+  transform-style: preserve-3d;
+}
+.face {
+  position: absolute;
+  backface-visibility: hidden;
+  background: #f7f7f9;
+}
+.face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 0.5px #28324922;
+  background: linear-gradient(120deg, #ffffff10, #353a5209);
+}
+.face[data-panel="right"] { background: #e6e6ec; }
+.face[data-panel="bottom"] { background: #dbdce2; }
+.face[data-panel="back"] {
+  background: linear-gradient(95deg, #eeeff2 0%, #fafafa 40%, #f1f1f4 100%);
+}
+.control {
+  display: grid;
+  place-items: center;
+  min-width: 36px;
+  min-height: 40px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.control:hover, .control:focus-visible { background: var(--secondary); }
+@media (pointer: coarse) {
+  .control { min-width: 44px; min-height: 44px; }
+}

@@ -1,6 +1,9 @@
 import mongoose, { Document, Schema } from 'mongoose';
+import { cartonFaces, type ProductCarton } from '@/data/productCartons';
+import { decodeProductText } from '@/lib/productText';
 
 export interface IProduct extends Document {
+  carton?: ProductCarton | null;
   slug?: string;
   name: string;
   description: string;
@@ -30,6 +33,16 @@ export interface IProduct extends Document {
 }
 
 const ProductSchema: Schema = new Schema({
+  carton: {
+    type: new Schema({
+      lengthMm: { type: Number, required: true, min: 0.1 },
+      breadthMm: { type: Number, required: true, min: 0.1 },
+      heightMm: { type: Number, required: true, min: 0.1 },
+      packLabel: String,
+      faces: Object.fromEntries(cartonFaces.map(face => [face, { type: String, required: face === 'front' }])),
+    }, { _id: false }),
+    default: undefined,
+  },
   slug: {
     type: String,
     required: false,
@@ -117,6 +130,18 @@ const ProductSchema: Schema = new Schema({
   },
 }, {
   timestamps: true,
+});
+
+// Decode fields written by the old product API as documents are read.
+ProductSchema.pre('init', function (record) {
+  for (const field of [
+    'name', 'description', 'category', 'composition', 'dosageInstructions',
+    'indications', 'sideEffects', 'precautions', 'storageConditions', 'shelfLife',
+  ]) {
+    if (typeof record[field] === 'string') {
+      record[field] = decodeProductText(record[field]);
+    }
+  }
 });
 
 // Check if model already exists to prevent OverwriteModelError

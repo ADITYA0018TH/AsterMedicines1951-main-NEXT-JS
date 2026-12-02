@@ -2,6 +2,7 @@
 // Enhanced global JSON-LD Structured Data using centralized data
 import { generateOrganizationData, websiteStructuredData, localBusinessStructuredData, generateProductCatalogData, faqStructuredData, patnaOfficeStructuredData } from "@/data/structuredData";
 import { getAllProductsFull } from "@/lib/products";
+import { serializeJsonLd } from "@/lib/serializeJsonLd";
 import { categories } from "@/data/products"; // Note: accessing static categories is fine, or we can fetch them if dynamic
 
 export default async function JsonLd() {
@@ -27,7 +28,7 @@ export default async function JsonLd() {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+      dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }}
     />
   );
 }
