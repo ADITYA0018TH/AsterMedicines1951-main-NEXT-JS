@@ -7,6 +7,14 @@ import { cartonFaces, type CartonFace, type ProductCarton } from "@/data/product
 import styles from "./ProductCartonViewer.module.css";
 
 const initialView = { pitch: -15, yaw: 23 };
+const faceViews: Record<CartonFace, typeof initialView> = {
+  front: { pitch: 0, yaw: 0 },
+  back: { pitch: 0, yaw: 180 },
+  left: { pitch: 0, yaw: 90 },
+  right: { pitch: 0, yaw: -90 },
+  top: { pitch: -90, yaw: 0 },
+  bottom: { pitch: 90, yaw: 0 },
+};
 const turnButtons = [
   { label: "Rotate left", icon: ChevronLeft, pitch: 0, yaw: -45 },
   { label: "Rotate right", icon: ChevronRight, pitch: 0, yaw: 45 },
@@ -20,6 +28,9 @@ export default function ProductCartonViewer({ carton, name }: { carton: ProductC
   const instructions = useId();
   const { lengthMm, breadthMm, heightMm } = carton;
   const printedFaces = cartonFaces.filter(face => carton.faces[face]);
+  const selectedFace = cartonFaces.find(face =>
+    (view.pitch - faceViews[face].pitch) % 360 === 0 && (view.yaw - faceViews[face].yaw) % 360 === 0
+  );
   // The broad printed face is length × breadth. Height is the carton thickness.
   const scale = 82 / Math.hypot(lengthMm, breadthMm, heightMm);
   const length = lengthMm * scale;
@@ -105,7 +116,18 @@ export default function ProductCartonViewer({ carton, name }: { carton: ProductC
           <p className="text-xs text-muted-foreground">Available artwork · {printedFaces.join(", ")}</p>
         )}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p id={instructions} className="text-sm text-muted-foreground">Drag to rotate<span className="sr-only">, or use the arrow keys. Press Home to reset.</span></p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <select aria-label="Carton view" value={selectedFace ?? "free"}
+              className="rounded-md border border-border bg-background px-2 py-2 text-sm text-foreground"
+              onChange={event => {
+                const face = event.target.value;
+                setView(face === "free" ? initialView : faceViews[face as CartonFace]);
+              }}>
+              <option value="free">Free view</option>
+              {cartonFaces.map(face => <option key={face} value={face}>{face[0].toUpperCase() + face.slice(1)}</option>)}
+            </select>
+            <p id={instructions} className="text-sm text-muted-foreground">Drag to rotate<span className="sr-only">, or use the arrow keys. Press Home to reset.</span></p>
+          </div>
           <div className="flex items-center" role="group" aria-label="Carton view controls">
             {turnButtons.map(({ label, icon: Icon, pitch, yaw }) => (
               <button className={styles.control} type="button" key={label} aria-label={label} title={label} onClick={() => turn(pitch, yaw)}><Icon size={18} /></button>

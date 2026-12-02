@@ -19,8 +19,11 @@ export const dexamethasoneCarton: ProductCarton = {
   packLabel: "10 × 2 mL ampoules",
   faces: {
     front: `${artwork}/front.webp`,
+    back: `${artwork}/back.webp`,
     left: `${artwork}/left.webp`,
+    right: `${artwork}/right.webp`,
     top: `${artwork}/top.webp`,
+    bottom: `${artwork}/bottom.webp`,
   },
 };
 
@@ -28,6 +31,7 @@ export const dexamethasoneCarton: ProductCarton = {
 const dexamethasonePages = new Set([
   "dexamethasone-sodium-phosphate-injection-i-p",
   "dexamethasone-sodium-phosphate-injection-i-p-2",
+  "dexamethasone-sodium-phosphate-injection-i-p-4-mg-ml",
 ]);
 
 export function getProductCarton(product: { name: string; slug?: string; carton?: ProductCarton | null }) {
