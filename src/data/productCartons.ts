@@ -34,7 +34,25 @@ const dexamethasonePages = new Set([
   "dexamethasone-sodium-phosphate-injection-i-p-4-mg-ml",
 ]);
 
+const adOilArtwork = "/cartons/aster-ad-oil-100ml-115mm";
+const adOil100mlCarton: ProductCarton = {
+  lengthMm: 44,
+  breadthMm: 115,
+  heightMm: 44,
+  packLabel: "100 mL bottle",
+  faces: {
+    front: `${adOilArtwork}/front.webp`,
+    back: `${adOilArtwork}/back.webp`,
+    left: `${adOilArtwork}/left.webp`,
+    right: `${adOilArtwork}/right.webp`,
+    top: `${adOilArtwork}/top.webp`,
+    bottom: `${adOilArtwork}/bottom.webp`,
+  },
+};
+
 export function getProductCarton(product: { name: string; slug?: string; carton?: ProductCarton | null }) {
   if (product.carton !== undefined) return product.carton;
-  return dexamethasonePages.has(getProductSlug(product)) ? dexamethasoneCarton : null;
+  const slug = getProductSlug(product);
+  if (slug === "aster-ad-vitamin-baby-massage-oil-100ml") return adOil100mlCarton;
+  return dexamethasonePages.has(slug) ? dexamethasoneCarton : null;
 }
