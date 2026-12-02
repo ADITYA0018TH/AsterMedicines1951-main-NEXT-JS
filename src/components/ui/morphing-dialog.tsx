@@ -152,6 +152,12 @@ function MorphingDialogContent({
     useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
             if (event.key === 'Escape') {
+                if (
+                    event.defaultPrevented ||
+                    document.querySelector('[data-radix-popper-content-wrapper], [role="listbox"][data-state="open"]')
+                ) {
+                    return;
+                }
                 setIsOpen(false);
             }
             if (event.key === 'Tab') {
@@ -197,10 +203,17 @@ function MorphingDialogContent({
         }
     }, [isOpen, triggerRef]);
 
-    useClickOutside(containerRef, () => {
-        if (isOpen) {
-            setIsOpen(false);
+    useClickOutside(containerRef, (event) => {
+        if (!isOpen) return;
+        const target = event.target as HTMLElement | null;
+        if (
+            target?.closest(
+                '[data-radix-popper-content-wrapper], [role="listbox"], [role="menu"], [data-sonner-toaster], [data-dialog-ignore-outside]'
+            )
+        ) {
+            return;
         }
+        setIsOpen(false);
     });
 
     return (
