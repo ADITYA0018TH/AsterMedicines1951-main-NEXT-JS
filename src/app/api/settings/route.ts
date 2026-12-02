@@ -93,7 +93,7 @@ export async function GET() {
         contact: {
           phone: "+91 7909071165",
           email: "astermedicinespvtltd@gmail.com",
-          address: "E-4 Part, Phase-2, Industrial Area, Hajipur, Vaishali, Bihar-844101",
+          address: "E-4 (Part), Phase-II, Industrial Area, Hajipur, Vaishali, Bihar-844101",
           mapLink: "https://maps.app.goo.gl/hQDTvWxUv5rqNafW7",
           supportEmail: "accounts@astermedicines.com",
           hrEmail: "hr@astermedicines.com"
