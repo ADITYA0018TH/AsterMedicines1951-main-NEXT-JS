@@ -167,19 +167,19 @@ export default function CartonEditor({ carton, onChange, busy, onUploadChange }:
               </SelectTrigger>
               <SelectContent>
                 {cartonFaces.map(panel => (
-                  <SelectItem key={panel} value={panel}>
+                  <SelectItem key={panel} value={panel} className="group">
                     <span className="inline-flex items-center gap-2 capitalize">
                       <span>{panel}</span>
                       {panel === "front" && (
                         <Badge
                           variant="outline"
-                          className="text-[10px] leading-tight px-1.5 py-0 border-brand-accent/40 text-brand-accent font-medium"
+                          className="text-[10px] leading-tight px-1.5 py-0 border-brand-accent/40 text-brand-accent font-medium transition-colors group-focus:border-white/60 group-focus:bg-white/20 group-focus:text-white group-data-[highlighted]:border-white/60 group-data-[highlighted]:bg-white/20 group-data-[highlighted]:text-white"
                         >
                           Required
                         </Badge>
                       )}
                       {carton.faces[panel] && (
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 transition-colors group-focus:text-white group-data-[highlighted]:text-white" />
                       )}
                     </span>
                   </SelectItem>
