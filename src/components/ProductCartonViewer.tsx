@@ -3,6 +3,13 @@
 import Image from "next/image";
 import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, RotateCcw, Ruler } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cartonFaces, type CartonFace, type ProductCarton } from "@/data/productCartons";
 import styles from "./ProductCartonViewer.module.css";
 
@@ -117,15 +124,24 @@ export default function ProductCartonViewer({ carton, name }: { carton: ProductC
         )}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <select aria-label="Carton view" value={selectedFace ?? "free"}
-              className="rounded-md border border-border bg-background px-2 py-2 text-sm text-foreground"
-              onChange={event => {
-                const face = event.target.value;
+            <Select
+              value={selectedFace ?? "free"}
+              onValueChange={face => {
                 setView(face === "free" ? initialView : faceViews[face as CartonFace]);
-              }}>
-              <option value="free">Free view</option>
-              {cartonFaces.map(face => <option key={face} value={face}>{face[0].toUpperCase() + face.slice(1)}</option>)}
-            </select>
+              }}
+            >
+              <SelectTrigger aria-label="Carton view" className="h-9 w-[124px] border-border">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="free">Free view</SelectItem>
+                {cartonFaces.map(face => (
+                  <SelectItem key={face} value={face}>
+                    {face[0].toUpperCase() + face.slice(1)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <p id={instructions} className="text-sm text-muted-foreground">Drag to rotate<span className="sr-only">, or use the arrow keys. Press Home to reset.</span></p>
           </div>
           <div className="flex items-center" role="group" aria-label="Carton view controls">
