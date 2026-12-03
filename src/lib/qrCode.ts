@@ -1,7 +1,6 @@
 import QRCode from "qrcode";
-import { LOGO_BASE64 } from "./logoBase64";
 
-export const DEFAULT_QR_LOGO = LOGO_BASE64;
+export const DEFAULT_QR_LOGO = "/qr-default-logo.png";
 
 export interface BrandedQrOptions {
   /** Center image URL, data URI, File, or Blob. Defaults to Aster Medicines company logo. Pass null to omit. */
