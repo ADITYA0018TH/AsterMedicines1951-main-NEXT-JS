@@ -12,7 +12,6 @@ import DetailsSection from "@/components/DetailsSection";
 import ImageShowcaseSection from "@/components/ImageShowcaseSection";
 import VideoShowcase from "@/components/VideoShowcase";
 import Features from "@/components/Features";
-import Newsletter from "@/components/Newsletter";
 import Footer from "@/components/Footer";
 import FAQSection from "@/components/FAQSection";
 
@@ -74,7 +73,6 @@ const HomeContent = () => {
                 <VideoShowcase />
                 <Features />
                 <FAQSection />
-                <Newsletter />
             </main>
 
             <Footer />
