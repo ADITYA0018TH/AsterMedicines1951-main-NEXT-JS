@@ -416,12 +416,11 @@ export async function getRelatedProducts(category: string, currentProductId: str
   }
 }
 
-export async function getAllProducts(): Promise<{ id: string; name: string; slug: string; updatedAt: Date }[]> {
+export async function getAllProducts(): Promise<{ id: string; name: string; slug: string; updatedAt?: Date }[]> {
   const staticIds = staticProducts.map(p => ({
     id: p.id.toString(),
     name: p.name,
     slug: getProductSlug({ name: p.name, slug: p.slug }),
-    updatedAt: new Date()
   }));
 
   try {
@@ -436,7 +435,7 @@ export async function getAllProducts(): Promise<{ id: string; name: string; slug
           id: record._id.toString(),
           name: record.name,
           slug,
-          updatedAt: record.updatedAt ? new Date(record.updatedAt) : new Date(),
+          updatedAt: record.updatedAt ? new Date(record.updatedAt) : undefined,
         };
       })
     );
@@ -446,6 +445,17 @@ export async function getAllProducts(): Promise<{ id: string; name: string; slug
     console.error('Error in getAllProducts:', error);
     return staticIds;
   }
+}
+
+export async function getCatalogueProducts(): Promise<Product[]> {
+  try {
+    await connectDB();
+    const products = await ProductModel.find({}).sort({ createdAt: -1 });
+    if (products.length) return products.map(product => transformProduct(toProductRecord(product)));
+  } catch (error) {
+    console.error('Error loading product catalogue:', error);
+  }
+  return staticProducts.map(transformStaticProduct);
 }
 
 export async function getAllProductsFull(): Promise<Product[]> {

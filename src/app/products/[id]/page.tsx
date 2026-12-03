@@ -1,5 +1,7 @@
+import { cache } from "react";
+import { pageMetadata } from "@/lib/pageMetadata";
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import ProductDetailContent from "@/components/ProductDetailContent";
 import { getProduct, getRelatedProducts, getAllProducts } from "@/lib/products";
 import ProductJsonLd from "@/components/ProductJsonLd";
@@ -8,6 +10,7 @@ import { getProductPath, getProductSlug, normalizeProductRouteSegment } from "@/
 
 // Revalidate product pages every 1 hour (ISR)
 export const revalidate = 3600;
+const loadProduct = cache(getProduct);
 
 // Pre-render known product pages at build time
 export async function generateStaticParams() {
@@ -20,82 +23,18 @@ type Props = {
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  // ... metadata generation logic remains same ...
   const { id } = await params;
-  const product = await getProduct(id);
+  const product = await loadProduct(id);
+  if (!product) notFound();
 
-  if (!product) {
-    return {
-      title: "Product Not Found - Aster Medicines Pvt Ltd",
-      robots: { index: false },
-    };
-  }
-
-  const mainImage = product.images?.[0] || "/og-image.webp";
-  const productPath = getProductPath(product);
-  const productUrl = `https://astermedicines.com${productPath}`;
-
-  // Build a comprehensive description pulling in every searchable field
-  const descParts = [
-    product.detailedDescription || product.description,
-    product.composition ? `Composition: ${product.composition}.` : "",
-    product.indications ? `Used for: ${product.indications}.` : "",
-    product.dosage ? `Dosage: ${product.dosage}.` : "",
-    `Category: ${product.category}. Manufactured by Aster Medicines Pvt Ltd, Bihar, India. GMP CERTIFIED.`,
-  ].filter(Boolean).join(" ");
-
-  // Trim to ~300 chars for meta description but keep full for keywords
-  const metaDescription = descParts.length > 320 ? descParts.slice(0, 317) + "..." : descParts;
-
-  // Generate keywords from product data
-  const productKeywords = [
-    product.name,
-    `${product.name} manufacturer`,
-    `${product.name} India`,
-    `${product.name} Bihar`,
-    `${product.name} price`,
-    `Buy ${product.name}`,
-    product.category,
-    `${product.category} injection manufacturer`,
-    `Aster Medicines ${product.name}`,
-    ...(product.composition ? product.composition.split(",").map(c => c.trim()) : []),
-    ...(product.features || []),
-    "Aster Medicines Pvt Ltd",
-    "Pharmaceutical Manufacturer Bihar",
-  ];
-
-  return {
-    title: `${product.name} | ${product.category} — Buy from Aster Medicines Pvt Ltd, Bihar`,
-    description: metaDescription,
-    keywords: productKeywords,
-    openGraph: {
-      title: `${product.name} — ${product.category} | Aster Medicines`,
-      description: product.detailedDescription || product.description || `GMP CERTIFIED ${product.name} manufactured by Aster Medicines Pvt Ltd.`,
-      url: productUrl,
-      images: [
-        {
-          url: mainImage,
-          width: 800,
-          height: 600,
-          alt: `${product.name} by Aster Medicines Pvt Ltd`,
-        },
-      ],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: `${product.name} | Aster Medicines`,
-      description: product.description || `${product.name} - manufactured by Aster Medicines Pvt Ltd`,
-      images: [mainImage],
-    },
-    alternates: {
-      canonical: productUrl,
-    },
-  };
+  const summary = (product.description || product.detailedDescription || product.name).replace(/\s+/g, " ").trim();
+  const description = summary.length <= 170 ? summary : summary.slice(0, 167).replace(/\s+\S*$/, "") + "…";
+  return pageMetadata(product.name, description, getProductPath(product), product.images[0]);
 }
 
 export default async function ProductDetailPage({ params }: Props) {
   const { id } = await params;
-  const product = await getProduct(id);
+  const product = await loadProduct(id);
 
   if (!product) {
     return notFound();
@@ -104,7 +43,7 @@ export default async function ProductDetailPage({ params }: Props) {
   const routeSegment = normalizeProductRouteSegment(id);
   const canonicalSegment = getProductSlug(product);
   if (routeSegment !== canonicalSegment) {
-    redirect(getProductPath(product));
+    permanentRedirect(getProductPath(product));
   }
 
   // Fetch related products for the section
@@ -112,19 +51,7 @@ export default async function ProductDetailPage({ params }: Props) {
 
   return (
     <>
-      <ProductJsonLd
-        product={{
-          id: product.id,
-          name: product.name,
-          description: product.detailedDescription || product.description || "",
-          image: product.images?.[0] || "/placeholder.jpg",
-          category: product.category,
-          composition: product.composition,
-          indications: product.indications,
-          dosage: product.dosage,
-          features: product.features,
-        }}
-      />
+      <ProductJsonLd product={product} />
       <BreadcrumbJsonLd
         items={[
           { name: "Home", item: "/" },

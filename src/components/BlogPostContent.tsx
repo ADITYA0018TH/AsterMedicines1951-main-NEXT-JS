@@ -1,5 +1,6 @@
 "use client";
 
+import JsonLd from "@/components/JsonLd";
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -23,6 +24,7 @@ interface BlogPost {
   author: string;
   publishedAt?: string;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export default function BlogPostContent({ post }: { post: BlogPost }) {
@@ -68,7 +70,7 @@ export default function BlogPostContent({ post }: { post: BlogPost }) {
     description: post.excerpt,
     image: post.coverImage ? [post.coverImage] : ['https://astermedicines.com/og-image.webp'],
     datePublished: post.publishedAt || post.createdAt,
-    dateModified: post.publishedAt || post.createdAt,
+    dateModified: post.updatedAt || post.publishedAt || post.createdAt,
     author: {
       '@type': 'Organization',
       name: post.author,
@@ -80,7 +82,7 @@ export default function BlogPostContent({ post }: { post: BlogPost }) {
       url: 'https://astermedicines.com',
       logo: {
         '@type': 'ImageObject',
-        url: 'https://astermedicines.com/uploads/logo.webp',
+        url: 'https://astermedicines.com/icon.png',
       },
     },
     mainEntityOfPage: {
@@ -91,10 +93,7 @@ export default function BlogPostContent({ post }: { post: BlogPost }) {
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }}
-      />
+      <JsonLd data={articleJsonLd} />
       <Navbar />
       <main className="flex-grow pt-28 pb-20">
         <div className="container mx-auto px-4 lg:px-6 max-w-3xl">

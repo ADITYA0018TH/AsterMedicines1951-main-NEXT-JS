@@ -30,7 +30,7 @@ interface BlogPost {
 
 const CATEGORIES = ["All", "Manufacturing", "PCD Franchise", "Drug Profiles", "Regulatory", "Industry News"];
 
-export default function BlogListContent() {
+export default function BlogListContent({ initialPosts }: { initialPosts?: BlogPost[] }) {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
   const [downloadingSlug, setDownloadingSlug] = useState<string | null>(null);
@@ -72,6 +72,7 @@ export default function BlogListContent() {
 
   const { data, isLoading } = useQuery({
     queryKey: ["blog-posts", category],
+    initialData: category === "All" && initialPosts ? { posts: initialPosts } : undefined,
     queryFn: async () => {
       const params = new URLSearchParams({ limit: "20" });
       if (category !== "All") params.set("category", category);

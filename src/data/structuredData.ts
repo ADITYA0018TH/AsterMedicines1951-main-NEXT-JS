@@ -1,13 +1,7 @@
-import { products } from "./products";
+import { siteUrl } from "@/lib/pageMetadata";
 import { getProductPath } from "@/lib/productSlug";
 
-// ============================================================
-// ORGANIZATION - Accurate company details for brand searches
-// ============================================================
-// ============================================================
-// ORGANIZATION - Accurate company details for brand searches
-// ============================================================
-export const generateOrganizationData = (products: any[], categories: string[]) => ({
+export const organizationStructuredData = {
   "@type": "Organization",
   "@id": "https://astermedicines.com/#organization",
   "name": "Aster Medicines Pvt Ltd",
@@ -21,7 +15,7 @@ export const generateOrganizationData = (products: any[], categories: string[]) 
     "Aster Medicines India",
     "AM Pvt Ltd"
   ],
-  "description": "Aster Medicines Pvt Ltd (CIN: U24230BR2008PTC013937) is a WHO-GMP & ISO 9001:2015 certified pharmaceutical manufacturer established in 1982. Specializing in Critical Care Injections (Meropenem, Ceftriaxone, Amikacin), Syrups, Baby Massage Oil. Factory at Hajipur Industrial Area, Bihar. Registered office at Govind Mitra Road, Patna.",
+  "description": "Pharmaceutical manufacturer with a plant in Hajipur, Bihar and a registered office in Patna. The product range includes injections, syrups and baby care products.",
   "url": "https://astermedicines.com",
   "logo": {
     "@type": "ImageObject",
@@ -141,49 +135,8 @@ export const generateOrganizationData = (products: any[], categories: string[]) 
     "Digestive Enzyme Syrup",
     "Amoxicillin Clavulanate Injection"
   ],
-  "hasOfferCatalog": {
-    "@type": "OfferCatalog",
-    "name": "Aster Medicines Product Catalog",
-    "itemListElement": categories.filter(c => c !== "All").map(category => ({
-      "@type": "OfferCatalog",
-      "name": category,
-      "itemListElement": products
-        .filter(p => p.category === category)
-        .map(p => ({
-          "@type": "Offer",
-          "itemOffered": {
-            "@type": "Product",
-            "name": p.name,
-            "description": p.description,
-            "image": p.images[0],
-            "sku": String(p.id),
-            "url": `https://astermedicines.com${getProductPath(p)}`,
-            "brand": {
-              "@type": "Brand",
-              "name": "Aster Medicines"
-            },
-            "offers": {
-              "@type": "Offer",
-              "url": `https://astermedicines.com${getProductPath(p)}`,
-              "availability": "https://schema.org/InStock",
-              "priceCurrency": "INR",
-              "price": "0",
-              "priceValidUntil": "2027-12-31",
-              "itemCondition": "https://schema.org/NewCondition",
-              "seller": {
-                "@type": "Organization",
-                "name": "Aster Medicines Pvt Ltd"
-              }
-            }
-          }
-        }))
-    }))
-  }
-});
+};
 
-// ============================================================
-// WEBSITE - For sitelinks search box in Google
-// ============================================================
 export const websiteStructuredData = {
   "@type": "WebSite",
   "@id": "https://astermedicines.com/#website",
@@ -192,73 +145,24 @@ export const websiteStructuredData = {
   "url": "https://astermedicines.com",
   "description": "Official website of Aster Medicines Pvt Ltd - Leading GMP CERTIFIED pharmaceutical manufacturer in Bihar, India. Manufacturer of injections, syrups, and baby care products.",
   "publisher": { "@id": "https://astermedicines.com/#organization" },
-  "inLanguage": ["en", "hi", "ja"],
-  "potentialAction": {
-    "@type": "SearchAction",
-    "target": {
-      "@type": "EntryPoint",
-      "urlTemplate": "https://astermedicines.com/products?search={search_term_string}"
-    },
-    "query-input": "required name=search_term_string"
-  }
+  "inLanguage": ["en", "hi"],
 };
 
-// ============================================================
-// PRODUCT CATALOG - Real products for rich results
-// ============================================================
-// ============================================================
-// PRODUCT CATALOG - Real products for rich results
-// ============================================================
-export const generateProductCatalogData = (products: any[]) => ({
-  "@type": "ItemList",
-  "@id": "https://astermedicines.com/products/#itemlist",
-  "name": "Aster Medicines Complete Product Catalog",
-  "description": "Full range of pharmaceutical products manufactured by Aster Medicines Pvt Ltd including injections, syrups, and baby care products",
-  "numberOfItems": products.length,
-  "itemListOrder": "https://schema.org/ItemListOrderAscending",
-  "itemListElement": products.map((product, index) => ({
-    "@type": "ListItem",
-    "position": index + 1,
-    "item": {
-      "@type": "Product",
-      "name": product.name,
-      "description": product.detailedDescription || product.description,
-      "category": product.category,
-      "image": product.images[0],
-      "url": `https://astermedicines.com${getProductPath(product)}`,
-      "brand": {
-        "@type": "Brand",
-        "name": "Aster Medicines"
-      },
-      "manufacturer": {
-        "@type": "Organization",
-        "name": "Aster Medicines Pvt Ltd"
-      },
-      ...(product.composition && {
-        "additionalProperty": {
-          "@type": "PropertyValue",
-          "name": "Composition",
-          "value": product.composition
-        }
-      }),
-      "offers": {
-        "@type": "Offer",
-        "url": `https://astermedicines.com${getProductPath(product)}`,
-        "priceCurrency": "INR",
-        "price": "0",
-        "priceValidUntil": "2027-12-31",
-        "itemCondition": "https://schema.org/NewCondition",
-        "availability": "https://schema.org/InStock",
-        "seller": {
-          "@type": "Organization",
-          "name": "Aster Medicines Pvt Ltd"
-        }
-      }
-    }
-  }))
-});
-
-export const productCatalogStructuredData = generateProductCatalogData(products);
+export function generateProductCatalogData(products: { name: string; slug?: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    "@id": `${siteUrl}/products#catalogue`,
+    name: "Aster Medicines product catalogue",
+    numberOfItems: products.length,
+    itemListElement: products.map((product, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: product.name,
+      url: `${siteUrl}${getProductPath(product)}`,
+    })),
+  };
+}
 
 // ============================================================
 // FAQ - Comprehensive questions for FAQ rich results
@@ -394,7 +298,7 @@ export const faqStructuredData = {
 // LOCAL BUSINESS - For Google Maps and local searches
 // ============================================================
 export const localBusinessStructuredData = {
-  "@type": ["LocalBusiness", "ManufacturingBusiness"],
+  "@type": "LocalBusiness",
   "@id": "https://astermedicines.com/#localbusiness",
   "name": "Aster Medicines Pvt Ltd - Manufacturing Unit",
   "description": "GMP CERTIFIED Pharmaceutical Manufacturing Plant. Manufacturer of Beta-Lactam & Non-Beta Lactam Injections, Syrups, and Baby Care Products.",
@@ -442,7 +346,7 @@ export const localBusinessStructuredData = {
 // PATNA OFFICE - Specific LocalBusiness for Registered Office
 // ============================================================
 export const patnaOfficeStructuredData = {
-  "@type": ["LocalBusiness", "MedicalBusiness"],
+  "@type": "LocalBusiness",
   "@id": "https://astermedicines.com/#patna-office",
   "name": "Aster Medicines Pvt Ltd - Registered Office (Patna)",
   "description": "Registered Office of Aster Medicines Pvt Ltd. Pharmaceutical Manufacturer & Supplier in Govind Mitra Road, Patna.",

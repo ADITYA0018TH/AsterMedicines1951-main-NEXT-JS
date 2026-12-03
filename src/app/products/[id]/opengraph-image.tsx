@@ -11,8 +11,8 @@ export const size = {
 
 export const contentType = 'image/png';
 
-export default async function Image({ params }: { params: { id: string } }) {
-  const product = await getProduct(params.id);
+export default async function Image({ params }: { params: Promise<{ id: string }> }) {
+  const product = await getProduct((await params).id);
 
   if (!product) {
     return new ImageResponse(
@@ -178,16 +178,16 @@ export default async function Image({ params }: { params: { id: string } }) {
                   marginBottom: '4px',
                 }}
               >
-                Estimate Price
+                Manufacturer
               </span>
               <span
                 style={{
-                  fontSize: '48px',
+                  fontSize: '30px',
                   fontWeight: '700',
                   color: '#FE5C02',
                 }}
               >
-                ₹{product.price}
+                Aster Medicines
               </span>
             </div>
 

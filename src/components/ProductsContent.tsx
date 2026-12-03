@@ -3,8 +3,7 @@
 import React, { useState, useMemo, useEffect, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
-import { useSearchParams, useRouter, usePathname } from "next/navigation";
+import { useSearchParams, usePathname } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Badge } from "@/components/ui/badge";
@@ -15,8 +14,7 @@ import {
     Download, GitCompare, Send, Loader2, Search, Filter, X,
     Box, Check, ArrowUpRight, FlaskConical, Microscope, Atom
 } from "lucide-react";
-import { Product } from "@/data/products";
-import { fetchProducts, fetchCategories } from "@/services/api";
+import type { Product } from "@/types/product";
 import { cn } from "@/lib/utils";
 import { getProductCarton } from "@/data/productCartons";
 import { getProductPath } from "@/lib/productSlug";
@@ -108,9 +106,8 @@ const FilterSidebar = ({
 );
 
 // --- Main Component ---
-const ProductsContent = () => {
+const ProductsContent = ({ products }: { products: Product[] }) => {
     const searchParams = useSearchParams();
-    const router = useRouter();
     const pathname = usePathname();
 
     // Initialize state from URL params
@@ -128,8 +125,10 @@ const ProductsContent = () => {
         if (category && category !== "All") params.set("category", category);
         
         const newUrl = params.toString() ? `${pathname}?${params.toString()}` : pathname;
-        router.replace(newUrl, { scroll: false });
-    }, [pathname, router]);
+        if (newUrl !== window.location.pathname + window.location.search) {
+            window.history.replaceState(null, "", newUrl);
+        }
+    }, [pathname]);
 
     // Update URL when search or category changes
     useEffect(() => {
@@ -148,30 +147,12 @@ const ProductsContent = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [searchParams]);
 
-    // Fallback Data
-    const dummyProducts: Product[] = [
-        { id: 1, name: "Paracetamol 500mg", description: "Standard analgesic and antipyretic agent.", category: "Analgesics", dosage: "500mg", images: ["/images/paracetamol.webp"], features: ["Fast Action", "Safety Sealed"] },
-        { id: 2, name: "Amoxicillin Capsules", description: "Broad-spectrum beta-lactam antibiotic.", category: "Antibiotics", dosage: "250mg", images: [], features: ["Broad Spectrum"] },
-        { id: 3, name: "Vitamin C Complex", description: "Ascorbic acid syrup with antioxidants.", category: "Supplements", dosage: "100ml", images: [], features: ["Sugar Free", "Orange Flavor"] },
-        { id: 4, name: "Cetirizine HCl", description: "Second-generation antihistamine.", category: "Antihistamines", dosage: "10mg", images: [], features: ["Non-drowsy"] },
-        { id: 5, name: "Ibuprofen", description: "Non-steroidal anti-inflammatory drug (NSAID).", category: "Analgesics", dosage: "400mg", images: [], features: ["Anti-inflammatory"] },
-        { id: 6, name: "Dextromethorphan", description: "Antitussive cough suppressant syrup.", category: "Respiratory", dosage: "100ml", images: [], features: ["Alcohol Free"] }
-    ];
-
-    const { data: fetchedProducts = [], isLoading: isLoadingProducts } = useQuery({
-        queryKey: ['products'],
-        queryFn: fetchProducts,
-    });
     const [catalogueStatus, setCatalogueStatus] = useState("");
     async function downloadCatalogue() {
         setCatalogueStatus("Loading products…");
         try {
-            const [response, { generateProductCatalogue }] = await Promise.all([
-                fetch("/api/products", { cache: "no-store" }),
-                import("@/lib/generateProductPDF"),
-            ]);
-            if (!response.ok) throw new Error("Products unavailable");
-            await generateProductCatalogue(await response.json(), (current, total) =>
+            const { generateProductCatalogue } = await import("@/lib/generateProductPDF");
+            await generateProductCatalogue(products, (current, total) =>
                 setCatalogueStatus(`Preparing product ${current} of ${total}…`)
             );
         } catch {
@@ -181,12 +162,7 @@ const ProductsContent = () => {
         }
     }
 
-    const products = fetchedProducts.length > 0 ? fetchedProducts : dummyProducts;
-
-    const { data: categories = ["All"] } = useQuery({
-        queryKey: ['categories'],
-        queryFn: fetchCategories,
-    });
+    const categories = useMemo(() => ["All", ...Array.from(new Set(products.map(p => p.category))).sort()], [products]);
 
     const filteredProducts = useMemo(() => {
         return products.filter(product => {
@@ -215,7 +191,7 @@ const ProductsContent = () => {
         gsap.registerPlugin(ScrollTrigger);
 
         // 1. Grid Entry Animation
-        if (!isLoadingProducts && filteredProducts.length > 0) {
+        if (filteredProducts.length > 0) {
             gsap.fromTo(".product-card",
                 { opacity: 0, y: 50 },
                 {
@@ -230,7 +206,7 @@ const ProductsContent = () => {
                 }
             );
         }
-    }, [filteredProducts, isLoadingProducts]);
+    }, [filteredProducts]);
 
     return (
         <div className="min-h-screen bg-background text-foreground">
@@ -254,15 +230,14 @@ const ProductsContent = () => {
 
 
                     <h1 className="text-6xl md:text-8xl font-bold tracking-tight mb-8">
-                        Precision <br />
+                        Pharmaceutical <br />
                         <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-accent via-brand-accent/80 to-brand-accent/50">
-                            Pharmacopeia
+                            Product Catalogue
                         </span>
                     </h1>
 
                     <p className="text-xl text-muted-foreground max-w-2xl mx-auto mb-12 font-light">
-                        Advanced search for global pharmaceutical standards. <br />
-                        Explore our index of high-efficacy formulations.
+                        Browse injections, syrups and baby care products by name or category.
                     </p>
 
                     <Button className="mb-6 rounded-full" onClick={downloadCatalogue} disabled={!!catalogueStatus}>
@@ -335,12 +310,7 @@ const ProductsContent = () => {
 
                         {/* Product Grid */}
                         <div className="flex-1">
-                            {isLoadingProducts ? (
-                                <div className="h-96 flex flex-col items-center justify-center">
-                                    <Loader2 className="w-8 h-8 text-brand-accent animate-spin mb-4" />
-                                    <p className="text-sm text-muted-foreground font-mono">RETRIEVING DATA...</p>
-                                </div>
-                            ) : filteredProducts.length === 0 ? (
+                            {filteredProducts.length === 0 ? (
                                 <div className="h-96 flex flex-col items-center justify-center border border-dashed border-border rounded-2xl bg-secondary/5">
                                     <div className="p-4 bg-secondary rounded-full mb-4">
                                         <Search className="w-6 h-6 text-muted-foreground" />

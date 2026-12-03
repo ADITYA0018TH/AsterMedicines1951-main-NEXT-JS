@@ -4,6 +4,12 @@ const nextConfig: NextConfig = {
   /* config options here */
   reactCompiler: true,
   output: "standalone",
+  async headers() {
+    return ["/admin/:path*", "/7061452180", "/forgot-password", "/reset-password", "/maintenance"].map(source => ({
+      source,
+      headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+    }));
+  },
   async rewrites() {
     return [{ source: "/vc", destination: "/api/visiting-card" }];
   },

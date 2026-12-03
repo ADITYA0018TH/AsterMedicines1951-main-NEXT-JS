@@ -4,7 +4,7 @@ import { X, CheckCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Product } from "@/data/products";
+import type { Product } from "@/types/product";
 import {
   MorphingDialog,
   MorphingDialogTrigger,
@@ -17,14 +17,14 @@ import {
 
 interface ProductComparisonProps {
   products: Product[];
-  onRemove: (productId: number) => void;
+  onRemove: (productId: string) => void;
   trigger: React.ReactNode;
   triggerClassName?: string;
   triggerStyle?: React.CSSProperties;
   disabled?: boolean;
 }
 
-const ProductComparisonInner: React.FC<{ products: Product[]; onRemove: (id: number) => void }> = ({ products, onRemove }) => {
+const ProductComparisonInner: React.FC<{ products: Product[]; onRemove: (id: string) => void }> = ({ products, onRemove }) => {
   // We can use setIsOpen via hook if needed, but here we just need to render content.
   // The Close button (MorphingDialogClose) handles closing.
   // Ideally we want to close if products become empty?

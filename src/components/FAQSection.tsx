@@ -8,7 +8,6 @@ import { motion, AnimatePresence } from "framer-motion";
 const FAQSection = () => {
     const [openIndex, setOpenIndex] = useState<number | null>(0);
 
-    // Show only 5 FAQs in the UI (all 12 remain in structured data for SEO)
     const faqs = faqStructuredData.mainEntity.slice(0, 5);
 
     const toggleFAQ = (index: number) => {
