@@ -106,6 +106,9 @@ const FilterSidebar = ({
     </div>
 );
 
+const selectionKey = "aster.catalogue.selectedProductIds";
+const selectionLimit = 10;
+
 // --- Main Component ---
 const ProductsContent = ({ products }: { products: Product[] }) => {
     const searchParams = useSearchParams();
@@ -117,7 +120,34 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
 
     const [selectedCategory, setSelectedCategory] = useState(initialCategory);
     const [searchQuery, setSearchQuery] = useState(initialQuery);
-    const [selectedProducts, setSelectedProducts] = useState<Product[]>([]);
+    const [selectedIds, setSelectedIds] = useState<string[]>([]);
+    useEffect(() => {
+        try {
+            const saved: unknown = JSON.parse(sessionStorage.getItem(selectionKey) || "[]");
+            if (Array.isArray(saved)) {
+                const ids = saved.filter((id): id is string => typeof id === "string");
+                setSelectedIds([...new Set(ids)].slice(0, selectionLimit));
+            }
+        } catch {
+            // A blocked store or invalid entry leaves the selection in memory.
+        }
+    }, []);
+
+    const selectedProducts = useMemo(() => {
+        const byId = new Map(products.map(product => [product.id, product]));
+        return selectedIds.flatMap(id => byId.get(id) || []);
+    }, [products, selectedIds]);
+
+    function saveSelection(items: Product[]) {
+        const ids = items.map(product => product.id);
+        setSelectedIds(ids);
+        try {
+            if (ids.length) sessionStorage.setItem(selectionKey, JSON.stringify(ids));
+            else sessionStorage.removeItem(selectionKey);
+        } catch {
+            // Selection remains usable when browser storage is unavailable.
+        }
+    }
 
     // Sync URL with state changes
     const updateURL = useCallback((query: string, category: string) => {
@@ -149,17 +179,22 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
     }, [searchParams]);
 
     const [catalogueStatus, setCatalogueStatus] = useState("");
-    async function downloadCatalogue() {
+    const [downloadScope, setDownloadScope] = useState<"full" | "selected" | null>(null);
+    async function downloadCatalogue(scope: "full" | "selected") {
+        const items = scope === "selected" ? selectedProducts : products;
+        if (!items.length || downloadScope) return;
+        setDownloadScope(scope);
         setCatalogueStatus("Loading products…");
         try {
             const { generateProductCatalogue } = await import("@/lib/generateProductPDF");
-            await generateProductCatalogue(products, (current, total) =>
-                setCatalogueStatus(`Preparing product ${current} of ${total}…`)
+            await generateProductCatalogue(items, (current, total) =>
+                setCatalogueStatus(`Preparing product ${current} of ${total}…`), scope
             );
         } catch {
             toast.error("Could not generate the catalogue. Please try again.");
         } finally {
             setCatalogueStatus("");
+            setDownloadScope(null);
         }
     }
 
@@ -175,13 +210,13 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
     const toggleProductSelection = (product: Product) => {
         const isSelected = selectedProducts.some(p => p.id === product.id);
         if (isSelected) {
-            setSelectedProducts(prev => prev.filter(p => p.id !== product.id));
+            saveSelection(selectedProducts.filter(p => p.id !== product.id));
         } else {
-            if (selectedProducts.length >= 10) {
+            if (selectedProducts.length >= selectionLimit) {
                 toast.warning("Capacity Reached", { description: "Maximum 10 items allowed for analysis." });
                 return;
             }
-            setSelectedProducts(prev => [...prev, product]);
+            saveSelection([...selectedProducts, product]);
         }
     };
 
@@ -239,9 +274,9 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
                         Browse injections, syrups and baby care products by name or category.
                     </p>
 
-                    <Button className="mb-6 rounded-full" onClick={downloadCatalogue} disabled={!!catalogueStatus}>
-                        {catalogueStatus ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Download aria-hidden="true" />}
-                        <span aria-live="polite">{catalogueStatus || "Download Product Catalogue (PDF)"}</span>
+                    <Button className="mb-6 rounded-full" onClick={() => downloadCatalogue("full")} disabled={!!downloadScope || !products.length}>
+                        {downloadScope === "full" ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Download aria-hidden="true" />}
+                        <span aria-live="polite">{downloadScope === "full" ? catalogueStatus : "Download Product Catalogue (PDF)"}</span>
                     </Button>
 
                     {/* Main Search Input */}
@@ -362,6 +397,8 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
 
                                                     {/* Selection Action Button (Floating outside card) */}
                                                     <button
+                                                        aria-pressed={isSelected}
+                                                        aria-label={`${isSelected ? "Remove" : "Select"} ${product.name}`}
                                                         onClick={() => toggleProductSelection(product)}
                                                         className={cn(
                                                             "absolute -bottom-3 right-4 z-20 h-10 w-10 rounded-full flex items-center justify-center shadow-lg transition-all duration-300 border",
@@ -414,9 +451,9 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
             {/* --- Section 3: Floating Command Center --- */}
             <div className={cn(
                 "fixed bottom-8 left-0 right-0 z-50 flex justify-center pointer-events-none transition-all duration-500",
-                selectedProducts.length > 0 ? "translate-y-0 opacity-100" : "translate-y-24 opacity-0"
+                selectedProducts.length > 0 ? "translate-y-0 opacity-100" : "hidden"
             )}>
-                <div className="pointer-events-auto bg-foreground/95 backdrop-blur-xl text-background rounded-2xl shadow-2xl p-2 pl-4 pr-2 flex items-center gap-4 border border-white/10 ring-1 ring-black/10 max-w-[90vw]">
+                <div className="pointer-events-auto bg-foreground/95 backdrop-blur-xl text-background rounded-2xl shadow-2xl p-2 flex flex-wrap justify-center items-center gap-1 sm:gap-4 border border-white/10 ring-1 ring-black/10 max-w-[90vw]">
                     <div className="flex flex-col md:flex-row md:items-center gap-1 md:gap-3 pl-2">
                         <span className="text-[10px] uppercase tracking-wider opacity-60 font-mono hidden md:block">Selection</span>
                         <div className="flex items-center gap-2">
@@ -429,10 +466,15 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
 
                     <div className="h-8 w-px bg-background/20 hidden md:block"></div>
 
-                    <div className="flex items-center gap-1">
+                    <div className="flex flex-wrap justify-center items-center gap-1">
+                        <Button size="sm" variant="ghost" className="rounded-xl hover:text-white hover:bg-white/10"
+                            disabled={!!downloadScope} onClick={() => downloadCatalogue("selected")}>
+                            {downloadScope === "selected" ? <Loader2 className="animate-spin" /> : <Download />}
+                            <span aria-live="polite">{downloadScope === "selected" ? catalogueStatus : "Download Selected PDF"}</span>
+                        </Button>
                         <ProductComparison
                             products={selectedProducts.slice(0, 3)}
-                            onRemove={(id) => setSelectedProducts(prev => prev.filter(p => p.id !== id))}
+                            onRemove={id => saveSelection(selectedProducts.filter(p => p.id !== id))}
                             disabled={selectedProducts.length < 2 || selectedProducts.length > 3}
                             triggerClassName={cn(buttonVariants({ variant: "ghost", size: "sm" }), "text-background/90 hover:text-white hover:bg-white/10 h-10 px-4 rounded-xl")}
                             trigger={
@@ -453,7 +495,8 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
                         />
 
                         <Button
-                            onClick={() => setSelectedProducts([])}
+                            aria-label="Clear selected products"
+                            onClick={() => saveSelection([])}
                             variant="ghost"
                             size="icon"
                             className="h-10 w-10 text-background/40 hover:text-red-400 hover:bg-red-400/10 rounded-xl ml-1"

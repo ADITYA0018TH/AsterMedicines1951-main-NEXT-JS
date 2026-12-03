@@ -1789,7 +1789,8 @@ export async function generateProductPDF(product: Product): Promise<void> {
 
 export async function generateProductCatalogue(
   products: Product[],
-  onProgress: (current: number, total: number) => void
+  onProgress: (current: number, total: number) => void,
+  scope: "full" | "selected" = "full"
 ): Promise<void> {
   if (!products.length) throw new Error("No products available");
 
@@ -1806,7 +1807,7 @@ export async function generateProductCatalogue(
 
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
   doc.setProperties({
-    title: "Aster Medicines — Illustrated Interactive Product Catalogue",
+    title: scope === "selected" ? "Aster Medicines — Selected Products" : "Aster Medicines — Illustrated Interactive Product Catalogue",
     subject: "Pharmaceutical Product Formulary & Specifications",
     author: "Aster Medicines Pvt. Ltd.",
   });
@@ -2171,6 +2172,6 @@ export async function generateProductCatalogue(
     console.warn("Could not populate PDF sidebar outline:", outlineErr);
   }
 
-  await doc.save("Aster-Product-Catalogue.pdf", { returnPromise: true });
+  await doc.save(scope === "selected" ? "Aster-Selected-Products.pdf" : "Aster-Product-Catalogue.pdf", { returnPromise: true });
   trackWebsiteEvent("catalogue_download", { product_count: products.length });
 }
