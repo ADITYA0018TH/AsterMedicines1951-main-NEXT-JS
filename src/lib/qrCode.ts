@@ -10,7 +10,7 @@ export interface BrandedQrOptions {
   size?: number;
   /** QR quiet-zone padding in modules (default: 3). */
   margin?: number;
-  /** Fraction of inner QR width reserved for center picture (default: 0.24, max safe for H-level EC: 0.28). */
+  /** Fraction of QR area / width reserved for center picture (default: 0.36 for wide marks, capped cleanly at 0.28 height). */
   logoRatio?: number;
   /** Foreground QR module color (default: "#11254C"). */
   fgColor?: string;
@@ -18,6 +18,47 @@ export interface BrandedQrOptions {
   bgColor?: string;
   /** Render slightly rounded QR data modules (default: true). */
   roundedModules?: boolean;
+}
+
+/** Finds non-transparent pixel bounds of an image so transparent PNG margins don't shrink the center logo. */
+function getTrimmedBounds(image: HTMLImageElement): {
+  sx: number;
+  sy: number;
+  sw: number;
+  sh: number;
+} {
+  const natW = image.naturalWidth || image.width || 1;
+  const natH = image.naturalHeight || image.height || 1;
+  const fallback = { sx: 0, sy: 0, sw: natW, sh: natH };
+
+  try {
+    const tmp = document.createElement("canvas");
+    tmp.width = natW;
+    tmp.height = natH;
+    const tctx = tmp.getContext("2d");
+    if (!tctx) return fallback;
+    tctx.drawImage(image, 0, 0, natW, natH);
+    const { data } = tctx.getImageData(0, 0, natW, natH);
+
+    let minX = natW;
+    let minY = natH;
+    let maxX = -1;
+    let maxY = -1;
+    for (let y = 0; y < natH; y++) {
+      for (let x = 0; x < natW; x++) {
+        if (data[(y * natW + x) * 4 + 3] > 8) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    if (maxX < minX || maxY < minY) return fallback;
+    return { sx: minX, sy: minY, sw: maxX - minX + 1, sh: maxY - minY + 1 };
+  } catch {
+    return fallback;
+  }
 }
 
 function drawRoundedRectPath(
@@ -101,7 +142,7 @@ export async function generateQrCodeDataUrl(
 
   const size = options.size ?? 1024;
   const margin = options.margin ?? 3;
-  const logoRatio = Math.min(0.28, Math.max(0.14, options.logoRatio ?? 0.24));
+  const maxLogoRatio = Math.min(0.42, Math.max(0.18, options.logoRatio ?? 0.36));
   const fgColor = options.fgColor ?? "#11254C";
   const bgColor = options.bgColor ?? "#FFFFFF";
   const roundedModules = options.roundedModules ?? true;
@@ -151,30 +192,40 @@ export async function generateQrCodeDataUrl(
     const { image, cleanup } = await loadCenterImage(centerSource);
     try {
       const qrInnerPx = moduleCount * cellSize;
-      const maxBadgeSpan = qrInnerPx * logoRatio;
-      const naturalW = image.naturalWidth || image.width || 1;
-      const naturalH = image.naturalHeight || image.height || 1;
-      const aspect = naturalW / naturalH;
+      const bounds = getTrimmedBounds(image);
+      const aspect = bounds.sw / bounds.sh;
 
-      // Fit badge proportionally around wide or square logos without exceeding safe EC area
-      const padding = maxBadgeSpan * 0.14;
-      const innerMaxW = maxBadgeSpan - padding * 2;
-      const innerMaxH = maxBadgeSpan - padding * 2;
-      let drawW = innerMaxW;
+      // Wide logos span up to maxLogoRatio (36% width), while height stays <= 27%
+      // and total plate area stays <= ~11% (well within Level-H 30% error recovery).
+      const maxSpanW = qrInnerPx * maxLogoRatio;
+      const maxSpanH = qrInnerPx * Math.min(0.27, maxLogoRatio * 0.78);
+      const maxArea = qrInnerPx * qrInnerPx * 0.115;
+
+      let drawW = maxSpanW;
       let drawH = drawW / aspect;
-      if (drawH > innerMaxH) {
-        drawH = innerMaxH;
+      if (drawH > maxSpanH) {
+        drawH = maxSpanH;
         drawW = drawH * aspect;
       }
 
-      // Ensure at least a subtle square minimum feel for extremely tall/wide marks
-      const plateW = Math.max(drawW + padding * 2, maxBadgeSpan * 0.72);
-      const plateH = Math.max(drawH + padding * 2, maxBadgeSpan * 0.72);
+      const padX = Math.max(size * 0.014, drawW * 0.075);
+      const padY = Math.max(size * 0.014, drawH * 0.1);
+      let plateW = drawW + padX * 2;
+      let plateH = drawH + padY * 2;
+
+      if (plateW * plateH > maxArea) {
+        const shrink = Math.sqrt(maxArea / (plateW * plateH));
+        drawW *= shrink;
+        drawH *= shrink;
+        plateW = drawW + padX * 2 * shrink;
+        plateH = drawH + padY * 2 * shrink;
+      }
+
       const plateX = (size - plateW) / 2;
       const plateY = (size - plateH) / 2;
 
       ctx.save();
-      drawRoundedRectPath(ctx, plateX, plateY, plateW, plateH, Math.min(plateW, plateH) * 0.16);
+      drawRoundedRectPath(ctx, plateX, plateY, plateW, plateH, Math.min(plateW, plateH) * 0.18);
       ctx.fillStyle = bgColor;
       ctx.fill();
       ctx.lineWidth = Math.max(2, size * 0.004);
@@ -183,7 +234,17 @@ export async function generateQrCodeDataUrl(
 
       const imgX = (size - drawW) / 2;
       const imgY = (size - drawH) / 2;
-      ctx.drawImage(image, imgX, imgY, drawW, drawH);
+      ctx.drawImage(
+        image,
+        bounds.sx,
+        bounds.sy,
+        bounds.sw,
+        bounds.sh,
+        imgX,
+        imgY,
+        drawW,
+        drawH
+      );
       ctx.restore();
     } finally {
       cleanup();

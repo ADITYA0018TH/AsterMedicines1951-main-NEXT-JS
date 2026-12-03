@@ -164,7 +164,7 @@ export default function QrCodeGeneratorCard() {
       <CardContent className="p-6 pt-0 space-y-5">
         <Separator className="bg-border/60" />
 
-        <div className="grid gap-6 lg:grid-cols-[1fr_240px] items-start">
+        <div className="grid gap-6 lg:grid-cols-[1fr_268px] items-start">
           <div className="space-y-4">
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
@@ -283,7 +283,7 @@ export default function QrCodeGeneratorCard() {
             </div>
           </div>
 
-          <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-white p-3 min-h-[220px] shadow-sm">
+          <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-white p-3 min-h-[252px] shadow-sm">
             {isGenerating ? (
               <div className="flex flex-col items-center gap-2 text-slate-600">
                 <Loader2 className="h-6 w-6 animate-spin text-primary" />
@@ -294,7 +294,7 @@ export default function QrCodeGeneratorCard() {
               <img
                 src={qrPreview}
                 alt={`QR code for ${link}`}
-                className="w-48 h-48 object-contain rounded"
+                className="w-56 h-56 object-contain rounded"
               />
             ) : (
               <div className="flex flex-col items-center gap-2 text-slate-500 text-center px-3">
