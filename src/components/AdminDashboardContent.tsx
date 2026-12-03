@@ -8,6 +8,7 @@ import {
     BarChart3,
     Bell,
     Box,
+    Download,
     LogOut,
     MessageSquare,
     Newspaper,
@@ -20,6 +21,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import QrCodeGeneratorCard from "@/components/QrCodeGeneratorCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
@@ -200,6 +202,12 @@ const AdminDashboardContent = () => {
                             </h1>
 
                             <div className="flex flex-wrap items-center gap-2">
+                                <Button asChild variant="outline" className="gap-2">
+                                    <a href="/vc" download="Aster_Medicines_Anand_Rupesh_VC.pdf">
+                                        <Download className="h-4 w-4 text-primary" />
+                                        Visiting Card
+                                    </a>
+                                </Button>
                                 <Button variant="outline" onClick={() => fetchStats(false)} disabled={isRefreshing || loadingStats} className="gap-2">
                                     <RefreshCw className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`} />
                                     Refresh Stats
@@ -286,6 +294,8 @@ const AdminDashboardContent = () => {
                                 );
                             })}
                         </div>
+
+                        <QrCodeGeneratorCard />
                     </div>
                 </div>
             </main>
