@@ -14,6 +14,7 @@ import {
     Download, GitCompare, Send, Loader2, Search, Filter, X,
     Box, Check, ArrowUpRight, FlaskConical, Microscope, Atom
 } from "lucide-react";
+import { matchesCatalogueSearch } from "@/lib/catalogueSearch";
 import type { Product } from "@/types/product";
 import { cn } from "@/lib/utils";
 import { getProductCarton } from "@/data/productCartons";
@@ -98,8 +99,8 @@ const FilterSidebar = ({
             <p className="text-xs text-muted-foreground leading-relaxed mb-4">
                 Require a custom compound? We offer white-label manufacturing and custom dosage formulation.
             </p>
-            <Button variant="outline" size="sm" className="w-full text-xs h-8 border-border hover:bg-secondary">
-                Request Formulary
+            <Button asChild variant="outline" size="sm" className="w-full text-xs h-8 border-border hover:bg-secondary">
+                <Link href="/contact?request=formulary#contact-form">Request Formulary</Link>
             </Button>
         </div>
     </div>
@@ -167,9 +168,7 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
     const filteredProducts = useMemo(() => {
         return products.filter(product => {
             const matchesCategory = selectedCategory === "All" || product.category === selectedCategory;
-            const matchesSearch = product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                product.description.toLowerCase().includes(searchQuery.toLowerCase());
-            return matchesCategory && matchesSearch;
+            return matchesCategory && matchesCatalogueSearch(product, searchQuery);
         });
     }, [products, selectedCategory, searchQuery]);
 
@@ -250,7 +249,7 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
                         <div className="relative group">
                             <input
                                 type="text"
-                                placeholder="Search by generic name, brand, or CAS number..."
+                                placeholder="Search by name, composition, strength or pack size..."
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 className="w-full h-14 pl-14 pr-4 rounded-2xl bg-white/50 dark:bg-black/20 border border-border/50 backdrop-blur-xl shadow-lg focus:ring-2 focus:ring-brand-accent focus:border-brand-accent transition-all text-lg placeholder:text-muted-foreground/60"

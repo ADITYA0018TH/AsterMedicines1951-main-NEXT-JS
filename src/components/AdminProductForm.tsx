@@ -34,6 +34,10 @@ interface Product {
     images: string[];
     stock: number;
     featured: boolean;
+    strengthVariants?: string[];
+    packagingOptions?: string[];
+    shelfLife?: string;
+    storageConditions?: string;
     composition?: string;
     dosageInstructions?: string;
     indications?: string;
@@ -75,6 +79,10 @@ const ProductFormContent = ({ product }: { product?: Product }) => {
         images: product?.images || [] as string[],
         stock: product?.stock.toString() || "",
         featured: product?.featured || false,
+        strengthVariants: product?.strengthVariants?.join("\n") || "",
+        packagingOptions: product?.packagingOptions?.join("\n") || "",
+        storageConditions: product?.storageConditions || "",
+        shelfLife: product?.shelfLife || "",
         composition: product?.composition || "",
         dosageInstructions: product?.dosageInstructions || "",
         indications: product?.indications || "",
@@ -143,6 +151,8 @@ const ProductFormContent = ({ product }: { product?: Product }) => {
         }
         const data = {
             ...formData,
+            strengthVariants: formData.strengthVariants.split("\n").map(value => value.trim()).filter(Boolean),
+            packagingOptions: formData.packagingOptions.split("\n").map(value => value.trim()).filter(Boolean),
             carton: carton === initialCarton ? undefined : carton,
             price: parseFloat(formData.price),
             stock: parseInt(formData.stock),
@@ -275,6 +285,25 @@ const ProductFormContent = ({ product }: { product?: Product }) => {
                         />
                     </div>
                 </div>
+                <fieldset className="space-y-4">
+                    <legend className="text-sm font-semibold">Approved label details</legend>
+                    <p className="text-sm text-muted-foreground">Copy the wording from the approved label for this presentation. Enter each strength and pack size on a separate line.</p>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        {([
+                            ["strengthVariants", "Strengths"],
+                            ["packagingOptions", "Pack sizes"],
+                            ["storageConditions", "Storage conditions"],
+                            ["shelfLife", "Shelf life"],
+                        ] as const).map(([field, label]) => (
+                            <div key={field}>
+                                <Label htmlFor={field}>{label}</Label>
+                                <Textarea id={field} value={formData[field]} rows={2}
+                                    maxLength={field === "storageConditions" ? 500 : field === "shelfLife" ? 100 : undefined}
+                                    onChange={e => setFormData({ ...formData, [field]: e.target.value })} />
+                            </div>
+                        ))}
+                    </div>
+                </fieldset>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                     <div>
                         <Label htmlFor="price" className="flex items-center gap-2 mb-2 text-sm font-medium text-muted-foreground">

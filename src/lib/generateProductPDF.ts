@@ -1,5 +1,6 @@
 "use client";
 
+import { trackWebsiteEvent } from "@/lib/enquiryAnalytics";
 import { jsPDF } from "jspdf";
 import { Product } from "@/types/product";
 import { getProductPath } from "./productSlug";
@@ -1436,8 +1437,8 @@ async function drawCatalogueProductPage(
   const shelfLife = decodeHtmlEntities(product.shelfLife) || "Refer to product label";
 
   const productUrl = `${SITE_ORIGIN}${getProductPath(product)}`;
-  const enquiryUrl = `${SITE_ORIGIN}/contact?product=${encodeURIComponent(name)}&request=enquiry#contact-form`;
-  const sampleUrl = `${SITE_ORIGIN}/contact?product=${encodeURIComponent(name)}&request=sample#contact-form`;
+  const enquiryUrl = `${SITE_ORIGIN}/contact?product=${encodeURIComponent(name)}&productId=${encodeURIComponent(product.id)}&request=enquiry#contact-form`;
+  const sampleUrl = `${SITE_ORIGIN}/contact?product=${encodeURIComponent(name)}&productId=${encodeURIComponent(product.id)}&request=sample#contact-form`;
 
   const loadedResults = await Promise.allSettled(
     (product.images || []).slice(0, 2).map((url) => loadImageAsDataUrl(url, 4500, 850, 0.86))
@@ -1782,7 +1783,8 @@ export async function generateProductPDF(product: Product): Promise<void> {
   const cleanFileName = `${(product.slug || product.name)
     .replace(/[^a-zA-Z0-9]/g, "-")
     .toLowerCase()}-specification.pdf`;
-  doc.save(cleanFileName);
+  await doc.save(cleanFileName, { returnPromise: true });
+  trackWebsiteEvent("specification_download", { product_id: product.id });
 }
 
 export async function generateProductCatalogue(
@@ -2169,5 +2171,6 @@ export async function generateProductCatalogue(
     console.warn("Could not populate PDF sidebar outline:", outlineErr);
   }
 
-  doc.save("Aster-Product-Catalogue.pdf");
+  await doc.save("Aster-Product-Catalogue.pdf", { returnPromise: true });
+  trackWebsiteEvent("catalogue_download", { product_count: products.length });
 }

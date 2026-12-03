@@ -300,12 +300,12 @@ const ProductDetailContent = ({ product, relatedProducts }: ProductDetailContent
                                             {isGeneratingPDF ? "..." : "PDF"}
                                         </span>
                                     </Button>
-                                    <Link href={{ pathname: "/contact", query: { product: product.name, request: "enquiry" }, hash: "contact-form" }} className="flex-1 sm:flex-none">
+                                    <Link href={{ pathname: "/contact", query: { product: product.name, productId: product.id, request: "enquiry" }, hash: "contact-form" }} className="flex-1 sm:flex-none">
                                         <Button size="lg" className="w-full sm:w-auto bg-brand-accent hover:bg-brand-accent/90 text-white shadow-lg shadow-brand-accent/25 rounded-xl">
                                             Enquire Now <ArrowRight className="w-4 h-4 ml-2" />
                                         </Button>
                                     </Link>
-                                    <Link href={{ pathname: "/contact", query: { product: product.name, request: "sample" }, hash: "contact-form" }} className="flex-1 sm:flex-none">
+                                    <Link href={{ pathname: "/contact", query: { product: product.name, productId: product.id, request: "sample" }, hash: "contact-form" }} className="flex-1 sm:flex-none">
                                         <Button variant="outline" size="lg" className="border-slate-300 dark:border-white/20 hover:bg-slate-100 dark:hover:bg-white/10 rounded-xl">
                                             Request Sample
                                         </Button>

@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/morphing-dialog";
 import { CheckCircle, Mail, User, Phone, Building, MessageSquare, Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
+import { trackWebsiteEvent } from "@/lib/enquiryAnalytics";
 import { submitContactForm } from "@/services/api";
 import { z } from "zod";
 
@@ -66,6 +67,7 @@ const BulkInquiryContentInner: React.FC<{ selectedProducts: Product[] }> = ({ se
         window.open(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
           [formData.name, formData.company, formData.email, formData.phone, fullMessage].filter(Boolean).join("\n")
         )}`, "_blank", "noopener,noreferrer");
+        trackWebsiteEvent("whatsapp_enquiry_click", { enquiry_type: "bulk", product_count: selectedProducts.length });
         return;
       }
 
@@ -76,6 +78,7 @@ const BulkInquiryContentInner: React.FC<{ selectedProducts: Product[] }> = ({ se
         subject: "Bulk product enquiry",
         message: [formData.company, fullMessage].filter(Boolean).join("\n"),
       });
+      trackWebsiteEvent("generate_lead", { enquiry_type: "bulk", product_count: selectedProducts.length });
       toast.success("Bulk enquiry received.");
       setIsOpen(false);
     } catch (error) {

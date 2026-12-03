@@ -81,7 +81,8 @@ export async function PUT(
       return NextResponse.json({ message: 'Invalid product id' }, { status: 400 });
     }
 
-    const parsedUpdates = productUpdateSchema.safeParse(await request.json());
+    const body = await request.json();
+    const parsedUpdates = productUpdateSchema.safeParse(body);
 
     if (!parsedUpdates.success) {
       return NextResponse.json(
@@ -98,9 +99,17 @@ export async function PUT(
         : await generateUniqueProductSlug(parsedUpdates.data.name, id);
     }
 
+    const unset: Record<string, 1> = {};
+    for (const field of ["storageConditions", "shelfLife"]) {
+      if (Object.hasOwn(body, field) && updatePayload[field] === undefined) {
+        delete updatePayload[field];
+        unset[field] = 1;
+      }
+    }
+
     const updatedProduct = await Product.findByIdAndUpdate(
       id,
-      { $set: updatePayload },
+      { $set: updatePayload, ...(Object.keys(unset).length ? { $unset: unset } : {}) },
       { new: true, runValidators: true }
     );
 
@@ -108,9 +117,7 @@ export async function PUT(
       return NextResponse.json({ message: 'Product not found' }, { status: 404 });
     }
 
-    if (parsedUpdates.data.carton !== undefined) {
-      revalidatePath(getProductPath({ name: updatedProduct.name, slug: updatedProduct.slug }));
-    }
+    revalidatePath(getProductPath({ name: updatedProduct.name, slug: updatedProduct.slug }));
 
     await logAudit({
       action: 'product.update',

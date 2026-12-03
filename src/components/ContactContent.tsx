@@ -4,6 +4,7 @@ import React, { useState, useRef } from "react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Mail, Phone, MapPin, Clock, Send, Loader2, Globe, Building2 } from "lucide-react";
+import { trackWebsiteEvent, type EnquiryType } from "@/lib/enquiryAnalytics";
 import { submitContactForm } from "@/services/api";
 import Button3D from "@/components/ui/Button3D";
 import { toast } from "sonner";
@@ -13,7 +14,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { motion } from "framer-motion";
 
-const ContactContent = ({ initialSubject = "" }: { initialSubject?: string }) => {
+const ContactContent = ({ initialSubject = "", enquiryType = "general", productId }: { initialSubject?: string; enquiryType?: EnquiryType; productId?: string }) => {
     const { resolvedTheme } = useTheme();
     const [mounted, setMounted] = useState(false);
 
@@ -67,6 +68,7 @@ const ContactContent = ({ initialSubject = "" }: { initialSubject?: string }) =>
 
         try {
             await promise;
+            trackWebsiteEvent(enquiryType === "sample" ? "sample_request" : "generate_lead", { enquiry_type: enquiryType, product_id: productId });
         } catch (error) {
             // Error is handled by toast
         } finally {

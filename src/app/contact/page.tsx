@@ -12,9 +12,11 @@ export const metadata: Metadata = pageMetadata(
 );
 
 export default async function ContactPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-    const { product, request } = await searchParams;
+    const { product, productId, request } = await searchParams;
     const prefix = request === "sample" ? "Request a sample of " : request === "enquiry" ? "Enquiry about " : "";
-    const subject = prefix && typeof product === "string" && product.trim() ? (prefix + product.trim()).slice(0, 200) : "";
+    const enquiryType = request === "formulary" || request === "sample" || request === "enquiry" ? request : "general";
+    const trackedProductId = typeof productId === "string" && /^(?:[0-9]{1,6}|[a-f0-9]{24})$/i.test(productId) ? productId : undefined;
+    const subject = request === "formulary" ? "Request for product formulary" : prefix && typeof product === "string" && product.trim() ? (prefix + product.trim()).slice(0, 200) : "";
     return (
         <>
             <JsonLd data={{ "@context": "https://schema.org", "@graph": [organizationStructuredData, localBusinessStructuredData, patnaOfficeStructuredData] }} />
@@ -24,7 +26,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
                     { name: "Contact Us", item: "/contact" },
                 ]}
             />
-            <ContactContent key={subject} initialSubject={subject} />
+            <ContactContent key={subject} initialSubject={subject} enquiryType={enquiryType} productId={trackedProductId} />
         </>
     );
 }
