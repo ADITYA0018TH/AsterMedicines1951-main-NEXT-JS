@@ -8,6 +8,7 @@ export interface ProductCarton {
   breadthMm: number;
   heightMm: number;
   packLabel?: string;
+  artworkNote?: string;
   faces: Partial<Record<CartonFace, string>> & { front: string };
 }
 
@@ -50,9 +51,43 @@ const adOil100mlCarton: ProductCarton = {
   },
 };
 
-export function getProductCarton(product: { name: string; slug?: string; carton?: ProductCarton | null }) {
+const phenovilArtwork = "/cartons/phenovil";
+export const phenovilCarton: ProductCarton = {
+  lengthMm: 160,
+  breadthMm: 82,
+  heightMm: 10,
+  packLabel: "10 × 2 mL ampoules",
+  artworkNote: "The back, right and bottom are illustrative views.",
+  faces: {
+    front: `${phenovilArtwork}/front.webp`,
+    left: `${phenovilArtwork}/left.webp`,
+    right: `${phenovilArtwork}/right.webp`,
+    back: `${phenovilArtwork}/back.webp`,
+    top: `${phenovilArtwork}/top.webp`,
+    bottom: `${phenovilArtwork}/bottom.webp`,
+  },
+};
+
+const phenovilNames = new Set(["phenovil", "phenovil-injection", "phenovil-injection-2-ml", "phenovil-injection-2ml"]);
+const pheniramineNames = new Set([
+  "pheniramine-maleate-injection", "pheniramine-maleate-injection-ip", "pheniramine-maleate-injection-i-p",
+]);
+
+export function getProductCarton(product: {
+  name: string;
+  slug?: string;
+  carton?: ProductCarton | null;
+  packagingOptions?: string[];
+}) {
   if (product.carton !== undefined) return product.carton;
   const slug = getProductSlug(product);
   if (slug === "aster-ad-vitamin-baby-massage-oil-100ml") return adOil100mlCarton;
+  const name = getProductSlug({ name: product.name });
+  const packs = product.packagingOptions ?? [];
+  const matchesPhenovilPack = packs.some(pack => /\b10\s*[x×*]\s*2\s*ml\b/i.test(pack));
+  if (phenovilNames.has(slug) || phenovilNames.has(name)) {
+    return !packs.length || matchesPhenovilPack ? phenovilCarton : null;
+  }
+  if (matchesPhenovilPack && (pheniramineNames.has(slug) || pheniramineNames.has(name))) return phenovilCarton;
   return dexamethasonePages.has(slug) ? dexamethasoneCarton : null;
 }

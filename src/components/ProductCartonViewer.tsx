@@ -164,6 +164,7 @@ export default function ProductCartonViewer({ carton, name }: { carton: ProductC
             <span aria-label={`Length ${lengthMm}, breadth ${breadthMm}, height ${heightMm} millimetres`}>{lengthMm} × {breadthMm} × {heightMm} mm</span>
           </span>
         </div>
+        {carton.artworkNote && <p className="text-xs text-muted-foreground">{carton.artworkNote}</p>}
         {printedFaces.length < cartonFaces.length && (
           <p className="text-xs text-muted-foreground">Available artwork · {printedFaces.join(", ")}</p>
         )}
