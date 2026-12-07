@@ -205,133 +205,112 @@
   }
 }
 
-/* Truck Loader Styles */
-.loader {
-  width: fit-content;
-  height: fit-content;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+/* Truck Loader Animations (CSS-first for immediate SSR playback) */
+.aster-truck-suspension {
+  animation: aster-truck-suspend 1.5s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  transform-origin: center center;
+  will-change: transform;
 }
 
-.truckWrapper {
-  width: 200px;
-  height: 100px;
-  display: flex;
-  flex-direction: column;
-  position: relative;
-  align-items: center;
-  justify-content: flex-end;
-  overflow-x: hidden;
+.aster-truck-shadow {
+  animation: aster-truck-shadow-breathe 1.5s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  will-change: transform, opacity;
 }
 
-/* truck upper body */
-.truckBody {
-  width: 130px;
-  height: fit-content;
-  margin-bottom: 6px;
-  animation: motion 1s linear infinite;
+.aster-wheel-spin {
+  animation: aster-wheel-rotate 0.48s linear infinite;
+  transform-origin: center center;
+  will-change: transform;
 }
 
-/* truck suspension animation*/
-@keyframes motion {
-  0% {
-    transform: translateY(0px);
+.aster-road-loop {
+  animation: aster-road-scroll 0.72s linear infinite;
+  will-change: transform;
+}
+
+.aster-aero-line {
+  animation: aster-aero-dash 0.95s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.aster-headlight-glow {
+  animation: aster-beam-pulse 2s ease-in-out infinite;
+}
+
+.aster-progress-sweep {
+  animation: aster-shimmer-bar 1.3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform;
+}
+
+@keyframes aster-truck-suspend {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
   }
-
   50% {
-    transform: translateY(3px);
+    transform: translateY(-2.8px) rotate(-0.8deg);
   }
+}
 
+@keyframes aster-truck-shadow-breathe {
+  0%,
   100% {
-    transform: translateY(0px);
+    transform: scaleX(1);
+    opacity: 0.75;
+  }
+  50% {
+    transform: scaleX(0.94);
+    opacity: 0.45;
   }
 }
 
-/* truck's tires */
-.truckTires {
-  width: 130px;
-  height: fit-content;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0px 10px 0px 15px;
-  position: absolute;
-  bottom: 0;
+@keyframes aster-wheel-rotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
-.truckTires svg {
-  width: 24px;
+@keyframes aster-road-scroll {
+  from {
+    transform: translateX(0%);
+  }
+  to {
+    transform: translateX(-50%);
+  }
 }
 
-.road {
-  width: 100%;
-  height: 1.5px;
-  background-color: #282828;
-  position: relative;
-  bottom: 0;
-  align-self: flex-end;
-  border-radius: 3px;
-}
-
-.dark .road {
-  background-color: #d1d5db; /* gray-300 for dark mode */
-}
-
-/* Road animation markers */
-.road::before {
-  content: "";
-  position: absolute;
-  width: 20px;
-  height: 100%;
-  background-color: #282828;
-  right: -50%;
-  border-radius: 3px;
-  animation: roadAnimation 1.4s linear infinite;
-  border-left: 10px solid white;
-}
-
-.dark .road::before {
-  background-color: #d1d5db;
-  border-left: 10px solid #1f2937; /* gray-800 for dark mode contrast */
-}
-
-.road::after {
-  content: "";
-  position: absolute;
-  width: 10px;
-  height: 100%;
-  background-color: #282828;
-  right: -65%;
-  border-radius: 3px;
-  animation: roadAnimation 1.4s linear infinite;
-  border-left: 4px solid white;
-}
-
-.dark .road::after {
-  background-color: #d1d5db;
-  border-left: 4px solid #1f2937;
-}
-
-.lampPost {
-  position: absolute;
-  bottom: 0;
-  right: -90%;
-  height: 90px;
-  animation: roadAnimation 1.4s linear infinite;
-  fill: #000000;
-}
-
-.dark .lampPost {
-  fill: #d1d5db;
-}
-
-@keyframes roadAnimation {
+@keyframes aster-aero-dash {
   0% {
-    transform: translateX(0px);
+    transform: translateX(12px) scaleX(0.6);
+    opacity: 0;
   }
-
+  40% {
+    opacity: 0.95;
+  }
   100% {
-    transform: translateX(-350px);
+    transform: translateX(-32px) scaleX(1.1);
+    opacity: 0;
+  }
+}
+
+@keyframes aster-beam-pulse {
+  0%,
+  100% {
+    opacity: 0.7;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes aster-shimmer-bar {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(240%);
   }
 }

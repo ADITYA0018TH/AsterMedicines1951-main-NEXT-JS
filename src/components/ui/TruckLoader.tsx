@@ -1,152 +1,184 @@
-"use client";
-
 import React from "react";
 import Image from "next/image";
 
 export default function TruckLoader() {
-    return (
-        <div className="flex flex-col items-center justify-center h-screen w-full bg-white dark:bg-black">
-            <div className="loader relative">
-                {/* Logo positioned above the truck or in the center */}
-                <div className="truckBody relative">
-                    {/* Logo positioned on the truck body */}
-                    <div className="absolute top-[-9px] left-[5px] w-[80px] h-[75px] z-10 flex items-center justify-center overflow-hidden">
-                        <Image
-                            src="/uploads/logo.webp"
-                            alt="Aster Medicines Logo"
-                            width={60}
-                            height={35}
-                            className="object-contain"
-                            priority
-                        />
-                    </div>
-                    <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 198 93"
-                        className="trucksvg"
-                        width="130"
-                    >
-                        <path
-                            strokeWidth="3"
-                            stroke="#282828"
-                            fill="#f04907"
-                            d="M135 22.5H177.264C178.295 22.5 179.22 23.133 179.594 24.0939L192.33 56.8443C192.442 57.1332 192.5 57.4404 192.5 57.7504V89C192.5 90.3807 191.381 91.5 190 91.5H135C133.619 91.5 132.5 90.3807 132.5 89V25C132.5 23.6193 133.619 22.5 135 22.5Z"
-                        ></path>
-                        <path
-                            strokeWidth="3"
-                            stroke="#282828"
-                            fill="#7D7C7C"
-                            d="M146 33.5H181.741C182.779 33.5 183.709 34.1415 184.078 35.112L190.538 52.112C191.16 53.748 189.951 55.5 188.201 55.5H146C144.619 55.5 143.5 54.3807 143.5 53V36C143.5 34.6193 144.619 33.5 146 33.5Z"
-                        ></path>
-                        <path
-                            strokeWidth="2"
-                            stroke="#282828"
-                            fill="#282828"
-                            d="M150 65C150 65.39 149.763 65.8656 149.127 66.2893C148.499 66.7083 147.573 67 146.5 67C145.427 67 144.501 66.7083 143.873 66.2893C143.237 65.8656 143 65.39 143 65C143 64.61 143.237 64.1344 143.873 63.7107C144.501 63.2917 145.427 63 146.5 63C147.573 63 148.499 63.2917 149.127 63.7107C149.763 64.1344 150 64.61 150 65Z"
-                        ></path>
-                        <rect
-                            strokeWidth="2"
-                            stroke="#282828"
-                            fill="#FFFCAB"
-                            rx="1"
-                            height="7"
-                            width="5"
-                            y="63"
-                            x="187"
-                        ></rect>
-                        <rect
-                            strokeWidth="2"
-                            stroke="#282828"
-                            fill="#282828"
-                            rx="1"
-                            height="11"
-                            width="4"
-                            y="81"
-                            x="193"
-                        ></rect>
-                        <rect
-                            strokeWidth="3"
-                            stroke="#282828"
-                            fill="#DFDFDF"
-                            rx="2.5"
-                            height="90"
-                            width="121"
-                            y="1.5"
-                            x="6.5"
-                        ></rect>
-                        <rect
-                            strokeWidth="2"
-                            stroke="#282828"
-                            fill="#DFDFDF"
-                            rx="2"
-                            height="4"
-                            width="6"
-                            y="84"
-                            x="1"
-                        ></rect>
-                    </svg>
-                </div>
-                <div className="truckTires">
-                    <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 30 30"
-                        className="tiresvg"
-                    >
-                        <circle
-                            strokeWidth="3"
-                            stroke="#282828"
-                            fill="#282828"
-                            r="13.5"
-                            cy="15"
-                            cx="15"
-                        ></circle>
-                        <circle fill="#DFDFDF" r="7" cy="15" cx="15"></circle>
-                    </svg>
-                    <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 30 30"
-                        className="tiresvg"
-                    >
-                        <circle
-                            strokeWidth="3"
-                            stroke="#282828"
-                            fill="#282828"
-                            r="13.5"
-                            cy="15"
-                            cx="15"
-                        ></circle>
-                        <circle fill="#DFDFDF" r="7" cy="15" cx="15"></circle>
-                    </svg>
-                </div>
-                <div className="road"></div>
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-label="Loading Aster Medicines"
+      className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden bg-background px-6 text-foreground"
+    >
+      {/* Ambient subtle brand halo */}
+      <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+        <div className="h-64 w-64 rounded-full bg-brand-accent/10 blur-[100px]" />
+      </div>
 
-                <svg
-                    xmlSpace="preserve"
-                    viewBox="0 0 453.459 453.459"
-                    xmlnsXlink="http://www.w3.org/1999/xlink"
-                    xmlns="http://www.w3.org/2000/svg"
-                    id="Capa_1"
-                    version="1.1"
-                    fill="#000000"
-                    className="lampPost"
-                    width="30"
-                >
-                    <path
-                        d="M252.882,0c-37.781,0-68.686,29.953-70.245,67.358h-6.917v8.954c-26.109,2.163-45.463,10.011-45.463,19.366h9.993
-      c-1.65,5.146-2.507,10.54-2.507,16.017c0,28.956,23.558,52.514,52.514,52.514c28.956,0,52.514-23.558,52.514-52.514
-      c0-5.478-0.856-10.872-2.506-16.017h9.992c0-9.354-19.352-17.204-45.463-19.366v-8.954h-6.149C200.189,38.779,223.924,16,252.882,16
-      c29.952,0,54.32,24.368,54.32,54.32c0,28.774-11.078,37.009-25.105,47.437c-17.444,12.968-37.216,27.667-37.216,78.884v113.914
-      h-0.797c-5.068,0-9.174,4.108-9.174,9.177c0,2.844,1.293,5.383,3.321,7.066c-3.432,27.933-26.851,95.744-8.226,115.459v11.202h45.75
-      v-11.202c18.625-19.715-4.794-87.527-8.227-115.459c2.029-1.683,3.322-4.223,3.322-7.066c0-5.068-4.107-9.177-9.176-9.177h-0.795
-      V196.641c0-43.174,14.942-54.283,30.762-66.043c14.793-10.997,31.559-23.461,31.559-60.277C323.202,31.545,291.656,0,252.882,0z
-      M232.77,111.694c0,23.442-19.071,42.514-42.514,42.514c-23.442,0-42.514-19.072-42.514-42.514c0-5.531,1.078-10.957,3.141-16.017
-      h78.747C231.693,100.736,232.77,106.162,232.77,111.694z"
-                    ></path>
-                </svg>
+      {/* Masked Seamless Stage */}
+      <div className="relative z-10 flex flex-col items-center">
+        <div
+          className="relative h-28 w-[300px] sm:w-[360px] overflow-hidden"
+          style={{
+            WebkitMaskImage:
+              "linear-gradient(to right, transparent 0%, black 15%, black 85%, transparent 100%)",
+            maskImage:
+              "linear-gradient(to right, transparent 0%, black 15%, black 85%, transparent 100%)",
+          }}
+        >
+          {/* Aero speed trails behind trailer */}
+          <div className="pointer-events-none absolute left-6 top-7 flex flex-col gap-2.5">
+            <span className="aster-aero-line h-[2px] w-11 rounded-full bg-gradient-to-l from-brand-accent/80 to-transparent" />
+            <span
+              className="aster-aero-line h-[2px] w-14 rounded-full bg-gradient-to-l from-foreground/45 to-transparent"
+              style={{ animationDelay: "0.32s" }}
+            />
+            <span
+              className="aster-aero-line h-[2px] w-8 rounded-full bg-gradient-to-l from-brand-accent/55 to-transparent"
+              style={{ animationDelay: "0.64s" }}
+            />
+          </div>
+
+          {/* Centered Truck Assembly */}
+          <div className="absolute bottom-[12px] left-1/2 -translate-x-1/2 w-[176px] h-[76px]">
+            {/* Warm headlight beam projecting ahead */}
+            <div
+              className="aster-headlight-glow pointer-events-none absolute left-[167px] bottom-[11px] h-9 w-28 origin-left"
+              style={{
+                background:
+                  "linear-gradient(90deg, rgba(254, 240, 138, 0.42) 0%, rgba(254, 240, 138, 0.1) 55%, transparent 100%)",
+                clipPath: "polygon(0 38%, 100% 0%, 100% 100%, 0 62%)",
+              }}
+            />
+
+            {/* Soft chassis road shadow */}
+            <div className="aster-truck-shadow absolute -bottom-[1px] left-3 right-3 h-1.5 rounded-full bg-black/25 dark:bg-black/70 blur-[2.5px]" />
+
+            {/* Suspended Body + Cargo Trailer + Logo */}
+            <div className="aster-truck-suspension relative h-[76px] w-[176px]">
+              {/* Refrigerated Cargo Box Logo */}
+              <div className="absolute left-[10px] top-[14px] z-10 flex h-[40px] w-[96px] items-center justify-center px-2">
+                <Image
+                  src="/uploads/logo.webp"
+                  alt="Aster Medicines"
+                  width={76}
+                  height={34}
+                  className="h-auto max-h-[30px] w-auto object-contain"
+                  priority
+                />
+              </div>
+
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 176 76"
+                fill="none"
+                className="h-full w-full drop-shadow-sm"
+                aria-hidden="true"
+              >
+                {/* Undercarriage chassis beam */}
+                <rect x="10" y="59" width="154" height="7" rx="3" fill="#1E293B" />
+
+                {/* Refrigerated Cargo Container */}
+                <rect
+                  x="6"
+                  y="4"
+                  width="106"
+                  height="57"
+                  rx="7"
+                  fill="#F8FAFC"
+                  stroke="#CBD5E1"
+                  strokeWidth="1.8"
+                />
+                {/* Top Aster Orange Brand Stripe */}
+                <path
+                  d="M6.9 10.5C6.9 7.3 9.5 4.8 12.7 4.8H105.3C108.5 4.8 111.1 7.3 111.1 10.5V11.2H6.9V10.5Z"
+                  fill="#FF6B00"
+                />
+                {/* Subtle cargo door detail */}
+                <line
+                  x1="15"
+                  y1="53"
+                  x2="103"
+                  y2="53"
+                  stroke="#E2E8F0"
+                  strokeWidth="1.2"
+                  strokeLinecap="round"
+                />
+
+                {/* Aerodynamic Tractor Cab */}
+                <path
+                  d="M115 18H146.5C150.2 18 153.5 20.1 155.1 23.4L165.4 44.1C166.4 46.1 167 48.3 167 50.6V61C167 63.2 165.2 65 163 65H115C113.3 65 112 63.7 112 62V21C112 19.3 113.3 18 115 18Z"
+                  fill="#FF6B00"
+                />
+                {/* Cab Windshield */}
+                <path
+                  d="M126 24H144.8C147.1 24 149.2 25.3 150.2 27.4L157.2 41.4C158.1 43.2 156.8 45.3 154.8 45.3H126C124.3 45.3 123 44 123 42.3V27C123 25.3 124.3 24 126 24Z"
+                  fill="#0F172A"
+                />
+                {/* Windshield Glass Reflection */}
+                <path
+                  d="M129 26.5H136L131 42.5H126.5L129 26.5Z"
+                  fill="white"
+                  fillOpacity="0.16"
+                />
+                {/* Cab Side Door Handle */}
+                <rect x="123" y="51" width="7" height="2.4" rx="1.2" fill="#9A3412" />
+                {/* Front Bumper & Amber Headlight */}
+                <rect x="163" y="56" width="8" height="7" rx="2.5" fill="#1E293B" />
+                <rect x="162" y="48" width="5" height="5.5" rx="1.5" fill="#FEF08A" />
+
+                {/* Wheel Well Arches */}
+                <circle cx="38" cy="65" r="14" className="fill-background" />
+                <circle cx="141" cy="65" r="14" className="fill-background" />
+              </svg>
             </div>
+
+            {/* Smoothly Spinning Rear & Front Alloy Wheels (aligned to cx=38, cx=141, cy=65) */}
+            <div className="aster-wheel-spin absolute top-[54px] left-[27px] h-[22px] w-[22px]">
+              <WheelSvg />
+            </div>
+            <div className="aster-wheel-spin absolute top-[54px] left-[130px] h-[22px] w-[22px]">
+              <WheelSvg />
+            </div>
+          </div>
+
+          {/* Endless Seamless Highway Surface & Dash Loop */}
+          <div className="absolute bottom-[11px] left-0 right-0 h-[1.5px] bg-border" />
+          <div className="aster-road-loop absolute bottom-[3.5px] left-0 flex w-[200%] items-center">
+            <div className="flex w-1/2 justify-around">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <span key={`a-${i}`} className="h-[2.5px] w-7 rounded-full bg-foreground/45" />
+              ))}
+            </div>
+            <div className="flex w-1/2 justify-around">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <span key={`b-${i}`} className="h-[2.5px] w-7 rounded-full bg-foreground/45" />
+              ))}
+            </div>
+          </div>
         </div>
-    );
+
+        {/* Sleek Smooth Progress Shimmer & Brand Caption */}
+        <div className="mt-4 flex flex-col items-center gap-3">
+          <div className="relative h-[3px] w-44 overflow-hidden rounded-full bg-secondary">
+            <div className="aster-progress-sweep absolute inset-y-0 w-1/2 rounded-full bg-gradient-to-r from-transparent via-brand-accent to-orange-400" />
+          </div>
+          <p className="text-[11px] font-mono uppercase tracking-[0.26em] text-muted-foreground">
+            Aster Medicines <span className="text-brand-accent">·</span> Loading
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function WheelSvg() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className="h-full w-full" aria-hidden="true">
+      <circle cx="12" cy="12" r="10.5" fill="#18181B" stroke="#3F3F46" strokeWidth="1.5" />
+      <circle cx="12" cy="12" r="6.2" fill="#E2E8F0" />
+      <line x1="12" y1="6.2" x2="12" y2="17.8" stroke="#1E293B" strokeWidth="1.8" strokeLinecap="round" />
+      <line x1="6.2" y1="12" x2="17.8" y2="12" stroke="#1E293B" strokeWidth="1.8" strokeLinecap="round" />
+      <circle cx="12" cy="12" r="2.1" fill="#FF6B00" />
+    </svg>
+  );
 }
