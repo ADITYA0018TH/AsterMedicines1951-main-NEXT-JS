@@ -39,6 +39,7 @@ export default async function ManufacturingPage(props: Props) {
       {page.slug === "hajipur" && <section className="space-y-3">
         <h2 className="text-2xl font-semibold">Plant and registered office</h2>
         <p><strong>Manufacturing plant</strong><br />{factoryAddress}</p>
+        <a className="inline-block underline" href="https://www.google.com/maps?cid=1196247525139797649">View the Hajipur factory on Google Maps</a>
         <p><strong>Registered office</strong><br />{registeredOffice}</p>
         <p>For supplier qualification, specify the product and the manufacturing or quality documents your procurement team needs.</p>
       </section>}

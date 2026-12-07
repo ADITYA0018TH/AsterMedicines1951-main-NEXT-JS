@@ -3,6 +3,9 @@ import mongoose, { Document, Schema } from 'mongoose';
 export type PipelineStage = 'New' | 'Contacted' | 'Quoted' | 'Converted' | 'Lost';
 
 export interface IContact extends Document {
+  leadSource?: string;
+  entryPage?: string;
+  productIds?: string[];
   firstName: string;
   lastName?: string;
   email: string;
