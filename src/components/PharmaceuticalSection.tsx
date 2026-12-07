@@ -34,8 +34,9 @@ const divisions = [
     headline: "Critical Care Cephalosporin & Carbapenem Range",
     href: "/manufacturing/dry-powder-injections",
     cta: "View Dry Powder Range",
-    image: "/uploads/DP.webp",
-    alt: "Dry powder antibiotic injection manufacturing",
+    image: "/cartons/pipzact-4-5g/front.webp",
+    contain: true,
+    alt: "Aster Pipzact 4.5g dry powder injection vial carton",
     description:
       "High-demand sterile powder formulations produced under humidity-controlled Grade-A zones, engineered for institutional tenders and ICU clinicians.",
     specs: [
@@ -226,15 +227,26 @@ const PharmaceuticalSection = () => {
                   </div>
                 </div>
 
-                <div className="md:col-span-5 relative aspect-[4/4.6] md:aspect-auto min-h-[240px] overflow-hidden rounded-2xl border border-border bg-muted">
+                <div
+                  className={cn(
+                    "md:col-span-5 relative aspect-[4/4.6] md:aspect-auto min-h-[240px] overflow-hidden rounded-2xl border border-border",
+                    "contain" in active && active.contain ? "bg-white" : "bg-muted"
+                  )}
+                >
                   <Image
                     src={active.image}
                     alt={active.alt}
                     fill
                     sizes="(max-width: 768px) 100vw, 30vw"
-                    className="object-cover"
+                    className={
+                      "contain" in active && active.contain
+                        ? "object-contain p-4"
+                        : "object-cover"
+                    }
                   />
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
+                  {!("contain" in active && active.contain) && (
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
+                  )}
                 </div>
               </motion.div>
             </AnimatePresence>
