@@ -1,16 +1,34 @@
 "use client";
 
 import React, { useState } from "react";
-import { submitContactForm } from "@/services/api";
-import { trackWebsiteEvent } from "@/lib/enquiryAnalytics";
 import { toast } from "sonner";
-import { ArrowRight, Building2, FlaskConical, Users, CheckCircle2, ChevronDown, Check } from "lucide-react";
+import { ArrowRight, Loader2, Mail, MapPin, Phone } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { trackWebsiteEvent } from "@/lib/enquiryAnalytics";
+import { submitContactForm } from "@/services/api";
+
+const serviceOptions = [
+  "Third Party Manufacturing",
+  "PCD Pharma Franchise",
+  "Government Tender Supply",
+  "Export Inquiry",
+];
+
+const ledgerRows = [
+  { k: "Liquid Injections", v: "OPC Glass Ampoules (1–5 mL)" },
+  { k: "Dry Powder", v: "Sterile Vials (Beta & Non-Beta)" },
+  { k: "Manufacturing Unit", v: "Plot E/4, Industrial Area, Hajipur" },
+  { k: "Registered Office", v: "Govind Mitra Road, Patna 800004" },
+];
 
 const DetailsSection = () => {
   const [loading, setLoading] = useState(false);
@@ -18,15 +36,11 @@ const DetailsSection = () => {
     name: "",
     email: "",
     mobile: "",
-    service: "Third Party Manufacturing", // Default selection
+    service: "Third Party Manufacturing",
   });
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
-
-  const handleServiceChange = (value: string) => {
-    setFormData({ ...formData, service: value });
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -43,163 +57,202 @@ const DetailsSection = () => {
       });
       trackWebsiteEvent("generate_lead", { enquiry_type: "enquiry" });
       toast.success("Callback request received.");
-      setFormData({ name: "", email: "", mobile: "", service: "Third Party Manufacturing" });
+      setFormData({
+        name: "",
+        email: "",
+        mobile: "",
+        service: "Third Party Manufacturing",
+      });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not send callback request.");
+      toast.error(
+        error instanceof Error ? error.message : "Could not send callback request."
+      );
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <section className="py-20 bg-slate-50 dark:bg-black relative overflow-hidden" id="contact-section">
-
-      {/* Background Decor */}
-      <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-orange-500/5 rounded-full blur-[120px] pointer-events-none dark:hidden"></div>
-
-      <div className="container px-4 sm:px-6 mx-auto relative z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16 items-center">
-
-          {/* LEFT COLUMN: The "Factory Dashboard" (Trust Builder) */}
-          <div className="order-2 lg:order-1">
-            <div className="mb-8">
-              <h2 className="text-4xl md:text-5xl font-display font-bold text-slate-900 dark:text-white mb-4">
-                Ready to Scale? <br />
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-amber-500">
-                  Let's Manufacture Together.
+    <section
+      id="contact-section"
+      className="bg-secondary/35 dark:bg-neutral-950 py-20 sm:py-24 lg:py-28 border-b border-border"
+    >
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-start">
+          {/* Left Architectural Ledger */}
+          <div className="lg:col-span-6 space-y-8">
+            <div className="space-y-4">
+              <p className="text-xs font-mono uppercase tracking-[0.22em] text-brand-accent">
+                06 // Procurement &amp; Trade Desk
+              </p>
+              <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-foreground leading-[1.08]">
+                Ready to Scale?{" "}
+                <span className="italic font-normal text-muted-foreground">
+                  Let&apos;s Manufacture Together.
                 </span>
               </h2>
-              <p className="text-slate-600 dark:text-slate-400 text-lg leading-relaxed">
-                Whether you need a Third Party Manufacturer for your brand or want to start a PCD Pharma Franchise, our Hajipur facility is ready to deliver.
+              <p className="text-base text-muted-foreground leading-relaxed max-w-lg">
+                Whether you are commissioning contract injection manufacturing or launching a regional distribution franchise, connect directly with our Patna &amp; Hajipur team.
               </p>
             </div>
 
-            {/* Capacity Grid */}
-            <div className="grid grid-cols-2 gap-4">
-              {[
-                { label: "Liquid injections", val: "Ampoules", icon: FlaskConical },
-                { label: "Injectable presentations", val: "Vials", icon: Building2 },
-                { label: "Manufacturing plant", val: "Hajipur", icon: Users },
-                { label: "Registered office", val: "Patna", icon: CheckCircle2 },
-              ].map((item, i) => (
-                <div key={i} className="bg-white dark:bg-black border border-slate-200 dark:border-slate-800 p-6 rounded-2xl shadow-sm hover:shadow-md transition-shadow">
-                  <div className="w-10 h-10 bg-orange-100 dark:bg-orange-500/20 text-orange-600 dark:text-orange-400 rounded-xl flex items-center justify-center mb-4">
-                    <item.icon size={20} />
-                  </div>
-                  <div className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white mb-1">
-                    {item.val}
-                  </div>
-                  <div className="text-sm text-slate-500 dark:text-slate-400 font-medium">
-                    {item.label}
-                  </div>
+            {/* Crisp Key-Value Technical Spec Table */}
+            <div className="divide-y divide-border border-y border-border">
+              {ledgerRows.map(row => (
+                <div
+                  key={row.k}
+                  className="flex flex-col sm:flex-row sm:items-center justify-between py-3.5 gap-1 text-sm"
+                >
+                  <span className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+                    {row.k}
+                  </span>
+                  <span className="font-semibold text-foreground">{row.v}</span>
                 </div>
               ))}
             </div>
 
-            {/* Direct Contact Info */}
-            <div className="mt-8 pt-8 border-t border-slate-200 dark:border-slate-800">
-              <p className="text-sm font-semibold text-slate-900 dark:text-white mb-2">Hajipur manufacturing plant</p>
-              <p className="text-slate-600 dark:text-slate-400 mb-1">Plot No E/4, Industrial Area, Hajipur, Bihar - 844101</p>
-              <p className="text-slate-600 dark:text-slate-400">
-                <span className="font-semibold text-orange-700 dark:text-orange-400">Email:</span> accounts@astermedicines.com, hr@astermedicines.com, astermedicinespvtltd@gmail.com
-              </p>
+            {/* Direct Contact Links */}
+            <div className="space-y-2.5 text-sm text-muted-foreground">
+              <div className="flex items-center gap-2.5">
+                <Phone className="h-4 w-4 text-brand-accent shrink-0" />
+                <a href="tel:+917909071165" className="font-medium text-foreground hover:text-brand-accent transition-colors">
+                  +91 7909071165
+                </a>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <Mail className="h-4 w-4 text-brand-accent shrink-0 mt-0.5" />
+                <span className="break-all">
+                  accounts@astermedicines.com · hr@astermedicines.com · astermedicinespvtltd@gmail.com
+                </span>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <MapPin className="h-4 w-4 text-brand-accent shrink-0 mt-0.5" />
+                <span>Plot No E/4, Industrial Area, Hajipur, Bihar - 844101</span>
+              </div>
             </div>
           </div>
 
-          {/* RIGHT COLUMN: The "Conversion Engine" (Quote Form) */}
-          <div className="order-1 lg:order-2">
-            <div className="bg-white dark:bg-black rounded-[2.5rem] shadow-2xl border border-slate-100 dark:border-slate-800 p-8 md:p-10 relative overflow-hidden">
-
-              {/* Form Header */}
-              <div className="relative z-10 mb-8">
-                <h3 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">Get a Quote</h3>
-                <p className="text-slate-500 dark:text-slate-400 text-sm">
-                  Fill the form below to get a callback from our Business Development Manager.
+          {/* Right Form Monolith */}
+          <div className="lg:col-span-6">
+            <div className="rounded-[2rem] border border-border bg-background p-7 sm:p-10 shadow-2xl shadow-black/5 dark:shadow-black/50">
+              <div className="border-b border-border pb-6 mb-6">
+                <h3 className="font-display text-2xl sm:text-3xl font-bold text-foreground">
+                  Request a Quotation
+                </h3>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Receive a direct callback from our Business Development Manager.
                 </p>
               </div>
 
-              {/* Form */}
-              <form onSubmit={handleSubmit} className="relative z-10 space-y-5">
-
-                {/* Service Selection Dropdown (Critical for B2B) */}
-                <div>
-                  <label htmlFor="service" className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">I am interested in</label>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger className="w-full flex items-center justify-between bg-slate-50 dark:bg-black border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-slate-900 dark:text-white focus:ring-2 focus:ring-orange-500 outline-none transition-all cursor-pointer text-sm">
-                      <span>{formData.service}</span>
-                      <ChevronDown className="w-4 h-4 opacity-50 shrink-0" />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent className="w-[--radix-dropdown-menu-trigger-width]">
-                      {["Third Party Manufacturing", "PCD Pharma Franchise", "Government Tender Supply", "Export Inquiry"].map((option) => (
-                        <DropdownMenuItem
-                          key={option}
-                          onClick={() => handleServiceChange(option)}
-                          className="flex items-center justify-between cursor-pointer"
-                        >
+              <form onSubmit={handleSubmit} className="space-y-5">
+                <div className="space-y-2">
+                  <Label
+                    htmlFor="quote-service"
+                    className="text-xs font-mono uppercase tracking-wider text-muted-foreground"
+                  >
+                    Enquiry Type
+                  </Label>
+                  <Select
+                    value={formData.service}
+                    onValueChange={service =>
+                      setFormData(prev => ({ ...prev, service }))
+                    }
+                  >
+                    <SelectTrigger
+                      id="quote-service"
+                      className="h-12 rounded-xl bg-secondary/50 border-border focus:ring-1 focus:ring-brand-accent focus:border-brand-accent"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {serviceOptions.map(option => (
+                        <SelectItem key={option} value={option}>
                           {option}
-                          {formData.service === option && <Check className="w-3.5 h-3.5 text-brand-accent" />}
-                        </DropdownMenuItem>
+                        </SelectItem>
                       ))}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                    </SelectContent>
+                  </Select>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                  <div>
-                    <label htmlFor="name" className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Your Name</label>
-                    <input
-                      id="name"
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label
+                      htmlFor="quote-name"
+                      className="text-xs font-mono uppercase tracking-wider text-muted-foreground"
+                    >
+                      Your Name
+                    </Label>
+                    <Input
+                      id="quote-name"
                       type="text"
                       name="name"
-                      placeholder="Aster Medicines"
+                      placeholder="Full name or firm"
                       required
                       value={formData.name}
                       onChange={handleChange}
-                      className="w-full bg-slate-50 dark:bg-black border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-slate-900 dark:text-white focus:ring-2 focus:ring-orange-500 outline-none transition-all placeholder:text-slate-400"
+                      className="h-12 rounded-xl bg-secondary/50 border-border focus-visible:border-brand-accent focus-visible:ring-1 focus-visible:ring-brand-accent focus-visible:ring-offset-0"
                     />
                   </div>
-                  <div>
-                    <label htmlFor="mobile" className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Mobile Number</label>
-                    <input
-                      id="mobile"
+                  <div className="space-y-2">
+                    <Label
+                      htmlFor="quote-mobile"
+                      className="text-xs font-mono uppercase tracking-wider text-muted-foreground"
+                    >
+                      Mobile Number
+                    </Label>
+                    <Input
+                      id="quote-mobile"
                       type="tel"
                       name="mobile"
-                      placeholder="+91**********"
+                      placeholder="+91 98XXXXXXXX"
                       required
                       value={formData.mobile}
                       onChange={handleChange}
-                      className="w-full bg-slate-50 dark:bg-black border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-slate-900 dark:text-white focus:ring-2 focus:ring-orange-500 outline-none transition-all placeholder:text-slate-400"
+                      className="h-12 rounded-xl bg-secondary/50 border-border focus-visible:border-brand-accent focus-visible:ring-1 focus-visible:ring-brand-accent focus-visible:ring-offset-0"
                     />
                   </div>
                 </div>
 
-                <div>
-                  <label htmlFor="email" className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Email Address</label>
-                  <input
-                    id="email"
+                <div className="space-y-2">
+                  <Label
+                    htmlFor="quote-email"
+                    className="text-xs font-mono uppercase tracking-wider text-muted-foreground"
+                  >
+                    Work Email
+                  </Label>
+                  <Input
+                    id="quote-email"
                     type="email"
                     name="email"
-                    placeholder="yourEmail@company.com"
+                    placeholder="name@company.com"
                     required
                     value={formData.email}
                     onChange={handleChange}
-                    className="w-full bg-slate-50 dark:bg-black border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-slate-900 dark:text-white focus:ring-2 focus:ring-orange-500 outline-none transition-all placeholder:text-slate-400"
+                    className="h-12 rounded-xl bg-secondary/50 border-border focus-visible:border-brand-accent focus-visible:ring-1 focus-visible:ring-brand-accent focus-visible:ring-offset-0"
                   />
                 </div>
 
-                <button
+                <Button
                   type="submit"
+                  size="lg"
                   disabled={loading}
-                  className="w-full bg-gradient-to-r from-orange-600 to-orange-500 hover:from-orange-500 hover:to-orange-400 text-white font-bold py-4 rounded-xl flex items-center justify-center gap-2 transition-all transform active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed shadow-lg shadow-orange-500/30"
+                  className="w-full h-12 rounded-full bg-brand-accent hover:bg-brand-accent/90 text-white font-semibold text-base shadow-lg shadow-orange-500/20"
                 >
-                  {loading ? "Sending..." : "Request Call Back"}
-                  {!loading && <ArrowRight size={18} />}
-                </button>
+                  {loading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Sending...
+                    </>
+                  ) : (
+                    <>
+                      Request Call Back
+                      <ArrowRight className="ml-2 h-4 w-4" />
+                    </>
+                  )}
+                </Button>
               </form>
-
             </div>
           </div>
-
         </div>
       </div>
     </section>

@@ -1,83 +1,63 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import Navbar from "@/components/Navbar";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useGSAP } from "@gsap/react";
 import Hero from "@/components/Hero";
 import PharmaceuticalSection from "@/components/PharmaceuticalSection";
 import SpecsSection from "@/components/SpecsSection";
-import DetailsSection from "@/components/DetailsSection";
 import ImageShowcaseSection from "@/components/ImageShowcaseSection";
-import VideoShowcase from "@/components/VideoShowcase";
 import Features from "@/components/Features";
-import Footer from "@/components/Footer";
+import VideoShowcase from "@/components/VideoShowcase";
+import DetailsSection from "@/components/DetailsSection";
 import FAQSection from "@/components/FAQSection";
+import Footer from "@/components/Footer";
+import type { Product } from "@/types/product";
 
-const HomeContent = () => {
+interface HomeContentProps {
+  products?: Product[];
+}
 
-    // Initialize intersection observer to detect when elements enter viewport
-    useGSAP(() => {
-        gsap.registerPlugin(ScrollTrigger);
+const HomeContent = ({ products = [] }: HomeContentProps) => {
+  useEffect(() => {
+    const anchors = Array.from(document.querySelectorAll('a[href^="#"]'));
+    const handler = (e: Event) => {
+      const anchor = e.currentTarget as HTMLAnchorElement;
+      const targetId = anchor.getAttribute("href")?.substring(1);
+      if (!targetId) return;
+      const targetElement = document.getElementById(targetId);
+      if (!targetElement) return;
+      e.preventDefault();
+      const offset = window.innerWidth < 768 ? 100 : 88;
+      window.scrollTo({
+        top: targetElement.offsetTop - offset,
+        behavior: "smooth",
+      });
+    };
 
-        // Global animation for sections
-        const elements = document.querySelectorAll(".animate-on-scroll");
-        elements.forEach((el) => {
-            gsap.fromTo(
-                el,
-                { opacity: 0, y: 50 },
-                {
-                    opacity: 1,
-                    y: 0,
-                    duration: 1,
-                    ease: "power3.out",
-                    scrollTrigger: {
-                        trigger: el,
-                        start: "top 85%",
-                        toggleActions: "play none none reverse",
-                    },
-                }
-            );
-        });
+    anchors.forEach(anchor => anchor.addEventListener("click", handler));
+    return () => {
+      anchors.forEach(anchor => anchor.removeEventListener("click", handler));
+    };
+  }, []);
 
-        // Smooth scroll for anchor links
-        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-            anchor.addEventListener('click', (e) => {
-                e.preventDefault();
-                const targetId = anchor.getAttribute('href')?.substring(1);
-                if (!targetId) return;
-                const targetElement = document.getElementById(targetId);
-                if (!targetElement) return;
-                const offset = window.innerWidth < 768 ? 100 : 80;
-                window.scrollTo({
-                    top: targetElement.offsetTop - offset,
-                    behavior: 'smooth'
-                });
-            });
-        });
-    }, []);
+  return (
+    <div className="min-h-screen flex flex-col bg-background text-foreground selection:bg-brand-accent/20">
+      <Navbar />
 
-    return (
-        // FIX: Changed 'h-screen' to 'min-h-screen' so the page can scroll
-        <div className="min-h-screen flex flex-col bg-white dark:bg-black">
-            <Navbar />
+      <main id="main-content" className="flex-grow">
+        <Hero />
+        <PharmaceuticalSection />
+        <SpecsSection products={products} />
+        <ImageShowcaseSection />
+        <Features />
+        <VideoShowcase />
+        <DetailsSection />
+        <FAQSection />
+      </main>
 
-            {/* FIX: Removed 'space-y' to let components handle their own layout flow */}
-            <main id="main-content" className="flex-grow">
-                <Hero />
-                <PharmaceuticalSection />
-                <SpecsSection />
-                <DetailsSection />
-                <ImageShowcaseSection />
-                <VideoShowcase />
-                <Features />
-                <FAQSection />
-            </main>
-
-            <Footer />
-        </div>
-    );
+      <Footer />
+    </div>
+  );
 };
 
 export default HomeContent;

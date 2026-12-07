@@ -1,178 +1,218 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
-import { homepageImage } from "@/data/homepageImages";
-import { useSettings } from "@/context/SettingsContext";
+import React from "react";
 import Image from "next/image";
-import { Microscope, ChevronRight, MapPin } from "lucide-react";
+import Link from "next/link";
+import { motion } from "framer-motion";
+import { ArrowRight, ArrowUpRight, MapPin } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { homepageImage } from "@/data/homepageImages";
 import { useLanguage } from "@/context/LanguageContext";
+import { useSettings } from "@/context/SettingsContext";
 
-import { DiaTextReveal } from "@/components/ui/dia-text-reveal";
+const tickerItems = [
+  "MEROPENEM 1g",
+  "CEFTRIAXONE & SULBACTAM",
+  "PIPERACILLIN + TAZOBACTAM",
+  "DEXAMETHASONE 4 mg/mL",
+  "PHENOVIL 2 mL AMPOULES",
+  "STERILE DRY POWDER VIALS",
+  "THIRD PARTY MANUFACTURING",
+  "WHO-GMP CERTIFIED UNIT",
+  "HAJIPUR & PATNA, BIHAR",
+];
 
 const Hero = () => {
   const { settings } = useSettings();
   const photo = homepageImage(settings.homepageImages, "hero");
-  const containerRef = useRef<HTMLDivElement>(null);
   const { t } = useLanguage();
-  const imageRef = useRef<HTMLImageElement>(null);
-  const [isMobile, setIsMobile] = useState(false);
-
-  useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth < 768);
-    };
-    checkMobile();
-    window.addEventListener("resize", checkMobile);
-    return () => window.removeEventListener("resize", checkMobile);
-  }, []);
-
-  useEffect(() => {
-    if (isMobile) return;
-    let bounds = { left: 0, top: 0, width: 0, height: 0 };
-    const updateBounds = () => {
-      if (containerRef.current) {
-        bounds = containerRef.current.getBoundingClientRect();
-      }
-    };
-    updateBounds();
-    window.addEventListener("resize", updateBounds);
-    window.addEventListener("scroll", updateBounds);
-
-    let animationFrameId: number;
-    const handleMouseMove = (e: MouseEvent) => {
-      if (!imageRef.current || bounds.width === 0) return;
-      const x = (e.clientX - bounds.left) / bounds.width - 0.5;
-      const y = (e.clientY - bounds.top) / bounds.height - 0.5;
-      if (animationFrameId) cancelAnimationFrame(animationFrameId);
-      animationFrameId = requestAnimationFrame(() => {
-        if (imageRef.current) {
-          imageRef.current.style.transform = `perspective(1000px) rotateY(${x * 2.5}deg) rotateX(${-y * 2.5}deg) scale3d(1.02, 1.02, 1.02)`;
-        }
-      });
-    };
-    const handleMouseLeave = () => {
-      if (!imageRef.current) return;
-      if (animationFrameId) cancelAnimationFrame(animationFrameId);
-      animationFrameId = requestAnimationFrame(() => {
-        if (imageRef.current) {
-          imageRef.current.style.transform = "perspective(1000px) rotateY(0deg) rotateX(0deg) scale3d(1, 1, 1)";
-        }
-      });
-    };
-    const container = containerRef.current;
-    container?.addEventListener("mousemove", handleMouseMove);
-    container?.addEventListener("mouseleave", handleMouseLeave);
-    return () => {
-      window.removeEventListener("resize", updateBounds);
-      window.removeEventListener("scroll", updateBounds);
-      container?.removeEventListener("mousemove", handleMouseMove);
-      container?.removeEventListener("mouseleave", handleMouseLeave);
-      if (animationFrameId) cancelAnimationFrame(animationFrameId);
-    };
-  }, [isMobile]);
 
   return (
     <section
-      className="relative w-full min-h-screen flex items-center bg-white dark:bg-black overflow-hidden"
       id="hero"
+      className="relative w-full overflow-hidden bg-background pt-28 sm:pt-32 lg:pt-36 border-b border-border"
     >
-      {/* 1. Technical Data Grid Overlay */}
-      <div className="absolute inset-0 z-0 pointer-events-none">
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808008_1px,transparent_1px),linear-gradient(to_bottom,#80808008_1px,transparent_1px)] bg-[size:40px_40px]"></div>
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-white/50 to-white dark:via-black/50 dark:to-black"></div>
-
-        {/* --- RESTORED ANIMATION LINES HERE --- */}
-        {!isMobile && (
-          <svg className="absolute inset-0 w-full h-full opacity-30 dark:opacity-40" viewBox="0 0 1440 800" fill="none" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-            {/* Line 1: Top - User requested FAST and LIGHT */}
-            <path d="M0 200 L100 200 L115 170 L130 230 L145 200 L250 200 L265 150 L280 250 L295 200 L400 200 L415 170 L430 230 L445 200 L550 200 L565 150 L580 250 L595 200 L700 200 L715 170 L730 230 L745 200 L850 200 L865 150 L880 250 L895 200 L1000 200 L1015 170 L1030 230 L1045 200 L1150 200 L1165 150 L1180 250 L1195 200 L1300 200 L1315 170 L1330 230 L1345 200 L1440 200" stroke="currentColor" strokeWidth="1.5" className="text-slate-300 dark:text-white/40 animate-dash" strokeDasharray="300 20" style={{ animationDuration: "5s" }} />
-
-            {/* Line 2: Middle - Very Fast */}
-            <path d="M0 400 L150 400 L170 380 L190 400 L205 400 L215 320 L225 480 L235 400 L250 400 L270 370 L290 400 L440 400 L460 380 L480 400 L495 400 L505 320 L515 480 L525 400 L540 400 L560 370 L580 400 L730 400 L750 380 L770 400 L785 400 L795 320 L805 480 L815 400 L830 400 L850 370 L870 400 L1020 400 L1040 380 L1060 400 L1075 400 L1085 320 L1095 480 L1105 400 L1120 400 L1140 370 L1160 400 L1310 400 L1330 380 L1350 400 L1365 400 L1375 320 L1385 480 L1395 400 L1410 400 L1440 400" stroke="currentColor" strokeWidth="2" className="text-slate-300 dark:text-white/60 animate-dash" strokeDasharray="500 50" style={{ animationDuration: "3s" }} />
-
-            {/* Line 3: Bottom - Varying speed */}
-            <path d="M0 600 L200 600 L215 630 L230 570 L245 600 L450 600 L465 630 L480 570 L495 600 L700 600 L715 630 L730 570 L745 600 L950 600 L965 630 L980 570 L995 600 L1200 600 L1215 630 L1230 570 L1245 600 L1440 600" stroke="currentColor" strokeWidth="1.5" className="text-slate-300 dark:text-white/40 animate-dash" strokeDasharray="300 30" style={{ animationDuration: "7s", animationDirection: "reverse" }} />
-          </svg>
-        )}
+      {/* Subtle architectural hairline blueprint + single focal warmth */}
+      <div className="pointer-events-none absolute inset-0 -z-10">
+        <div className="absolute inset-0 bg-[radial-gradient(#8882_1px,transparent_1px)] [background-size:28px_28px] opacity-35 dark:opacity-20" />
+        <div className="absolute -top-24 right-[8%] h-[420px] w-[420px] rounded-full bg-brand-accent/10 blur-[140px]" />
       </div>
 
-      <div className="container relative z-10 px-4 sm:px-6 lg:px-8 mx-auto h-full flex flex-col justify-center py-20 lg:pt-24 lg:pb-0">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 3xl:gap-16 items-center">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Top Editorial Ledger Strip */}
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4 }}
+          className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4 text-[11px] font-mono uppercase tracking-[0.2em] text-muted-foreground"
+        >
+          <span className="inline-flex items-center gap-2 text-foreground font-medium">
+            <span className="h-2 w-2 rounded-full bg-brand-accent" />
+            <MapPin className="h-3.5 w-3.5 text-brand-accent" />
+            {t("hero.est")}
+          </span>
+          <div className="hidden sm:flex items-center gap-6">
+            <span>Schedule-M &amp; ISO 9001:2015</span>
+            <span className="text-brand-accent font-semibold">Est. 1982</span>
+          </div>
+        </motion.div>
 
-          {/* Left Column: Typography (7 cols) */}
-          <div className="lg:col-span-7 flex flex-col justify-center text-left">
-            {/* Clinical Label with Location */}
-            <div className="flex items-center gap-3 mb-8 3xl:mb-12 mt-10">
-              <div className="h-[1px] w-12 3xl:w-20 bg-pulse-500"></div>
-              <MapPin className="w-4 h-4 text-slate-500" />
-              <span className="text-xs 3xl:text-sm font-mono tracking-[0.2em] uppercase text-slate-500 dark:text-slate-400">
-                {t('hero.est')}
+        {/* Main Asymmetric Composition */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 py-10 sm:py-14 lg:py-16 items-end">
+          {/* Left Typographic Monolith */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, ease: "easeOut" }}
+            className="lg:col-span-7 flex flex-col justify-between"
+          >
+            <h1 className="font-display font-bold tracking-[-0.025em] text-foreground leading-[0.98]">
+              <span className="block text-[2.9rem] sm:text-[4.5rem] lg:text-[5.25rem] xl:text-[5.75rem]">
+                {t("hero.title_start")}
               </span>
-            </div>
-
-            {/* OPTIMIZED H1 TAG: Includes Brand + Core Service + Location */}
-            <h1 className="font-display font-medium tracking-tight text-slate-900 dark:text-white leading-[0.9]">
-              <DiaTextReveal
-                text={t('hero.title_start')}
-                className="block text-[3.5rem] sm:text-[5rem] lg:text-[7rem] 3xl:text-[8rem] 4xl:text-[9.5rem] font-bold font-saira-stencil leading-none mb-2 -ml-1"
-              />{' '}
-              <span className="block text-3xl sm:text-4xl lg:text-5xl 3xl:text-6xl 4xl:text-[4.5rem] font-medium text-transparent bg-clip-text bg-gradient-to-r from-pulse-500 to-orange-400 animate-gradient-x mt-2">
-                {t('hero.title_highlight')}
-              </span>{' '}
-              <span className="block text-3xl sm:text-4xl lg:text-5xl 3xl:text-6xl 4xl:text-[4.5rem] font-light mt-1 normal-case leading-tight font-sans tracking-normal text-slate-400 dark:text-slate-500">
-                {t('hero.title_end')}
+              <span className="mt-2 block text-[2rem] sm:text-[3rem] lg:text-[3.6rem] font-semibold italic text-brand-accent leading-[1.08]">
+                {t("hero.title_highlight")}
+              </span>
+              <span className="mt-2 block font-sans text-xl sm:text-2xl lg:text-[1.75rem] font-normal tracking-tight text-muted-foreground">
+                {t("hero.title_end")}
               </span>
             </h1>
 
-            <p className="mt-8 sm:mt-12 3xl:mt-16 text-lg sm:text-xl 3xl:text-2xl 4xl:text-3xl text-slate-600 dark:text-slate-400 max-w-xl 3xl:max-w-2xl 4xl:max-w-3xl leading-relaxed font-light border-l border-slate-200 dark:border-slate-800 pl-6 3xl:pl-10">
-              {t('hero.description')}
-            </p>
+            <div className="mt-8 sm:mt-10 grid grid-cols-1 sm:grid-cols-12 gap-6 items-end border-t border-border pt-7">
+              <p className="sm:col-span-7 text-sm sm:text-base text-muted-foreground leading-relaxed">
+                {t("hero.description")}
+              </p>
 
-            <div className="mt-10 sm:mt-16 3xl:mt-20 flex flex-wrap gap-5">
-              <a
-                href="/contact"
-                className="group inline-flex items-center justify-between gap-4 px-6 py-4 3xl:px-8 3xl:py-6 text-white bg-gradient-to-r from-[#FE5C02] to-[#FE5C02] rounded-full shadow-[inset_2px_2px_6px_rgba(255,255,255,0.2),_inset_-2px_-2px_6px_rgba(0,0,0,0.1)] transition-all duration-300 hover:scale-105 active:scale-95 active:shadow-[inset_1px_1px_4px_rgba(0,0,0,0.2)] animate-bounce hover:animate-none"
-              >
-                <span className="text-lg 3xl:text-xl 4xl:text-2xl font-medium">{t('hero.cta_quote')}</span>
-                <span className="flex items-center justify-center w-10 h-10 3xl:w-12 3xl:h-12 bg-white rounded-full transition-all duration-300 group-hover:translate-x-1 group-hover:shadow-[0_0_15px_rgba(255,255,255,0.6)] group-hover:animate-pulse shadow-[inset_2px_2px_5px_rgba(255,255,255,0.4),_inset_-2px_-2px_5px_rgba(0,0,0,0.1)] active:shadow-inner active:scale-90">
-                  <ChevronRight className="text-[#FE5C02] w-5 h-5 3xl:w-6 3xl:h-6" />
-                </span>
-              </a>
+              <div className="sm:col-span-5 flex flex-wrap sm:justify-end gap-3">
+                <Button
+                  asChild
+                  size="lg"
+                  className="h-12 rounded-full bg-foreground text-background hover:bg-brand-accent hover:text-white transition-colors px-6 font-semibold"
+                >
+                  <Link href="/contact#contact-form" className="gap-2">
+                    {t("hero.cta_quote")}
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </Button>
+                <Button
+                  asChild
+                  variant="ghost"
+                  size="lg"
+                  className="h-12 rounded-full px-4 font-semibold hover:text-brand-accent"
+                >
+                  <Link href="/products" className="gap-1.5">
+                    Catalogue
+                    <ArrowUpRight className="h-4 w-4" />
+                  </Link>
+                </Button>
+              </div>
             </div>
-          </div>
 
-          {/* Right Column (Visual Anchor) - SAME AS BEFORE */}
-          <div className="lg:col-span-5 relative" ref={containerRef}>
-            <div className="relative z-10 p-8 3xl:p-12">
-              <div className="absolute inset-0 bg-gradient-to-br from-slate-100/50 to-white/20 dark:from-slate-800/50 dark:to-black/20 backdrop-blur-3xl rounded-[3rem] -z-10 border border-white/20 dark:border-white/10"></div>
+            {/* Key Architectural Specifications */}
+            <div className="mt-8 grid grid-cols-3 border-t border-border pt-6 gap-4">
+              <div>
+                <p className="text-[11px] font-mono uppercase tracking-widest text-muted-foreground">
+                  Legacy
+                </p>
+                <p className="mt-1 text-lg sm:text-2xl font-display font-bold text-foreground">
+                  40+ Years
+                </p>
+              </div>
+              <div className="border-l border-border pl-4">
+                <p className="text-[11px] font-mono uppercase tracking-widest text-muted-foreground">
+                  Portfolio
+                </p>
+                <p className="mt-1 text-lg sm:text-2xl font-display font-bold text-foreground">
+                  50+ SKUs
+                </p>
+              </div>
+              <div className="border-l border-border pl-4">
+                <p className="text-[11px] font-mono uppercase tracking-widest text-muted-foreground">
+                  Plant
+                </p>
+                <p className="mt-1 text-lg sm:text-2xl font-display font-bold text-foreground">
+                  Hajipur, BR
+                </p>
+              </div>
+            </div>
+          </motion.div>
 
-              <div className="relative rounded-2xl overflow-hidden shadow-2xl shadow-pulse-500/10 group aspect-[4/3] 3xl:aspect-[5/4]">
+          {/* Right Editorial Visual Stage */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.1, ease: "easeOut" }}
+            className="lg:col-span-5"
+          >
+            <div className="relative overflow-hidden rounded-[2rem] border border-border bg-muted">
+              <div className="relative aspect-[4/4.4] sm:aspect-[4/3.6] w-full overflow-hidden">
                 <Image
-                  ref={imageRef as any}
                   src={photo.src}
                   alt={photo.alt}
                   fill
-                  sizes="(max-width: 1024px) 100vw, (min-width: 1800px) 50vw, 42vw"
-                  className="object-cover transform transition-transform duration-700 group-hover:scale-105"
                   priority
+                  sizes="(max-width: 1024px) 100vw, 42vw"
+                  className="object-cover transition-transform duration-700 hover:scale-[1.03]"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-              </div>
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
 
-              {/* Floating Badge */}
-              <div className="absolute -bottom-4 -left-4 md:-bottom-6 md:-left-6 3xl:-bottom-10 3xl:-left-10 bg-white dark:bg-black p-3.5 md:p-6 3xl:p-8 rounded-xl shadow-xl border border-slate-100 dark:border-slate-800 flex items-center gap-2.5 md:gap-4 3xl:gap-6 animate-bounce-slow transform transition-all z-20">
-                <div className="w-9 h-9 md:w-12 md:h-12 3xl:w-16 3xl:h-16 bg-pulse-50 rounded-full flex items-center justify-center text-pulse-500">
-                  <Microscope className="w-4.5 h-4.5 md:w-6 md:h-6 3xl:w-8 3xl:h-8" />
+                <div className="absolute top-4 left-4 right-4 flex items-center justify-between">
+                  <span className="rounded-full bg-black/70 backdrop-blur-md border border-white/15 px-3 py-1 text-[11px] font-mono uppercase tracking-wider text-white">
+                    Sterile Injectables &amp; Baby Care
+                  </span>
+                  <span className="h-2.5 w-2.5 rounded-full bg-brand-accent ring-4 ring-brand-accent/25" />
                 </div>
-                <div>
-                  <div className="text-lg md:text-2xl 3xl:text-4xl font-bold text-slate-900 dark:text-white">Hajipur</div>
-                  <div className="text-[9px] md:text-xs 3xl:text-sm uppercase tracking-wider text-slate-500 dark:text-slate-400">{t('hero.facility')}</div>
-                </div>
+
+                <Link
+                  href="/manufacturing/hajipur"
+                  className="group absolute bottom-4 left-4 right-4 flex items-end justify-between gap-4 rounded-2xl bg-black/65 backdrop-blur-md border border-white/15 p-4 text-white transition-colors hover:border-brand-accent/60"
+                >
+                  <div>
+                    <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-orange-300">
+                      Industrial Area E/4 • Hajipur
+                    </p>
+                    <p className="mt-1 text-base sm:text-lg font-display font-semibold">
+                      {t("hero.facility")} — Parenteral Division
+                    </p>
+                  </div>
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-black transition-colors group-hover:bg-brand-accent group-hover:text-white">
+                    <ArrowUpRight className="h-4 w-4" />
+                  </span>
+                </Link>
               </div>
             </div>
-          </div>
+          </motion.div>
         </div>
       </div>
+
+      {/* Continuous Formulation Ticker Tape */}
+      <div className="border-t border-border bg-secondary/40 py-3 overflow-hidden select-none">
+        <div className="flex w-max animate-ticker gap-10 whitespace-nowrap text-xs font-mono uppercase tracking-[0.22em] text-muted-foreground">
+          {[...tickerItems, ...tickerItems].map((item, idx) => (
+            <span key={idx} className="inline-flex items-center gap-4">
+              <span className="h-1.5 w-1.5 rounded-full bg-brand-accent" />
+              <span>{item}</span>
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <style jsx>{`
+        @keyframes ticker-scroll {
+          0% {
+            transform: translateX(0);
+          }
+          100% {
+            transform: translateX(-50%);
+          }
+        }
+        .animate-ticker {
+          animation: ticker-scroll 34s linear infinite;
+        }
+        .animate-ticker:hover {
+          animation-play-state: paused;
+        }
+      `}</style>
     </section>
   );
 };

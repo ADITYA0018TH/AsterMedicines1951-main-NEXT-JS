@@ -1,12 +1,221 @@
-import Link from "next/link";
+"use client";
 
-export default function SpecsSection() {
+import React, { useMemo, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { ArrowRight, ArrowUpRight, Box, FileCheck2 } from "lucide-react";
+import ProductCartonViewer from "@/components/ProductCartonViewer";
+import { Button } from "@/components/ui/button";
+import {
+  dexamethasoneCarton,
+  getProductCarton,
+  phenovilCarton,
+  type ProductCarton,
+} from "@/data/productCartons";
+import { getProductPath } from "@/lib/productSlug";
+import { cn } from "@/lib/utils";
+import type { Product } from "@/types/product";
+
+interface SpecsSectionProps {
+  products?: Product[];
+}
+
+export default function SpecsSection({ products = [] }: SpecsSectionProps) {
+  const interactiveCartons = useMemo(() => {
+    const items: { id: string; label: string; sub: string; carton: ProductCarton; href: string }[] = [
+      {
+        id: "dexa",
+        label: "A-Dexa 4 mg/mL",
+        sub: "Dexamethasone Sodium Phosphate",
+        carton: dexamethasoneCarton,
+        href: "/products/dexamethasone-sodium-phosphate-injection-i-p",
+      },
+      {
+        id: "phenovil",
+        label: "Phenovil Injection",
+        sub: "Pheniramine Maleate I.P.",
+        carton: phenovilCarton,
+        href: "/products/phenovil-injection",
+      },
+    ];
+    const oilCarton = getProductCarton({
+      name: "Aster AD Vitamin Baby Massage Oil 100ml",
+      slug: "aster-ad-vitamin-baby-massage-oil-100ml",
+    });
+    if (oilCarton) {
+      items.push({
+        id: "adoil",
+        label: "Aster AD Oil 100 mL",
+        sub: "Vitamin Baby Care Pack",
+        carton: oilCarton,
+        href: "/products/aster-ad-vitamin-baby-massage-oil-100ml",
+      });
+    }
+    return items;
+  }, []);
+
+  const [selectedCartonIdx, setSelectedCartonIdx] = useState(0);
+  const currentCarton = interactiveCartons[selectedCartonIdx];
+
+  const highlightedProducts = useMemo(() => {
+    const featured = products.filter(p => p.featured);
+    const pool = featured.length >= 4 ? featured : products;
+    return pool.slice(0, 4);
+  }, [products]);
+
   return (
-    <section id="specifications" className="bg-background py-20">
-      <div className="container mx-auto max-w-4xl space-y-5 px-6">
-        <h2 className="font-display text-4xl font-bold">Quality documentation for procurement</h2>
-        <p>Preparing a supplier qualification file or tender? Include the formulation, presentation and documents required by your purchasing team so we can address the request for the correct product and facility.</p>
-        <Link href="/contact?manufacturing=hajipur#contact-form" className="inline-block font-semibold underline">Contact the Hajipur facility</Link>
+    <section
+      id="specifications"
+      className="bg-secondary/35 dark:bg-neutral-950 py-20 sm:py-24 lg:py-28 border-b border-border"
+    >
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
+        {/* Top Row: Live Interactive 360° Carton Lab + Procurement Specs */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          <div className="lg:col-span-5 space-y-6">
+            <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-[0.2em] text-brand-accent">
+              <Box className="h-3.5 w-3.5" />
+              <span>02 // Interactive 360° Packaging</span>
+            </div>
+
+            <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-foreground leading-[1.08]">
+              Inspect Every Carton{" "}
+              <span className="italic font-normal text-muted-foreground">
+                Before You Order.
+              </span>
+            </h2>
+
+            <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+              Rotate our real production cartons in 360°. Preparing a supplier qualification file or tender? Request batch COAs, COPP, and stability dossiers directly from our Hajipur QA team.
+            </p>
+
+            {/* Interactive Carton Selector */}
+            <div className="space-y-2 pt-1">
+              <p className="text-[11px] font-mono uppercase tracking-widest text-muted-foreground">
+                Select Presentation
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {interactiveCartons.map((item, idx) => {
+                  const active = idx === selectedCartonIdx;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setSelectedCartonIdx(idx)}
+                      className={cn(
+                        "rounded-full px-4 py-2 text-xs sm:text-sm font-medium border transition-all",
+                        active
+                          ? "bg-foreground text-background border-foreground"
+                          : "bg-background text-foreground border-border hover:border-brand-accent/60"
+                      )}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="border-t border-border pt-6 flex flex-wrap items-center gap-3">
+              <Button
+                asChild
+                size="lg"
+                className="rounded-full bg-brand-accent hover:bg-brand-accent/90 text-white font-semibold"
+              >
+                <Link href="/contact?manufacturing=hajipur#contact-form" className="gap-2">
+                  <FileCheck2 className="h-4 w-4" />
+                  Request QA Dossier
+                </Link>
+              </Button>
+              <Button asChild variant="outline" size="lg" className="rounded-full">
+                <Link href={currentCarton.href} className="gap-1.5">
+                  Product Spec Sheet
+                  <ArrowUpRight className="h-4 w-4" />
+                </Link>
+              </Button>
+            </div>
+          </div>
+
+          {/* Right Live 3D Carton Box */}
+          <div className="lg:col-span-7">
+            <div className="overflow-hidden rounded-3xl border border-border bg-background shadow-2xl shadow-black/5 dark:shadow-black/50">
+              <div className="flex items-center justify-between border-b border-border px-5 py-3 text-xs font-mono">
+                <span className="font-semibold text-foreground">
+                  {currentCarton.label}
+                </span>
+                <span className="text-muted-foreground">
+                  {currentCarton.sub}
+                </span>
+              </div>
+              <ProductCartonViewer
+                key={currentCarton.id}
+                carton={currentCarton.carton}
+                name={currentCarton.label}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom Highlighted Catalogue Shelf */}
+        {highlightedProducts.length > 0 && (
+          <div className="border-t border-border pt-12">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+              <div>
+                <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-brand-accent mb-1">
+                  Active Formulations
+                </p>
+                <h3 className="font-display text-2xl sm:text-3xl font-bold text-foreground">
+                  Featured Hospital &amp; Trade Range
+                </h3>
+              </div>
+              <Link
+                href="/catalogue"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground hover:text-brand-accent transition-colors"
+              >
+                <span>Open Digital Catalogue</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-l border-border">
+              {highlightedProducts.map(product => (
+                <Link
+                  key={product.id}
+                  href={getProductPath(product)}
+                  className="group flex flex-col justify-between border-r border-b border-border bg-background p-5 transition-colors hover:bg-secondary/40"
+                >
+                  <div>
+                    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-white mb-4 border border-border/60">
+                      {product.images?.[0] ? (
+                        <Image
+                          src={product.images[0]}
+                          alt={product.name}
+                          fill
+                          sizes="(max-width: 640px) 100vw, 25vw"
+                          className="object-contain p-3 transition-transform duration-500 group-hover:scale-105"
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center text-xs font-mono text-muted-foreground">
+                          Aster Formulation
+                        </div>
+                      )}
+                    </div>
+                    <p className="text-[10px] font-mono uppercase tracking-wider text-brand-accent mb-1 line-clamp-1">
+                      {product.category}
+                    </p>
+                    <h4 className="font-display text-lg font-bold text-foreground line-clamp-2 group-hover:text-brand-accent transition-colors">
+                      {product.name}
+                    </h4>
+                  </div>
+
+                  <div className="mt-4 flex items-center justify-between border-t border-border/60 pt-3 text-xs text-muted-foreground">
+                    <span className="truncate">{product.dosage || "Pharmacopoeial Spec"}</span>
+                    <ArrowUpRight className="h-4 w-4 shrink-0 text-foreground group-hover:text-brand-accent" />
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );

@@ -1,78 +1,74 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { faqStructuredData } from "@/data/structuredData";
-import { ChevronDown, HelpCircle } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
 
 const FAQSection = () => {
-    const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const faqs = faqStructuredData.mainEntity.slice(0, 5);
 
-    const faqs = faqStructuredData.mainEntity.slice(0, 5);
-
-    const toggleFAQ = (index: number) => {
-        setOpenIndex(openIndex === index ? null : index);
-    };
-
-    return (
-        <section className="py-20 bg-white dark:bg-black relative overflow-hidden" id="faq-section">
-            <div className="container px-4 sm:px-6 mx-auto relative z-10">
-
-                {/* Section Header */}
-                <div className="flex flex-col items-center text-center mb-16">
-                    <div className="w-12 h-12 bg-orange-100 dark:bg-orange-500/10 rounded-2xl flex items-center justify-center text-orange-700 dark:text-orange-500 mb-4">
-                        <HelpCircle className="w-6 h-6" />
-                    </div>
-                    <h2 className="text-3xl md:text-5xl font-display font-bold text-slate-900 dark:text-white mb-4">
-                        Frequently Asked <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-amber-500">Questions</span>
-                    </h2>
-                    <p className="text-slate-600 dark:text-slate-400 max-w-2xl text-lg">
-                        Everything you need to know about our pharmaceutical manufacturing capabilities and regulatory standards.
-                    </p>
-                </div>
-
-                {/* FAQ Grid */}
-                <div className="max-w-3xl mx-auto space-y-4">
-                    {faqs.map((faq, index) => {
-                        const isOpen = openIndex === index;
-                        return (
-                            <div
-                                key={index}
-                                className={`border border-slate-200 dark:border-slate-800 rounded-2xl bg-slate-50/50 dark:bg-zinc-900/50 overflow-hidden transition-all duration-300 ${isOpen ? 'shadow-md ring-1 ring-orange-500/20' : ''}`}
-                            >
-                                <button
-                                    onClick={() => toggleFAQ(index)}
-                                    className="w-full flex items-center justify-between p-6 text-left"
-                                    aria-expanded={isOpen}
-                                >
-                                    <span className={`text-lg font-semibold pr-8 transition-colors ${isOpen ? 'text-orange-700 dark:text-orange-400' : 'text-slate-900 dark:text-white'}`}>
-                                        {faq.name}
-                                    </span>
-                                    <ChevronDown className={`w-5 h-5 text-slate-400 dark:text-slate-500 transform transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
-                                </button>
-
-                                <AnimatePresence>
-                                    {isOpen && (
-                                        <motion.div
-                                            initial={{ height: 0, opacity: 0 }}
-                                            animate={{ height: "auto", opacity: 1 }}
-                                            exit={{ height: 0, opacity: 0 }}
-                                            transition={{ duration: 0.3, ease: "easeInOut" }}
-                                        >
-                                            <div className="px-6 pb-6 text-slate-600 dark:text-slate-400 leading-relaxed border-t border-slate-100 dark:border-slate-800/50 pt-4">
-                                                {faq.acceptedAnswer.text}
-                                            </div>
-                                        </motion.div>
-                                    )}
-                                </AnimatePresence>
-                            </div>
-                        );
-                    })}
-                </div>
-
+  return (
+    <section id="faq-section" className="bg-background py-20 sm:py-24">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+          <div className="lg:col-span-5 lg:sticky lg:top-32 space-y-4">
+            <p className="text-xs font-mono uppercase tracking-[0.22em] text-brand-accent">
+              07 // Enquiries &amp; Standards
+            </p>
+            <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-foreground leading-[1.08]">
+              Common{" "}
+              <span className="italic font-normal text-muted-foreground">
+                Questions.
+              </span>
+            </h2>
+            <p className="text-sm sm:text-base text-muted-foreground leading-relaxed max-w-md">
+              Answers on minimum order quantities, third-party formulation timelines, and quality documentation.
+            </p>
+            <div className="pt-2">
+              <Link
+                href="/contact#contact-form"
+                className="inline-flex items-center gap-2 text-sm font-semibold text-foreground border-b border-foreground/30 pb-1 hover:border-brand-accent hover:text-brand-accent transition-colors"
+              >
+                <span>Speak with our QA &amp; Sales desk</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
             </div>
-        </section>
-    );
+          </div>
+
+          <div className="lg:col-span-7 border-t border-border">
+            <Accordion type="single" collapsible defaultValue="faq-0">
+              {faqs.map((faq, index) => (
+                <AccordionItem
+                  key={faq.name}
+                  value={`faq-${index}`}
+                  className="border-b border-border"
+                >
+                  <AccordionTrigger className="py-6 text-left font-display text-lg sm:text-xl font-bold text-foreground hover:no-underline hover:text-brand-accent data-[state=open]:text-brand-accent">
+                    <span className="flex items-baseline gap-4 pr-4">
+                      <span className="font-mono text-xs text-muted-foreground">
+                        0{index + 1}
+                      </span>
+                      <span>{faq.name}</span>
+                    </span>
+                  </AccordionTrigger>
+                  <AccordionContent className="pl-8 pr-4 pb-6 text-sm sm:text-base text-muted-foreground leading-relaxed">
+                    {faq.acceptedAnswer.text}
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
 };
 
 export default FAQSection;

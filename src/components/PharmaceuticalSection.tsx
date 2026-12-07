@@ -1,200 +1,245 @@
 "use client";
 
+import React, { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import React, { useRef } from "react";
-import { Factory, Pipette, ShieldCheck, ArrowRight, Activity, Globe } from "lucide-react";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
-import { useIsMobile } from "@/hooks/use-mobile";
+const divisions = [
+  {
+    id: "third-party",
+    num: "01",
+    label: "Third Party Manufacturing",
+    headline: "Turnkey Contract Injection Manufacturing",
+    href: "/manufacturing/third-party-injections",
+    cta: "Explore Contract Manufacturing",
+    image: "/uploads/injectable_vial.webp",
+    alt: "Sterile glass injection vial production at Aster Medicines",
+    description:
+      "End-to-end contract production for Beta-Lactam and Non-Beta-Lactam sterile formulations. From sourcing pharmacopoeial APIs to custom carton printing and regulatory documentation.",
+    specs: [
+      "Dry Powder & Liquid Vial Lines",
+      "Custom Brand Artwork & Carton Printing",
+      "Batch-Level COA & Stability Backing",
+    ],
+    presentations: ["Vials", "Ampoules", "Hospital Bulk Packs"],
+  },
+  {
+    id: "dry-powder",
+    num: "02",
+    label: "Dry Powder Injections",
+    headline: "Critical Care Cephalosporin & Carbapenem Range",
+    href: "/manufacturing/dry-powder-injections",
+    cta: "View Dry Powder Range",
+    image: "/uploads/DP.webp",
+    alt: "Dry powder antibiotic injection manufacturing",
+    description:
+      "High-demand sterile powder formulations produced under humidity-controlled Grade-A zones, engineered for institutional tenders and ICU clinicians.",
+    specs: [
+      "Meropenem 1g & 500mg Presentations",
+      "Ceftriaxone + Sulbactam 1.5g Combinations",
+      "Piperacillin + Tazobactam 4.5g Vials",
+    ],
+    presentations: ["1g Vials", "1.5g Combipacks", "4.5g Critical Care"],
+  },
+  {
+    id: "ampoules",
+    num: "03",
+    label: "Liquid Injection Ampoules",
+    headline: "Precision Sterile Liquid Ampoules",
+    href: "/manufacturing/liquid-injection-ampoules",
+    cta: "View Liquid Ampoules",
+    image: "/uploads/syrup_bottle.webp",
+    alt: "Pharmaceutical liquid filling and oral preparations",
+    description:
+      "Amber and clear OPC glass ampoules engineered with tight fill-accuracy and particulate inspection for emergency medicine, antihistamines, and corticosteroids.",
+    specs: [
+      "1 mL, 2 mL & 5 mL OPC Ampoules",
+      "Dexamethasone, Phenovil, Atropine & Adrenaline",
+      "10 × 2 mL Institutional Dispenser Cartons",
+    ],
+    presentations: ["2 mL Ampoules", "10-Ampoule Trays", "Oral Liquids"],
+  },
+  {
+    id: "hajipur",
+    num: "04",
+    label: "Hajipur Sterile Facility",
+    headline: "Schedule-M Compliant Manufacturing Plant",
+    href: "/manufacturing/hajipur",
+    cta: "Inspect Hajipur Plant",
+    image: "/uploads/lab_microscope.webp",
+    alt: "Quality control microbiology laboratory at Hajipur plant",
+    description:
+      "Situated at Plot No. E/4, Industrial Area, Hajipur, our facility pairs ISO-classified sterile rooms with dedicated microbiology, sterility, and endotoxin testing labs.",
+    specs: [
+      "In-House QC & Microbiology Testing Lab",
+      "Full Supplier Qualification Documentation",
+      "Located Near Patna Commercial Hub",
+    ],
+    presentations: ["WHO-GMP Aligned", "ISO 9001:2015", "Bihar East Hub"],
+  },
+];
 
 const PharmaceuticalSection = () => {
-  const targetRef = useRef<HTMLDivElement>(null);
-  const isMobile = useIsMobile();
-
-  // We use the scroll progress of the container to drive the horizontal, animation
-  const { scrollYProgress } = useScroll({
-    target: targetRef,
-  });
-
-  // Map vertical scroll (0 to 1) to horizontal translation
-  // We want to move the track leftwards as we scroll down
-  // Increased to -87% for mobile to ensure the last card and CTA are fully visible
-  const x = useTransform(scrollYProgress, [0, 1], ["0%", isMobile ? "-87%" : "-65%"]);
-
-  // Parallax background movement - moves slower than the foreground
-  const bgX = useTransform(scrollYProgress, [0, 1], ["0%", "-20%"]);
-
-  // Text reveal opacity based on scroll
-  const headerOpacity = useTransform(scrollYProgress, [0, 0.15], [1, 0]);
-  const headerY = useTransform(scrollYProgress, [0, 0.15], [0, -50]);
-
-  const cards = [
-    {
-      id: 1,
-      href: "/manufacturing/third-party-injections",
-      link: "Contract manufacturing",
-      title: "Third Party Manufacturing",
-      subtitle: "Injection Manufacturing",
-      description: "Scalable contract manufacturing for Beta-Lactam & Non-Beta Lactam injections. We handle complex production of critical care medicines for global brands.",
-      icon: <Factory className="w-8 h-8 text-orange-600 dark:text-orange-500" />,
-      stats: ["Vials", "Ampoules"],
-      color: "from-orange-500/10 to-orange-600/5 dark:from-orange-500/20 dark:to-orange-600/5",
-    },
-    {
-      id: 2,
-      href: "/manufacturing/dry-powder-injections",
-      link: "Dry powder injections",
-      title: "Product Portfolio",
-      subtitle: "Meropenem & Ceftriaxone",
-      description: "A comprehensive catalog of high-demand formulations including Meropenem, Ceftriaxone, Piperacillin Tazobactam, and specialized dry powder injections.",
-      icon: <Pipette className="w-8 h-8 text-blue-600 dark:text-blue-500" />,
-      stats: ["50+ Formulations", "Critical Care"],
-      color: "from-blue-500/10 to-blue-600/5 dark:from-blue-500/20 dark:to-blue-600/5",
-    },
-    {
-      id: 3,
-      href: "/manufacturing/hajipur",
-      link: "Hajipur facility",
-      title: "Hajipur Manufacturing Facility",
-      subtitle: "Quality Standards",
-      description: "Contact our Hajipur team for facility information and product-specific quality documentation.",
-      icon: <ShieldCheck className="w-8 h-8 text-green-600 dark:text-green-500" />,
-      stats: ["Supplier qualification", "Quality documentation"],
-      color: "from-green-500/10 to-green-600/5 dark:from-green-500/20 dark:to-green-600/5",
-    },
-    {
-      id: 4,
-      href: "/manufacturing/liquid-injection-ampoules",
-      link: "Liquid injection ampoules",
-      title: "R&D Innovation",
-      subtitle: "New Formulations",
-      description: "Continuous investment in research to develop effective antibiotic combinations and stable injectable formulations for the Indian market.",
-      icon: <Activity className="w-8 h-8 text-purple-600 dark:text-purple-500" />,
-      stats: ["Modern Lab", "Expert Team"],
-      color: "from-purple-500/10 to-purple-600/5 dark:from-purple-500/20 dark:to-purple-600/5",
-    },
-    {
-      id: 5,
-      href: "/contact",
-      link: "Contact procurement",
-      title: "Global Reach",
-      subtitle: "Export & PAN India",
-      description: "Connecting healthcare providers across India with an efficient online distributor network. We ensure urgent medicine delivery for critical care across Bihar, West Bengal, and beyond.",
-      icon: <Globe className="w-8 h-8 text-cyan-600 dark:text-cyan-500" />,
-      stats: ["Pan-India Supply", "Export Quality"],
-      color: "from-cyan-500/10 to-cyan-600/5 dark:from-cyan-500/20 dark:to-cyan-600/5",
-    }
-  ];
+  const [activeIndex, setActiveIndex] = useState(0);
+  const active = divisions[activeIndex];
 
   return (
-    // The container height determines the "duration" of the scroll effect
-    <section ref={targetRef} className="relative h-[300vh] bg-slate-50 dark:bg-neutral-950 transition-colors duration-500">
+    <section
+      id="capabilities"
+      className="bg-background py-20 sm:py-24 lg:py-28 border-b border-border"
+    >
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Editorial Section Title Row */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-border pb-10 mb-12">
+          <div>
+            <p className="text-xs font-mono uppercase tracking-[0.22em] text-brand-accent mb-3">
+              01 // Manufacturing Divisions
+            </p>
+            <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-foreground max-w-2xl leading-[1.08]">
+              Built for Critical Care.{" "}
+              <span className="italic font-normal text-muted-foreground">
+                Engineered in Bihar.
+              </span>
+            </h2>
+          </div>
 
-      {/* Sticky Viewport */}
-      <div className="sticky top-0 flex h-screen items-center overflow-hidden">
-
-        {/* Dynamic Background */}
-        <div className="absolute inset-0 z-0">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-white via-slate-50 to-slate-100 dark:from-neutral-900 dark:via-neutral-950 dark:to-neutral-950 transition-colors duration-500" />
-          <motion.div
-            style={{ x: bgX }}
-            className="absolute top-1/2 left-0 w-[200vw] h-[1px] bg-gradient-to-r from-transparent via-orange-500/20 dark:via-orange-500/50 to-transparent blur-sm"
-          />
-          {/* Grid Pattern: Dark vs Light opacity handled via class */}
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] opacity-100 dark:opacity-100" />
+          <Link
+            href="/products"
+            className="group inline-flex items-center gap-2 text-sm font-semibold text-foreground border-b border-foreground/30 pb-1 w-fit hover:border-brand-accent hover:text-brand-accent transition-colors"
+          >
+            <span>Browse Full Catalogue</span>
+            <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+          </Link>
         </div>
 
-        {/* Introductory Heading - Fades out as you scroll horizontal */}
-        <motion.div
-          style={{ opacity: headerOpacity, y: headerY }}
-          className="absolute top-24 left-8 md:left-24 z-20 max-w-2xl pointer-events-none"
-        >
-          <div className="flex items-center gap-4 mb-4">
-            <div className="h-[2px] w-12 bg-orange-500"></div>
-            <span className="text-orange-600 dark:text-orange-500 font-bold tracking-widest uppercase text-sm">Our Expertise</span>
-          </div>
-          <h2 className="text-5xl md:text-7xl font-display font-bold text-slate-900 dark:text-white leading-tight transition-colors duration-500">
-            Manufacturing <br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-amber-500">
-              Critical Care Injections.
-            </span>
-          </h2>
-          <p className="mt-6 text-slate-600 dark:text-neutral-400 text-lg md:text-xl max-w-lg transition-colors duration-500">
-            Scroll to explore our comprehensive pharmaceutical capabilities, from contract manufacturing to global quality standards.
-          </p>
-        </motion.div>
-
-        {/* Horizontal Track */}
-        <motion.div style={{ x }} className="flex gap-8 px-8 md:px-24 items-center relative z-10 pt-32 md:pt-0">
-
-          {/* Spacer to push first card past the header initially if needed, or just start right away. 
-              We'll add a 'ghost' title card to occupy the first slot effectively. */}
-          <div className="flex-shrink-0 w-[80vw] md:w-[40vw] h-[60vh] flex flex-col justify-end pb-12 p-8">
-            {/* Empty start block to align with the text */}
-            <div className="text-slate-400 dark:text-neutral-500 text-sm animate-pulse tracking-widest">
-              &larr; SCROLL TO EXPLORE
-            </div>
-          </div>
-
-          {cards.map((card) => {
-            return (
-              <div
-                key={card.id}
-                className="group relative h-[55vh] md:h-[65vh] w-[85vw] md:w-[35vw] max-w-[500px] flex-shrink-0 rounded-3xl bg-white/60 dark:bg-neutral-900/50 border border-slate-200 dark:border-white/10 backdrop-blur-md overflow-hidden hover:bg-white dark:hover:bg-neutral-900/80 transition-all duration-500 shadow-sm hover:shadow-xl dark:shadow-none"
-              >
-                {/* Hover Gradient Bloom */}
-                <div className={`absolute inset-0 bg-gradient-to-br ${card.color} opacity-0 group-hover:opacity-100 transition-opacity duration-700`} />
-
-                <div className="absolute inset-0 p-8 flex flex-col justify-between z-10">
-                  <div>
-                    <div className="flex justify-between items-start mb-6">
-                      <div className="p-3 rounded-2xl bg-white dark:bg-white/5 border border-slate-100 dark:border-white/10 shadow-sm dark:shadow-none group-hover:scale-110 transition-transform duration-500">
-                        {card.icon}
-                      </div>
-                      <span className="text-7xl font-display font-bold text-slate-200 dark:text-white/5 group-hover:text-slate-300 dark:group-hover:text-white/10 transition-colors select-none">
-                        0{card.id}
+        {/* Interactive Split Studio */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+          {/* Left Interactive Editorial Index */}
+          <div className="lg:col-span-5 divide-y divide-border border-y border-border">
+            {divisions.map((item, idx) => {
+              const isSelected = idx === activeIndex;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveIndex(idx)}
+                  onMouseEnter={() => setActiveIndex(idx)}
+                  className={cn(
+                    "w-full py-6 text-left transition-all flex items-center justify-between gap-4 group",
+                    isSelected ? "pl-3" : "hover:pl-2"
+                  )}
+                >
+                  <div className="flex items-baseline gap-5">
+                    <span
+                      className={cn(
+                        "font-mono text-xs transition-colors",
+                        isSelected
+                          ? "text-brand-accent font-bold"
+                          : "text-muted-foreground"
+                      )}
+                    >
+                      {item.num}
+                    </span>
+                    <div>
+                      <span
+                        className={cn(
+                          "block font-display text-xl sm:text-2xl font-bold transition-colors",
+                          isSelected
+                            ? "text-foreground"
+                            : "text-muted-foreground group-hover:text-foreground"
+                        )}
+                      >
+                        {item.label}
+                      </span>
+                      <span className="mt-1 block text-xs text-muted-foreground">
+                        {item.presentations.join(" · ")}
                       </span>
                     </div>
+                  </div>
 
-                    <h4 className="text-orange-600 dark:text-orange-400 text-sm font-bold uppercase tracking-wider mb-2">
-                      {card.subtitle}
-                    </h4>
-                    <h3 className="text-3xl md:text-4xl font-display font-bold text-slate-900 dark:text-white mb-6">
-                      {card.title}
+                  <span
+                    className={cn(
+                      "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-all",
+                      isSelected
+                        ? "border-brand-accent bg-brand-accent text-white"
+                        : "border-border text-muted-foreground group-hover:border-foreground/40"
+                    )}
+                  >
+                    <ArrowRight className="h-4 w-4" />
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Right Live Stage */}
+          <div className="lg:col-span-7">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={active.id}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.25 }}
+                className="grid grid-cols-1 md:grid-cols-12 gap-8 rounded-[2rem] border border-border bg-secondary/35 p-6 sm:p-8"
+              >
+                <div className="md:col-span-7 flex flex-col justify-between space-y-6">
+                  <div>
+                    <div className="flex items-center gap-3 text-xs font-mono uppercase tracking-widest text-brand-accent mb-3">
+                      <span>Division {active.num}</span>
+                    </div>
+                    <h3 className="font-display text-2xl sm:text-3xl font-bold text-foreground leading-tight">
+                      {active.headline}
                     </h3>
-                    <p className="text-slate-600 dark:text-neutral-400 text-lg leading-relaxed">
-                      {card.description}
+                    <p className="mt-4 text-sm sm:text-base text-muted-foreground leading-relaxed">
+                      {active.description}
                     </p>
                   </div>
 
-                  <div className="border-t border-slate-200 dark:border-white/10 pt-6">
-                    <div className="flex flex-wrap gap-4 mb-6">
-                      {card.stats.map((stat, i) => (
-                        <span key={i} className="px-3 py-1 rounded-full bg-slate-100 dark:bg-white/5 text-xs text-slate-600 dark:text-neutral-300 border border-slate-200 dark:border-white/5 font-medium">
-                          {stat}
-                        </span>
-                      ))}
-                    </div>
-                    <Link href={card.href} className="flex items-center gap-2 text-slate-900 dark:text-white font-medium group/btn group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors">
-                      <span>{card.link}</span>
-                      <ArrowRight className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
-                    </Link>
+                  <ul className="space-y-2.5 border-t border-border pt-5">
+                    {active.specs.map(spec => (
+                      <li
+                        key={spec}
+                        className="flex items-center gap-2.5 text-sm font-medium text-foreground"
+                      >
+                        <Check className="h-4 w-4 shrink-0 text-brand-accent" />
+                        <span>{spec}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <div className="pt-2">
+                    <Button
+                      asChild
+                      size="lg"
+                      className="rounded-full bg-brand-accent hover:bg-brand-accent/90 text-white font-semibold px-6"
+                    >
+                      <Link href={active.href} className="gap-2">
+                        {active.cta}
+                        <ArrowRight className="h-4 w-4" />
+                      </Link>
+                    </Button>
                   </div>
                 </div>
-              </div>
-            );
-          })}
 
-          {/* Final CTA Card */}
-          <div className="flex-shrink-0 h-[55vh] md:h-[65vh] w-[85vw] md:w-[30vw] flex flex-col justify-center items-center p-12 rounded-3xl bg-orange-600 text-center shadow-lg transform transition-transform hover:scale-[1.02]">
-            <h3 className="text-4xl font-display font-bold text-white mb-6">Ready to Partner?</h3>
-            <p className="text-orange-100 mb-8 max-w-sm">Join hands with Aster Medicines for world-class pharmaceutical manufacturing.</p>
-            <Link href="/contact#contact-form" className="px-8 py-4 bg-white text-orange-600 rounded-full font-bold hover:bg-orange-50 transition-colors shadow-xl">
-              Contact Us Now
-            </Link>
+                <div className="md:col-span-5 relative aspect-[4/4.6] md:aspect-auto min-h-[240px] overflow-hidden rounded-2xl border border-border bg-muted">
+                  <Image
+                    src={active.image}
+                    alt={active.alt}
+                    fill
+                    sizes="(max-width: 768px) 100vw, 30vw"
+                    className="object-cover"
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
+                </div>
+              </motion.div>
+            </AnimatePresence>
           </div>
-
-        </motion.div>
+        </div>
       </div>
     </section>
   );
