@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import React, { useRef } from "react";
 import { Factory, Pipette, ShieldCheck, ArrowRight, Activity, Globe } from "lucide-react";
 import { motion, useScroll, useTransform } from "framer-motion";
@@ -30,15 +31,19 @@ const PharmaceuticalSection = () => {
   const cards = [
     {
       id: 1,
+      href: "/manufacturing/third-party-injections",
+      link: "Contract manufacturing",
       title: "Third Party Manufacturing",
       subtitle: "Injection Manufacturing",
       description: "Scalable contract manufacturing for Beta-Lactam & Non-Beta Lactam injections. We handle complex production of critical care medicines for global brands.",
       icon: <Factory className="w-8 h-8 text-orange-600 dark:text-orange-500" />,
-      stats: ["1M+ Vials/Month", "99.9% On-Time"],
+      stats: ["Vials", "Ampoules"],
       color: "from-orange-500/10 to-orange-600/5 dark:from-orange-500/20 dark:to-orange-600/5",
     },
     {
       id: 2,
+      href: "/manufacturing/dry-powder-injections",
+      link: "Dry powder injections",
       title: "Product Portfolio",
       subtitle: "Meropenem & Ceftriaxone",
       description: "A comprehensive catalog of high-demand formulations including Meropenem, Ceftriaxone, Piperacillin Tazobactam, and specialized dry powder injections.",
@@ -48,15 +53,19 @@ const PharmaceuticalSection = () => {
     },
     {
       id: 3,
-      title: "GMP Certified",
+      href: "/manufacturing/hajipur",
+      link: "Hajipur facility",
+      title: "Hajipur Manufacturing Facility",
       subtitle: "Quality Standards",
-      description: "Our WHO-GMP & ISO 9001:2015 certified plant in Hajipur, Bihar sets the industry benchmark. Rigorous quality control for every liquid and dry injection.",
+      description: "Contact our Hajipur team for facility information and product-specific quality documentation.",
       icon: <ShieldCheck className="w-8 h-8 text-green-600 dark:text-green-500" />,
-      stats: ["ISO 9001:2015", "GLP Certified"],
+      stats: ["Supplier qualification", "Quality documentation"],
       color: "from-green-500/10 to-green-600/5 dark:from-green-500/20 dark:to-green-600/5",
     },
     {
       id: 4,
+      href: "/manufacturing/liquid-injection-ampoules",
+      link: "Liquid injection ampoules",
       title: "R&D Innovation",
       subtitle: "New Formulations",
       description: "Continuous investment in research to develop effective antibiotic combinations and stable injectable formulations for the Indian market.",
@@ -66,6 +75,8 @@ const PharmaceuticalSection = () => {
     },
     {
       id: 5,
+      href: "/contact",
+      link: "Contact procurement",
       title: "Global Reach",
       subtitle: "Export & PAN India",
       description: "Connecting healthcare providers across India with an efficient online distributor network. We ensure urgent medicine delivery for critical care across Bihar, West Bengal, and beyond.",
@@ -164,10 +175,10 @@ const PharmaceuticalSection = () => {
                         </span>
                       ))}
                     </div>
-                    <button className="flex items-center gap-2 text-slate-900 dark:text-white font-medium group/btn group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors">
-                      <span>Learn more</span>
+                    <Link href={card.href} className="flex items-center gap-2 text-slate-900 dark:text-white font-medium group/btn group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors">
+                      <span>{card.link}</span>
                       <ArrowRight className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
-                    </button>
+                    </Link>
                   </div>
                 </div>
               </div>
@@ -178,9 +189,9 @@ const PharmaceuticalSection = () => {
           <div className="flex-shrink-0 h-[55vh] md:h-[65vh] w-[85vw] md:w-[30vw] flex flex-col justify-center items-center p-12 rounded-3xl bg-orange-600 text-center shadow-lg transform transition-transform hover:scale-[1.02]">
             <h3 className="text-4xl font-display font-bold text-white mb-6">Ready to Partner?</h3>
             <p className="text-orange-100 mb-8 max-w-sm">Join hands with Aster Medicines for world-class pharmaceutical manufacturing.</p>
-            <button className="px-8 py-4 bg-white text-orange-600 rounded-full font-bold hover:bg-orange-50 transition-colors shadow-xl">
+            <Link href="/contact#contact-form" className="px-8 py-4 bg-white text-orange-600 rounded-full font-bold hover:bg-orange-50 transition-colors shadow-xl">
               Contact Us Now
-            </button>
+            </Link>
           </div>
 
         </motion.div>

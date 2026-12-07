@@ -165,8 +165,8 @@ const Hero = () => {
                   <Microscope className="w-4.5 h-4.5 md:w-6 md:h-6 3xl:w-8 3xl:h-8" />
                 </div>
                 <div>
-                  <div className="text-lg md:text-2xl 3xl:text-4xl font-bold text-slate-900 dark:text-white">GMP</div>
-                  <div className="text-[9px] md:text-xs 3xl:text-sm uppercase tracking-wider text-slate-500 dark:text-slate-400">{t('hero.gmp_certified')}</div>
+                  <div className="text-lg md:text-2xl 3xl:text-4xl font-bold text-slate-900 dark:text-white">Hajipur</div>
+                  <div className="text-[9px] md:text-xs 3xl:text-sm uppercase tracking-wider text-slate-500 dark:text-slate-400">{t('hero.facility')}</div>
                 </div>
               </div>
             </div>

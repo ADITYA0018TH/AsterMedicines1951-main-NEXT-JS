@@ -13,9 +13,9 @@ export const translations = {
             title_start: "Aster Medicines",
             title_highlight: "Pharma Manufacturer",
             title_end: "in Patna & Hajipur, Bihar.",
-            description: "GMP CERTIFIED Manufacturer of Critical Care Injections (Meropenem, Ceftriaxone), Syrups & Baby Oil. Your trusted partner for Third Party Manufacturing in East India.",
+            description: "Manufacturer of Critical Care Injections (Meropenem, Ceftriaxone), Syrups & Baby Oil. Your trusted partner for Third Party Manufacturing in East India.",
             cta_quote: "Get Quote",
-            gmp_certified: "GMP Certified Unit"
+            facility: "Manufacturing plant"
         },
         contact: {
             title: "Get in Touch",
@@ -166,9 +166,9 @@ export const translations = {
             title_start: "एस्टर मेडिसिन्स",
             title_highlight: "फार्मा निर्माता",
             title_end: "पटना और हाजीपुर, बिहार में।",
-            description: "क्रिटिकल केयर इंजेक्शन (मेरोपिनम, सेफ्ट्रियाक्सोन), सिरप और बेबी ऑयल के WHO-GMP प्रमाणित निर्माता। पूर्वी भारत में थर्ड पार्टी मैन्युफैक्चरिंग के लिए आपका विश्वसनीय साथी।",
+            description: "क्रिटिकल केयर इंजेक्शन (मेरोपिनम, सेफ्ट्रियाक्सोन), सिरप और बेबी ऑयल के निर्माता। पूर्वी भारत में थर्ड पार्टी मैन्युफैक्चरिंग के लिए आपका विश्वसनीय साथी।",
             cta_quote: "कोट प्राप्त करें",
-            gmp_certified: "GMP प्रमाणित इकाई"
+            facility: "निर्माण इकाई"
         },
         contact: {
             title: "संपर्क करें",

@@ -19,6 +19,7 @@ import type { Product } from "@/types/product";
 import { cn } from "@/lib/utils";
 import { getProductCarton } from "@/data/productCartons";
 import { getProductPath } from "@/lib/productSlug";
+import { manufacturingSections, manufacturingPath, productHeading, productPresentation } from "@/lib/manufacturing";
 import dynamic from "next/dynamic";
 import { toast } from "sonner";
 import gsap from "gsap";
@@ -65,6 +66,9 @@ const FilterSidebar = ({
     onSelect: (c: string) => void
 }) => (
     <div className="space-y-8">
+        <nav aria-label="Injection catalogues" className="grid gap-2">
+            {manufacturingSections.slice(2).map(page => <Link key={page.slug} className="text-sm underline" href={manufacturingPath(page.slug)}>{page.link}</Link>)}
+        </nav>
         <div>
             <h3 className="text-xs font-mono font-semibold text-muted-foreground uppercase tracking-widest mb-6 flex items-center gap-2">
                 <Filter className="w-3 h-3" />
@@ -373,7 +377,7 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
 
                                                         {/* Category Badge */}
                                                         <div className="absolute top-4 left-4">
-                                                            <Badge variant="secondary" className="bg-background/90 backdrop-blur-md border-border shadow-sm text-xs font-normal">
+                                                            <Badge variant="outline" className="bg-white/50 dark:bg-black/60 backdrop-blur-[2px] border-black/10 dark:border-white/20 shadow-sm text-xs font-normal">
                                                                 {product.category}
                                                             </Badge>
                                                         </div>
@@ -416,7 +420,7 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
                                                 <div className="px-1">
                                                     <div className="flex justify-between items-start mb-1">
                                                         <Link href={getProductPath(product)} className="font-bold text-lg text-foreground hover:text-brand-accent transition-colors line-clamp-1">
-                                                            {product.name}
+                                                            {productHeading(product)}
                                                         </Link>
                                                     </div>
                                                     <p className="text-sm text-muted-foreground line-clamp-2 mb-3 min-h-[2.5rem]">
@@ -426,7 +430,7 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
                                                     <div className="flex items-center gap-3 pt-3 border-t border-border/40">
                                                         <div className="flex flex-col">
                                                             <span className="text-[10px] uppercase text-muted-foreground font-mono">Strength / presentation</span>
-                                                            <span className="text-xs font-semibold">{product.dosage || 'Details on request'}</span>
+                                                            <span className="text-xs font-semibold">{productPresentation(product) || 'Enquire for presentation'}</span>
                                                         </div>
                                                         <div className="w-px h-6 bg-border/60" />
                                                         <div className="flex gap-1 flex-wrap">

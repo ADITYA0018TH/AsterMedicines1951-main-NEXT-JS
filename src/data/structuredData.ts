@@ -173,34 +173,34 @@ export const faqStructuredData = {
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "How to buy Aster Medicines injections and syrups online?",
+      "name": "Where does Aster manufacture injectables?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "To buy Aster Medicines products online, search for our brands like NEXOMER, NOBICEF, or Aster AD Baby Oil on verified online pharmacy platforms or medical distribution websites. For high-volume hospital supplies, you can order directly through our authorized regional distributors."
+        "text": "Our manufacturing plant is in the Industrial Area of Hajipur, Vaishali, Bihar. Our registered office is on Govind Mitra Road in Patna."
       }
     },
     {
       "@type": "Question",
-      "name": "Where can I buy medicine online from Aster Medicines?",
+      "name": "How can our company request third-party injection manufacturing?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Aster Medicines products are available through our nationwide network of pharmaceutical distributors and can be found on major online medical marketplaces. We ensure that our critical care injections are accessible to healthcare providers and patients across India through both digital and offline channels."
+        "text": "Send the generic name, strength, dosage form, intended pack, estimated quantity and delivery location through the manufacturing enquiry form."
       }
     },
     {
       "@type": "Question",
-      "name": "Does Aster Medicines provide urgent medicine delivery?",
+      "name": "Can we request a quotation for several products together?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes, Aster Medicines prioritizes urgent medicine delivery for critical care requirements. Our strategic distribution centers in Patna and Hajipur, Bihar, are equipped for rapid dispatch of life-saving injections like Adrenaline, Meropenem, and Ceftriaxone to hospitals and pharmacies."
+        "text": "Select the products in the catalogue and open the bulk enquiry form. Include the required quantities and pack sizes in your message."
       }
     },
     {
       "@type": "Question",
-      "name": "What is Aster Medicines Pvt Ltd?",
+      "name": "Where can a buyer check the specifications for an injection?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Aster Medicines Pvt Ltd (also known as Aster Medicines Private Limited) is a WHO-GMP and ISO 9001:2015 certified pharmaceutical manufacturing company established in 1982. Our CIN is U24230BR2008PTC013937. We manufacture pharmaceutical injections, syrups, and baby care products at our factory in Hajipur Industrial Area, Bihar, India."
+        "text": "Open the product page in the catalogue to review its listed presentation and download the specification sheet. Contact our team to confirm the current approved label and pack for procurement."
       }
     },
     {

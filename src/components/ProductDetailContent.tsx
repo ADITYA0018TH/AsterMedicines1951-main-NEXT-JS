@@ -1,5 +1,6 @@
 "use client";
 
+import { productHeading, productFamily, productPresentation, manufacturingPath, manufacturingSections } from "@/lib/manufacturing";
 import React, { useState, useCallback, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -25,6 +26,7 @@ interface ProductDetailContentProps {
 }
 
 const ProductDetailContent = ({ product, relatedProducts }: ProductDetailContentProps) => {
+    const family = manufacturingSections.find(page => page.slug === productFamily(product));
     const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
 
     // Track product view for analytics
@@ -117,6 +119,7 @@ const ProductDetailContent = ({ product, relatedProducts }: ProductDetailContent
                                     <Badge variant="outline" className="text-brand-accent border-brand-accent/30 bg-brand-accent/5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider">
                                         {product.category}
                                     </Badge>
+                                    {family && <Link className="text-sm underline" href={manufacturingPath(family.slug)}>{family.link}</Link>}
                                     {product.availability === "In Stock" && (
                                         <Badge variant="secondary" className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-0 px-3 py-1 rounded-full text-xs">
                                             Available
@@ -124,13 +127,14 @@ const ProductDetailContent = ({ product, relatedProducts }: ProductDetailContent
                                     )}
                                 </div>
                                 <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-display font-bold text-slate-900 dark:text-white mb-6 leading-tight">
-                                    {product.name}
+                                    {productHeading(product)}
                                 </h1>
                                 <p className="text-xl text-slate-700 dark:text-slate-200 leading-relaxed font-light">
                                     {product.description}
                                 </p>
                             </div>
 
+                            {productPresentation(product) && <p className="text-sm"><strong>Strength / presentation</strong> · {productPresentation(product)}</p>}
                             <Separator className="bg-slate-200 dark:bg-white/10" />
 
                             {/* Information Tabs */}
@@ -300,12 +304,12 @@ const ProductDetailContent = ({ product, relatedProducts }: ProductDetailContent
                                             {isGeneratingPDF ? "..." : "PDF"}
                                         </span>
                                     </Button>
-                                    <Link href={{ pathname: "/contact", query: { product: product.name, productId: product.id, request: "enquiry" }, hash: "contact-form" }} className="flex-1 sm:flex-none">
+                                    <Link href={{ pathname: "/contact", query: { product: productHeading(product), productId: product.id, request: "enquiry" }, hash: "contact-form" }} className="flex-1 sm:flex-none">
                                         <Button size="lg" className="w-full sm:w-auto bg-brand-accent hover:bg-brand-accent/90 text-white shadow-lg shadow-brand-accent/25 rounded-xl">
-                                            Enquire Now <ArrowRight className="w-4 h-4 ml-2" />
+                                            Request bulk quotation <ArrowRight className="w-4 h-4 ml-2" />
                                         </Button>
                                     </Link>
-                                    <Link href={{ pathname: "/contact", query: { product: product.name, productId: product.id, request: "sample" }, hash: "contact-form" }} className="flex-1 sm:flex-none">
+                                    <Link href={{ pathname: "/contact", query: { product: productHeading(product), productId: product.id, request: "sample" }, hash: "contact-form" }} className="flex-1 sm:flex-none">
                                         <Button variant="outline" size="lg" className="border-slate-300 dark:border-white/20 hover:bg-slate-100 dark:hover:bg-white/10 rounded-xl">
                                             Request Sample
                                         </Button>

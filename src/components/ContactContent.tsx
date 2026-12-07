@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef } from "react";
+import { registeredOffice } from "@/data/companyLocations";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Mail, Phone, MapPin, Clock, Send, Loader2, Globe, Building2 } from "lucide-react";
@@ -158,7 +159,12 @@ const ContactContent = ({ initialSubject = "", enquiryType = "general", productI
                                     color: "bg-green-500/10 text-green-600 dark:text-green-400"
                                 }, {
                                     icon: <MapPin className="w-5 h-5" />,
-                                    label: "Visit HQ",
+                                    label: "Registered office · Patna",
+                                    value: registeredOffice,
+                                    color: "bg-red-500/10 text-red-600 dark:text-red-400"
+                                }, {
+                                    icon: <MapPin className="w-5 h-5" />,
+                                    label: "Manufacturing plant · Hajipur",
                                     value: "E-4 (Part), Phase-II, Industrial Area, Hajipur, Vaishali, Bihar-844101",
                                     color: "bg-red-500/10 text-red-600 dark:text-red-400"
                                 }, {

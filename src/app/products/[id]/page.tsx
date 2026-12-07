@@ -1,3 +1,4 @@
+import { productHeading } from "@/lib/manufacturing";
 import { cache } from "react";
 import { pageMetadata } from "@/lib/pageMetadata";
 import type { Metadata } from "next";
@@ -29,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const summary = (product.description || product.detailedDescription || product.name).replace(/\s+/g, " ").trim();
   const description = summary.length <= 170 ? summary : summary.slice(0, 167).replace(/\s+\S*$/, "") + "…";
-  return pageMetadata(product.name, description, getProductPath(product), product.images[0]);
+  return pageMetadata(productHeading(product), description, getProductPath(product), product.images[0]);
 }
 
 export default async function ProductDetailPage({ params }: Props) {

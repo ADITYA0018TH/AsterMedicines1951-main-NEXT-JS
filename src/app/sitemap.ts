@@ -1,3 +1,4 @@
+import { manufacturingSections, manufacturingPath } from "@/lib/manufacturing";
 import type { MetadataRoute } from "next";
 import { getAllProducts } from "@/lib/products";
 import { getProductPath } from "@/lib/productSlug";
@@ -8,7 +9,7 @@ import BlogPost from "@/models/BlogPost";
 export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const pages: MetadataRoute.Sitemap = ["/", "/about", "/products", "/contact", "/blog"]
+  const pages: MetadataRoute.Sitemap = ["/", "/about", "/products", "/contact", "/blog", ...manufacturingSections.map(p => manufacturingPath(p.slug))]
     .map(path => ({ url: new URL(path, siteUrl).href }));
 
   for (const product of await getAllProducts()) {

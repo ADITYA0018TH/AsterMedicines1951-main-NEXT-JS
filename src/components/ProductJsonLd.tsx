@@ -1,3 +1,4 @@
+import { productHeading } from "@/lib/manufacturing";
 import type { Product } from "@/types/product";
 import { getProductPath } from "@/lib/productSlug";
 import { siteName, siteUrl } from "@/lib/pageMetadata";
@@ -10,7 +11,7 @@ export default function ProductJsonLd({ product }: { product: Product }) {
     "@type": "Product",
     "@id": url + "#product",
     url,
-    name: product.name,
+    name: productHeading(product),
     description: product.detailedDescription || product.description,
     image: product.images.map(image => new URL(image, siteUrl).href),
     category: product.category,

@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
+import { submitContactForm } from "@/services/api";
+import { trackWebsiteEvent } from "@/lib/enquiryAnalytics";
 import { toast } from "sonner";
 import { ArrowRight, Building2, FlaskConical, Users, CheckCircle2, ChevronDown, Check } from "lucide-react";
 import {
@@ -31,12 +33,22 @@ const DetailsSection = () => {
     e.preventDefault();
     setLoading(true);
 
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-
-    toast.success("Inquiry sent! Our team will contact you within 24 hours.");
-    setFormData({ name: "", email: "", mobile: "", service: "Third Party Manufacturing" });
-    setLoading(false);
+    try {
+      await submitContactForm({
+        firstName: formData.name.trim(),
+        email: formData.email.trim(),
+        mobileNumber: formData.mobile.replace(/[^0-9]/g, ""),
+        subject: formData.service,
+        message: "Please call me about " + formData.service + ".",
+      });
+      trackWebsiteEvent("generate_lead", { enquiry_type: "enquiry" });
+      toast.success("Callback request received.");
+      setFormData({ name: "", email: "", mobile: "", service: "Third Party Manufacturing" });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not send callback request.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -65,10 +77,10 @@ const DetailsSection = () => {
             {/* Capacity Grid */}
             <div className="grid grid-cols-2 gap-4">
               {[
-                { label: "Daily Ampoule Output", val: "500k+", icon: FlaskConical },
-                { label: "Partner Brands", val: "150+", icon: Building2 },
-                { label: "Skilled Workforce", val: "300+", icon: Users },
-                { label: "Quality Pass Rate", val: "99.9%", icon: CheckCircle2 },
+                { label: "Liquid injections", val: "Ampoules", icon: FlaskConical },
+                { label: "Injectable presentations", val: "Vials", icon: Building2 },
+                { label: "Manufacturing plant", val: "Hajipur", icon: Users },
+                { label: "Registered office", val: "Patna", icon: CheckCircle2 },
               ].map((item, i) => (
                 <div key={i} className="bg-white dark:bg-black border border-slate-200 dark:border-slate-800 p-6 rounded-2xl shadow-sm hover:shadow-md transition-shadow">
                   <div className="w-10 h-10 bg-orange-100 dark:bg-orange-500/20 text-orange-600 dark:text-orange-400 rounded-xl flex items-center justify-center mb-4">
@@ -86,7 +98,7 @@ const DetailsSection = () => {
 
             {/* Direct Contact Info */}
             <div className="mt-8 pt-8 border-t border-slate-200 dark:border-slate-800">
-              <p className="text-sm font-semibold text-slate-900 dark:text-white mb-2">Corporate Office:</p>
+              <p className="text-sm font-semibold text-slate-900 dark:text-white mb-2">Hajipur manufacturing plant</p>
               <p className="text-slate-600 dark:text-slate-400 mb-1">Plot No E/4, Industrial Area, Hajipur, Bihar - 844101</p>
               <p className="text-slate-600 dark:text-slate-400">
                 <span className="font-semibold text-orange-700 dark:text-orange-400">Email:</span> accounts@astermedicines.com, hr@astermedicines.com, astermedicinespvtltd@gmail.com
