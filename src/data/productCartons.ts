@@ -35,7 +35,7 @@ const dexamethasonePages = new Set([
   "dexamethasone-sodium-phosphate-injection-i-p-4-mg-ml",
 ]);
 
-const adOilArtwork = "/cartons/aster-ad-oil-100ml-115mm";
+const adOilArtwork = "/cartons/aster-ad-oil-100ml";
 const adOil100mlCarton: ProductCarton = {
   lengthMm: 44,
   breadthMm: 115,
