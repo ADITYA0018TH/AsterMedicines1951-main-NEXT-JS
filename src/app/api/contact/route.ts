@@ -1,3 +1,4 @@
+import { leadSources, publicEntryPath } from "@/lib/enquiryOrigin";
 import { NextResponse } from 'next/server';
 import connectDB from '@/lib/db';
 import Contact from '@/models/Contact';
@@ -13,6 +14,9 @@ import {
 } from '@/lib/inputSecurity';
 
 const contactCreateSchema = z.object({
+  leadSource: z.enum(leadSources).optional(),
+  entryPage: z.string().max(250).regex(publicEntryPath).optional(),
+  productIds: z.array(z.string().regex(/^(?:[0-9]+|[a-f0-9]{24})$/i)).max(500).optional(),
   firstName: z.string().min(1, 'First Name is required').max(100).transform((value) => sanitizeTextForStorage(value, 100)),
   lastName: z.string().max(100).optional().transform((value) => {
     const sanitized = sanitizeTextForStorage(value, 100);
@@ -152,16 +156,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const { firstName, lastName, email, mobileNumber, subject, message } = validationResult.data;
-
-    const newContact = await Contact.create({
-      firstName,
-      lastName,
-      email,
-      mobileNumber,
-      subject,
-      message
-    });
+    const newContact = await Contact.create(validationResult.data);
 
     return NextResponse.json({
       message: 'Message sent successfully',

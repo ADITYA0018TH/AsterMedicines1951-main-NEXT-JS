@@ -1,5 +1,6 @@
 "use client";
 
+import { enquiryOrigin } from "@/lib/enquiryOrigin";
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 
@@ -13,6 +14,8 @@ const VisitorTracker = () => {
         if (typeof window !== 'undefined' && localStorage.getItem('exclude_me') === 'true') {
             return;
         }
+
+        enquiryOrigin();
 
         // Reset start time on path change
         startTimeRef.current = Date.now();

@@ -21,7 +21,25 @@ export function productFamily(product: Product) {
   if (/\bampou?les?\b/i.test(text) && /\binj(?:ection)?\b/i.test(text)) return "liquid-injection-ampoules";
 }
 
+export function oilPackSize(name: string) {
+  const match = /^aster ad (?:vitamin )?(?:baby massage )?oil\s*[-(]?\s*(\d+)\s*ml\)?$/i.exec(name.trim());
+  return match ? Number(match[1]) : undefined;
+}
+
+export function procurementSummary(product: Product) {
+  const size = oilPackSize(product.name);
+  if (size) return `Aster AD Vitamin Baby Massage Oil in a ${size} mL bottle. Compare catalogue pack sizes and enquire about distributor pricing and bulk supply.`;
+  if (isAclavVial(product)) return "A-CLAV 1.2 g is the Aster Medicines vial presentation of Amoxicillin and Potassium Clavulanate Injection I.P. Request product specifications or a bulk quotation.";
+}
+
+function isAclavVial(product: Product) {
+  return /amoxicillin/i.test(product.name) && /potassium clavulanate/i.test(product.name) && /a-clav\s+1\.2\s*g\b/i.test(product.name);
+}
+
 export function productHeading(product: Product) {
+  const size = oilPackSize(product.name);
+  if (size) return `Aster AD Vitamin Baby Massage Oil ${size} mL`;
+  if (isAclavVial(product)) return "Amoxicillin and Potassium Clavulanate Injection I.P. (A-CLAV 1.2 g)";
   if (/^pipzact 4\.5\s*g injection$/i.test(product.name.trim()) &&
       /piperacillin/i.test(product.description) && /tazobactam/i.test(product.description)) {
     return "Piperacillin and Tazobactam 4.5 g Injection (Pipzact)";

@@ -61,6 +61,10 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 
 interface ContactMessage {
+    leadSource?: string;
+    entryPage?: string;
+    productIds?: string[];
+    pipelineStage?: string;
     _id: string;
     firstName: string;
     lastName: string;
@@ -448,16 +452,17 @@ const AdminMessagesContent = () => {
     };
 
     const updateStatus = useMutation({
-        mutationFn: async ({ id, status }: { id: string; status: string }) => {
+        mutationFn: async ({ id, status, pipelineStage }: { id: string; status?: string; pipelineStage?: string }) => {
             const response = await fetch(`/api/contact`, {
                 method: "PATCH",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ id, status }),
+                body: JSON.stringify({ id, status, pipelineStage }),
             });
             if (!response.ok) throw new Error("Failed to update status");
             return response.json();
         },
-        onSuccess: () => {
+        onSuccess: ({ contact }) => {
+            setActiveMessage(current => current?._id === contact._id ? contact : current);
             queryClient.invalidateQueries({ queryKey: ["admin-messages"] });
             toast.success("Status updated");
         },
@@ -486,6 +491,10 @@ const AdminMessagesContent = () => {
             Email: msg.email,
             "Mobile Number": msg.mobileNumber,
             Subject: msg.subject,
+            "Sales stage": msg.pipelineStage || "New",
+            "Enquiry source": msg.leadSource || "",
+            "Entry page": msg.entryPage || "",
+            "Product IDs": msg.productIds?.join(", ") || "",
             Message: msg.message,
             Status: msg.status || "New",
         }));
@@ -961,6 +970,12 @@ const AdminMessagesContent = () => {
                                     <p className="font-medium text-gray-700 dark:text-gray-200">
                                         {activeMessage.subject || "No subject"}
                                     </p>
+                                    <p className="my-2 text-sm">{activeMessage.leadSource || "Source unavailable"} {activeMessage.entryPage && " · " + activeMessage.entryPage}</p>
+                                    <label className="text-sm">Sales stage
+                                        <select className="ml-2 rounded border bg-background p-1" value={activeMessage.pipelineStage || "New"} disabled={updateStatus.isPending} onChange={e => updateStatus.mutate({ id: activeMessage._id, pipelineStage: e.target.value })}>
+                                            {["New", "Contacted", "Quoted", "Converted", "Lost"].map(stage => <option key={stage}>{stage}</option>)}
+                                        </select>
+                                    </label>
                                 </div>
                             </div>
 

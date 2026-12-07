@@ -76,6 +76,7 @@ const BulkInquiryContentInner: React.FC<{ selectedProducts: Product[] }> = ({ se
         email: formData.email.trim(),
         mobileNumber: formData.phone.trim(),
         subject: "Bulk product enquiry",
+        productIds: selectedProducts.map(p => String(p.id)),
         message: [formData.company, fullMessage].filter(Boolean).join("\n"),
       });
       trackWebsiteEvent("generate_lead", { enquiry_type: "bulk", product_count: selectedProducts.length });

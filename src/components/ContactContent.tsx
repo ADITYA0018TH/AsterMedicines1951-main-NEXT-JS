@@ -52,7 +52,7 @@ const ContactContent = ({ initialSubject = "", enquiryType = "general", productI
         e.preventDefault();
         setIsSubmitting(true);
 
-        const promise = submitContactForm(formData);
+        const promise = submitContactForm({ ...formData, productIds: productId ? [productId] : undefined });
 
         toast.promise(promise, {
             loading: 'Sending message...',

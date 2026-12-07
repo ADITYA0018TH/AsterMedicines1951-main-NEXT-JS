@@ -1,3 +1,4 @@
+import { enquiryOrigin } from "@/lib/enquiryOrigin";
 import { Product } from "@/data/products";
 
 const getBaseUrl = () => {
@@ -40,7 +41,7 @@ export const submitContactForm = async (data: any): Promise<any> => {
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(data),
+      body: JSON.stringify({ ...data, ...enquiryOrigin() }),
     });
     
     const contentType = response.headers.get("content-type");

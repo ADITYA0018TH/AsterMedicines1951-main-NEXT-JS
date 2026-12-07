@@ -18,6 +18,9 @@ export interface IContact extends Document {
 }
 
 const ContactSchema: Schema = new Schema({
+  leadSource: String,
+  entryPage: String,
+  productIds: { type: [String], default: undefined },
   firstName: {
     type: String,
     required: true,

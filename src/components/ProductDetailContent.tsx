@@ -1,6 +1,6 @@
 "use client";
 
-import { productHeading, productFamily, productPresentation, manufacturingPath, manufacturingSections } from "@/lib/manufacturing";
+import { procurementSummary, oilPackSize, productHeading, productFamily, productPresentation, manufacturingPath, manufacturingSections } from "@/lib/manufacturing";
 import React, { useState, useCallback, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -23,9 +23,10 @@ import { useTrackProductView } from "@/hooks/useTrackProductView";
 interface ProductDetailContentProps {
     product: Product;
     relatedProducts: Product[];
+    otherPacks: { size: number; href: string }[];
 }
 
-const ProductDetailContent = ({ product, relatedProducts }: ProductDetailContentProps) => {
+const ProductDetailContent = ({ product, relatedProducts, otherPacks }: ProductDetailContentProps) => {
     const family = manufacturingSections.find(page => page.slug === productFamily(product));
     const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
 
@@ -130,11 +131,20 @@ const ProductDetailContent = ({ product, relatedProducts }: ProductDetailContent
                                     {productHeading(product)}
                                 </h1>
                                 <p className="text-xl text-slate-700 dark:text-slate-200 leading-relaxed font-light">
-                                    {product.description}
+                                    {procurementSummary(product) || product.description}
                                 </p>
                             </div>
 
                             {productPresentation(product) && <p className="text-sm"><strong>Strength / presentation</strong> · {productPresentation(product)}</p>}
+                            {otherPacks.length > 0 && <nav aria-label="Other bottle sizes" className="flex flex-wrap items-center gap-4">
+                                <strong>Other bottle sizes</strong>
+                                {otherPacks.map(pack => <Link key={pack.size} href={pack.href} className="underline">{pack.size} mL</Link>)}
+                            </nav>}
+                            <Button asChild size="lg" className="bg-brand-accent text-white">
+                                <Link href={{ pathname: "/contact", query: { product: productHeading(product), productId: product.id, request: "enquiry" }, hash: "contact-form" }}>
+                                    {oilPackSize(product.name) ? "Request distributor pricing" : "Request bulk quotation"} <ArrowRight className="w-4 h-4 ml-2" />
+                                </Link>
+                            </Button>
                             <Separator className="bg-slate-200 dark:bg-white/10" />
 
                             {/* Information Tabs */}
@@ -304,11 +314,6 @@ const ProductDetailContent = ({ product, relatedProducts }: ProductDetailContent
                                             {isGeneratingPDF ? "..." : "PDF"}
                                         </span>
                                     </Button>
-                                    <Link href={{ pathname: "/contact", query: { product: productHeading(product), productId: product.id, request: "enquiry" }, hash: "contact-form" }} className="flex-1 sm:flex-none">
-                                        <Button size="lg" className="w-full sm:w-auto bg-brand-accent hover:bg-brand-accent/90 text-white shadow-lg shadow-brand-accent/25 rounded-xl">
-                                            Request bulk quotation <ArrowRight className="w-4 h-4 ml-2" />
-                                        </Button>
-                                    </Link>
                                     <Link href={{ pathname: "/contact", query: { product: productHeading(product), productId: product.id, request: "sample" }, hash: "contact-form" }} className="flex-1 sm:flex-none">
                                         <Button variant="outline" size="lg" className="border-slate-300 dark:border-white/20 hover:bg-slate-100 dark:hover:bg-white/10 rounded-xl">
                                             Request Sample
