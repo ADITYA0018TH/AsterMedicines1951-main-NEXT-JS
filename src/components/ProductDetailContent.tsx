@@ -29,6 +29,33 @@ interface ProductDetailContentProps {
 const ProductDetailContent = ({ product, relatedProducts, otherPacks }: ProductDetailContentProps) => {
     const family = manufacturingSections.find(page => page.slug === productFamily(product));
     const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
+    const packVariants = useMemo(
+        () => (product.packVariants || []).filter(variant => variant.label?.trim()),
+        [product.packVariants]
+    );
+    const [selectedPackIndex, setSelectedPackIndex] = useState(0);
+    const activePack = packVariants[selectedPackIndex];
+
+    const displayProduct = useMemo<Product>(() => {
+        if (!activePack) return product;
+        return {
+            ...product,
+            images: activePack.images?.length ? activePack.images : product.images,
+            carton: activePack.carton !== undefined ? activePack.carton : product.carton,
+            ...(activePack.price !== undefined ? { price: activePack.price } : {}),
+            ...(activePack.stock !== undefined
+                ? {
+                    stock: activePack.stock,
+                    availability: activePack.stock > 0 ? "In Stock" : "Out of Stock",
+                }
+                : {}),
+        };
+    }, [product, activePack]);
+
+    const enquiryProductLabel = activePack
+        ? `${productHeading(product)} (${activePack.label})`
+        : productHeading(product);
+
     const activeBadges = [
         { label: "Quality Assured", icon: ShieldCheck, active: product.isQualityAssured, color: "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10" },
         { label: "GMP Certified", icon: Award, active: product.isGmpCertified, color: "text-blue-600 dark:text-blue-400 bg-blue-500/10" },
@@ -50,7 +77,7 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks }: ProductD
         setIsGeneratingPDF(true);
         try {
             const { generateProductPDF } = await import("@/lib/generateProductPDF");
-            await generateProductPDF(product);
+            await generateProductPDF(displayProduct);
             toast.success("PDF Downloaded", {
                 description: "Product specification sheet has been generated.",
             });
@@ -62,7 +89,7 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks }: ProductD
         } finally {
             setIsGeneratingPDF(false);
         }
-    }, [product]);
+    }, [displayProduct]);
 
     useGSAP(() => {
         gsap.registerPlugin(ScrollTrigger);
@@ -100,7 +127,7 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks }: ProductD
 
                         {/* LEFT COLUMN: Sticky Product Imagery */}
                         <div className="lg:col-span-5 min-w-0 w-full lg:sticky lg:top-32 gsap-fade-in">
-                            <ProductGallery key={product.id} product={product} />
+                            <ProductGallery key={`${product.id}-pack-${selectedPackIndex}`} product={displayProduct} />
 
                             {/* Verification Badges */}
                             {activeBadges.length > 0 && (
@@ -124,7 +151,7 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks }: ProductD
                                     <Badge variant="outline" className="text-brand-accent border-brand-accent/30 bg-brand-accent/5 px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold uppercase tracking-wider">
                                         {product.category}
                                     </Badge>
-                                    {product.availability === "In Stock" && (
+                                    {displayProduct.availability === "In Stock" && (
                                         <Badge variant="secondary" className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-0 px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-medium">
                                             <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />
                                             Available
@@ -139,15 +166,41 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks }: ProductD
                                 </p>
                             </div>
 
-                            {(productPresentation(product) || family) && (
+                            {packVariants.length > 0 && (
+                                <div aria-label="Pack sizes" className="flex flex-wrap items-center gap-2 text-sm">
+                                    <span className="font-semibold text-muted-foreground mr-1">Pack sizes:</span>
+                                    {packVariants.map((pack, idx) => {
+                                        const isActive = idx === selectedPackIndex;
+                                        return (
+                                            <button
+                                                key={`${pack.label}-${idx}`}
+                                                type="button"
+                                                aria-pressed={isActive}
+                                                onClick={() => setSelectedPackIndex(idx)}
+                                                className={`rounded-full border px-3.5 py-1 text-xs font-medium transition-colors ${
+                                                    isActive
+                                                        ? "border-brand-accent bg-brand-accent text-white shadow-sm"
+                                                        : "border-border bg-white dark:bg-white/5 text-foreground hover:border-brand-accent hover:text-brand-accent"
+                                                }`}
+                                            >
+                                                {pack.label}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            )}
+
+                            {(productPresentation(product) || activePack || family) && (
                                 <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 px-4 divide-y divide-slate-200/70 dark:divide-white/10 text-sm">
-                                    {productPresentation(product) && (
+                                    {(productPresentation(product) || activePack) && (
                                         <div className="flex flex-wrap items-center justify-between gap-2 py-3">
                                             <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                                                 Strength / presentation
                                             </span>
                                             <span className="font-semibold text-foreground">
-                                                {productPresentation(product)}
+                                                {activePack
+                                                    ? [productPresentation(product), activePack.label].filter(Boolean).join(" · ")
+                                                    : productPresentation(product)}
                                             </span>
                                         </div>
                                     )}
@@ -183,7 +236,7 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks }: ProductD
                             )}
                             <div className="space-y-3">
                                 <Button asChild size="lg" className="w-full sm:w-auto h-12 rounded-xl bg-brand-accent hover:bg-brand-accent/90 text-white font-semibold shadow-lg shadow-brand-accent/20">
-                                    <Link href={{ pathname: "/contact", query: { product: productHeading(product), productId: product.id, request: "enquiry" }, hash: "contact-form" }}>
+                                    <Link href={{ pathname: "/contact", query: { product: enquiryProductLabel, productId: product.id, request: "enquiry" }, hash: "contact-form" }}>
                                         {oilPackSize(product.name) ? "Request distributor pricing" : "Request bulk quotation"} <ArrowRight className="w-4 h-4 ml-2" />
                                     </Link>
                                 </Button>
@@ -203,7 +256,7 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks }: ProductD
                                         {isGeneratingPDF ? "Generating..." : "Spec Sheet"}
                                     </Button>
                                     <Button asChild variant="outline" size="lg" className="h-11 rounded-xl border-slate-300 dark:border-white/20">
-                                        <Link href={{ pathname: "/contact", query: { product: productHeading(product), productId: product.id, request: "sample" }, hash: "contact-form" }}>
+                                        <Link href={{ pathname: "/contact", query: { product: enquiryProductLabel, productId: product.id, request: "sample" }, hash: "contact-form" }}>
                                             Request Sample
                                         </Link>
                                     </Button>
@@ -378,7 +431,7 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks }: ProductD
                                             {isGeneratingPDF ? "..." : "PDF"}
                                         </span>
                                     </Button>
-                                    <Link href={{ pathname: "/contact", query: { product: productHeading(product), productId: product.id, request: "sample" }, hash: "contact-form" }} className="flex-1 sm:flex-none">
+                                    <Link href={{ pathname: "/contact", query: { product: enquiryProductLabel, productId: product.id, request: "sample" }, hash: "contact-form" }} className="flex-1 sm:flex-none">
                                         <Button variant="outline" size="lg" className="border-slate-300 dark:border-white/20 hover:bg-slate-100 dark:hover:bg-white/10 rounded-xl">
                                             Request Sample
                                         </Button>

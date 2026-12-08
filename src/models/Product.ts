@@ -1,9 +1,11 @@
 import mongoose, { Document, Schema } from 'mongoose';
 import { cartonFaces, type ProductCarton } from '@/data/productCartons';
+import type { ProductPackVariant } from '@/types/product';
 import { decodeProductText } from '@/lib/productText';
 
 export interface IProduct extends Document {
   carton?: ProductCarton | null;
+  packVariants?: ProductPackVariant[];
   slug?: string;
   name: string;
   description: string;
@@ -32,16 +34,30 @@ export interface IProduct extends Document {
   updatedAt: Date;
 }
 
+const cartonSubSchema = new Schema({
+  lengthMm: { type: Number, required: true, min: 0.1 },
+  breadthMm: { type: Number, required: true, min: 0.1 },
+  heightMm: { type: Number, required: true, min: 0.1 },
+  packLabel: String,
+  faces: Object.fromEntries(cartonFaces.map(face => [face, { type: String, required: face === 'front' }])),
+}, { _id: false });
+
+const packVariantSubSchema = new Schema({
+  label: { type: String, required: true, trim: true },
+  price: { type: Number, min: 0 },
+  stock: { type: Number, min: 0 },
+  images: { type: [String], default: [] },
+  carton: { type: cartonSubSchema, default: undefined },
+}, { _id: false });
+
 const ProductSchema: Schema = new Schema({
   carton: {
-    type: new Schema({
-      lengthMm: { type: Number, required: true, min: 0.1 },
-      breadthMm: { type: Number, required: true, min: 0.1 },
-      heightMm: { type: Number, required: true, min: 0.1 },
-      packLabel: String,
-      faces: Object.fromEntries(cartonFaces.map(face => [face, { type: String, required: face === 'front' }])),
-    }, { _id: false }),
+    type: cartonSubSchema,
     default: undefined,
+  },
+  packVariants: {
+    type: [packVariantSubSchema],
+    default: [],
   },
   slug: {
     type: String,

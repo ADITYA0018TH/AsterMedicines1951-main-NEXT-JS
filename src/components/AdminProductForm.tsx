@@ -21,11 +21,14 @@ import { toast } from "sonner";
 import ImageDropzone from "@/components/ImageDropzone";
 
 import CartonEditor from "@/components/CartonEditor";
+import PackVariantsEditor from "@/components/PackVariantsEditor";
 import { getProductCarton, type ProductCarton } from "@/data/productCartons";
+import type { ProductPackVariant } from "@/types/product";
 
 interface Product {
     slug?: string;
     carton?: ProductCarton | null;
+    packVariants?: ProductPackVariant[];
     _id: string;
     name: string;
     description: string;
@@ -68,6 +71,7 @@ const ProductFormContent = ({ product }: { product?: Product }) => {
 
     const initialCarton = product ? getProductCarton(product) : null;
     const [carton, setCarton] = useState(initialCarton);
+    const [packVariants, setPackVariants] = useState<ProductPackVariant[]>(product?.packVariants || []);
     const [uploadingCarton, setUploadingCarton] = useState(false);
 
     // Initial state based on product prop (if editing)
@@ -94,7 +98,7 @@ const ProductFormContent = ({ product }: { product?: Product }) => {
     });
 
     const createMutation = useMutation({
-        mutationFn: async (data: any) => {
+        mutationFn: async (data: Record<string, unknown>) => {
             const response = await fetch("/api/products", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -116,7 +120,7 @@ const ProductFormContent = ({ product }: { product?: Product }) => {
     });
 
     const updateMutation = useMutation({
-        mutationFn: async ({ id, data }: { id: string; data: any }) => {
+        mutationFn: async ({ id, data }: { id: string; data: Record<string, unknown> }) => {
             const response = await fetch(`/api/products/${id}`, {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
@@ -140,7 +144,9 @@ const ProductFormContent = ({ product }: { product?: Product }) => {
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        if (!formData.images.length) {
+        const variantImages = packVariants.flatMap(variant => variant.images || []).filter(Boolean);
+        const effectiveImages = formData.images.length ? formData.images : variantImages;
+        if (!effectiveImages.length) {
             toast.error("Upload at least one product image before saving.");
             return;
         }
@@ -149,11 +155,31 @@ const ProductFormContent = ({ product }: { product?: Product }) => {
             toast.error("Upload the front panel artwork before saving the 360° carton.");
             return;
         }
+        for (let i = 0; i < packVariants.length; i++) {
+            const variant = packVariants[i];
+            if (!variant.label.trim()) {
+                toast.error(`Enter a pack size label for packing ${i + 1}.`);
+                return;
+            }
+            if (variant.carton && !variant.carton.faces.front) {
+                toast.error(`Upload the front panel artwork for "${variant.label.trim()}".`);
+                return;
+            }
+        }
+        const cleanedVariants = packVariants.map(variant => ({
+            label: variant.label.trim(),
+            ...(variant.price !== undefined && !Number.isNaN(variant.price) ? { price: variant.price } : {}),
+            ...(variant.stock !== undefined && !Number.isNaN(variant.stock) ? { stock: variant.stock } : {}),
+            images: variant.images || [],
+            ...(variant.carton !== undefined ? { carton: variant.carton } : {}),
+        }));
         const data = {
             ...formData,
+            images: effectiveImages,
             strengthVariants: formData.strengthVariants.split("\n").map(value => value.trim()).filter(Boolean),
             packagingOptions: formData.packagingOptions.split("\n").map(value => value.trim()).filter(Boolean),
             carton: carton === initialCarton ? undefined : carton,
+            packVariants: cleanedVariants,
             price: parseFloat(formData.price),
             stock: parseInt(formData.stock),
         };
@@ -348,6 +374,12 @@ const ProductFormContent = ({ product }: { product?: Product }) => {
                     />
                 </div>
                 <CartonEditor carton={carton} onChange={setCarton} busy={uploadingCarton || isSubmitting} onUploadChange={setUploadingCarton} />
+                <PackVariantsEditor
+                    variants={packVariants}
+                    onChange={setPackVariants}
+                    busy={uploadingCarton || isSubmitting}
+                    onUploadChange={setUploadingCarton}
+                />
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4">
                     <div className="flex items-center space-x-2 bg-secondary/50 p-4 rounded-xl border border-border">
                         <NeonCheckbox

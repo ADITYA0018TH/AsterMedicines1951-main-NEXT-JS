@@ -16,6 +16,7 @@ import {
 
 type ProductRecord = {
   carton?: Product['carton'];
+  packVariants?: Product['packVariants'];
   _id: { toString(): string };
   slug?: string;
   name: string;
@@ -55,6 +56,15 @@ function buildProduct(product: ProductRecord, slug: string): Product {
   return {
     id: product._id.toString(),
     carton: product.carton,
+    packVariants: Array.isArray(product.packVariants)
+      ? product.packVariants.map(variant => ({
+          label: variant.label,
+          ...(variant.price !== undefined ? { price: variant.price } : {}),
+          ...(variant.stock !== undefined ? { stock: variant.stock } : {}),
+          images: Array.isArray(variant.images) ? variant.images : [],
+          ...(variant.carton !== undefined ? { carton: variant.carton } : {}),
+        }))
+      : [],
     slug,
     name: product.name,
     description: product.description,

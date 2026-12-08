@@ -7,7 +7,7 @@ import { logAudit } from '@/lib/audit';
 import { getClientIp } from '@/lib/rateLimit';
 import { z } from 'zod';
 import { requiredProductText, optionalProductText } from '@/lib/productText';
-import { cartonSchema } from '@/lib/cartonSchema';
+import { cartonSchema, packVariantsSchema } from '@/lib/cartonSchema';
 import {
   sanitizeAssetPath,
   sanitizeSearchTerm,
@@ -28,6 +28,7 @@ const productImageSchema = z.string().min(1).max(2048).transform((value) => {
 
 const productCreateSchema = z.object({
   carton: cartonSchema,
+  packVariants: packVariantsSchema.optional().default([]),
   name: requiredProductText(200),
   description: requiredProductText(5000),
   price: z.preprocess((value) => Number(value), z.number().finite().min(0).max(100000000)),
@@ -78,6 +79,7 @@ export async function GET(request: Request) {
     const transformedProducts = products.map(product => ({
       _id: product._id,
       carton: product.carton,
+      packVariants: product.packVariants || [],
       id: product._id.toString(),
       slug: getProductSlug({ name: product.name, slug: product.slug }),
       name: product.name,
@@ -172,13 +174,14 @@ export async function POST(request: Request) {
       name, description, price, category, images, stock, featured,
       composition, dosageInstructions, indications, sideEffects, precautions,
       isQualityAssured, isGmpCertified, isWhoApproved,
-      strengthVariants, packagingOptions, storageConditions, shelfLife,
+      strengthVariants, packagingOptions, storageConditions, shelfLife, packVariants,
     } = parsedProduct.data;
 
     const slug = await generateUniqueProductSlug(name);
 
     const newProduct = await Product.create({
       carton: parsedProduct.data.carton,
+      packVariants: packVariants || [],
       slug,
       name,
       description,

@@ -8,7 +8,7 @@ import { logAudit } from '@/lib/audit';
 import { getClientIp } from '@/lib/rateLimit';
 import { z } from 'zod';
 import { requiredProductText, optionalProductText } from '@/lib/productText';
-import { cartonSchema } from '@/lib/cartonSchema';
+import { cartonSchema, packVariantsSchema } from '@/lib/cartonSchema';
 import {
   isValidObjectId,
   sanitizeAssetPath,
@@ -28,6 +28,7 @@ const productImageSchema = z.string().min(1).max(2048).transform((value) => {
 
 const productUpdateSchema = z.object({
   carton: cartonSchema,
+  packVariants: packVariantsSchema.optional(),
   name: requiredProductText(200).optional(),
   description: requiredProductText(5000).optional(),
   price: z.preprocess((value) => Number(value), z.number().finite().min(0).max(100000000)).optional(),

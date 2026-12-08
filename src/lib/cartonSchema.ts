@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { sanitizeAssetPath, sanitizeUrl } from '@/lib/inputSecurity';
 
 const dimension = z.number().finite().min(0.1).max(5000);
 const artwork = z.string().trim().max(2048).refine(value => {
@@ -26,3 +27,25 @@ export const cartonSchema = z.object({
     bottom: artwork.optional(),
   }).strict(),
 }).strict().nullable().optional();
+
+const variantImageSchema = z.string().min(1).max(2048).transform((value) => {
+  const safeUrl = sanitizeUrl(value, 2048);
+  if (safeUrl) return safeUrl;
+  return sanitizeAssetPath(value, 2048);
+}).refine((value) => Boolean(value), 'Invalid image URL');
+
+export const packVariantsSchema = z.array(
+  z.object({
+    label: z.string().trim().min(1, 'Pack size label is required').max(100),
+    price: z.preprocess(
+      (value) => (value === '' || value === null || value === undefined ? undefined : Number(value)),
+      z.number().finite().min(0).max(100000000).optional()
+    ),
+    stock: z.preprocess(
+      (value) => (value === '' || value === null || value === undefined ? undefined : Number(value)),
+      z.number().int().min(0).max(1000000).optional()
+    ),
+    images: z.array(variantImageSchema).max(20).optional().default([]),
+    carton: cartonSchema,
+  }).strict()
+).max(20);

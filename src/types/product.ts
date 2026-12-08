@@ -1,7 +1,16 @@
 import type { ProductCarton } from "@/data/productCartons";
 
+export interface ProductPackVariant {
+    label: string;
+    price?: number;
+    stock?: number;
+    images?: string[];
+    carton?: ProductCarton | null;
+}
+
 export interface Product {
     carton?: ProductCarton | null;
+    packVariants?: ProductPackVariant[];
     id: string;
     slug?: string;
     name: string;
