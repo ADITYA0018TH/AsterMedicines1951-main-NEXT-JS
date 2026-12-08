@@ -118,42 +118,53 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks }: ProductD
                         {/* RIGHT COLUMN: Product Details & Tabs */}
                         <div className="lg:col-span-7 min-w-0 w-full space-y-6 sm:space-y-8 gsap-fade-in">
 
-                            {/* Header Section */}
-                            <div className="space-y-4">
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <Badge variant="outline" className="text-brand-accent border-brand-accent/30 bg-brand-accent/5 px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider">
+                            {/* Header Card Box */}
+                            <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 p-5 sm:p-7 shadow-sm space-y-4">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <Badge variant="outline" className="text-brand-accent border-brand-accent/30 bg-brand-accent/5 px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold uppercase tracking-wider">
                                         {product.category}
                                     </Badge>
-                                    {family && (
-                                        <Link
-                                            href={manufacturingPath(family.slug)}
-                                            className="inline-flex items-center rounded-full border border-border bg-white dark:bg-white/5 px-3 py-1 text-xs font-medium text-foreground hover:border-brand-accent hover:text-brand-accent transition-colors"
-                                        >
-                                            {family.link}
-                                        </Link>
-                                    )}
                                     {product.availability === "In Stock" && (
-                                        <Badge variant="secondary" className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-0 px-3 py-1 rounded-full text-xs">
+                                        <Badge variant="secondary" className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-0 px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-medium">
+                                            <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />
                                             Available
                                         </Badge>
                                     )}
                                 </div>
-                                <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-display font-bold text-slate-900 dark:text-white leading-[1.15] break-words">
+                                <h1 className="text-[1.6rem] sm:text-4xl md:text-5xl font-display font-bold text-slate-900 dark:text-white leading-[1.15] break-words">
                                     {productHeading(product)}
                                 </h1>
-                                <p className="text-[15px] sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed font-normal">
+                                <p className="border-t border-slate-200/70 dark:border-white/10 pt-4 text-sm sm:text-base text-slate-600 dark:text-zinc-300 leading-[1.65] font-normal">
                                     {procurementSummary(product) || product.description}
                                 </p>
                             </div>
 
-                            {productPresentation(product) && (
-                                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 px-4 py-3 text-sm">
-                                    <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                                        Strength / presentation
-                                    </span>
-                                    <span className="font-semibold text-foreground">
-                                        {productPresentation(product)}
-                                    </span>
+                            {(productPresentation(product) || family) && (
+                                <div className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 px-4 divide-y divide-slate-200/70 dark:divide-white/10 text-sm">
+                                    {productPresentation(product) && (
+                                        <div className="flex flex-wrap items-center justify-between gap-2 py-3">
+                                            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                                Strength / presentation
+                                            </span>
+                                            <span className="font-semibold text-foreground">
+                                                {productPresentation(product)}
+                                            </span>
+                                        </div>
+                                    )}
+                                    {family && (
+                                        <div className="flex flex-wrap items-center justify-between gap-2 py-3">
+                                            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                                Manufacturing line
+                                            </span>
+                                            <Link
+                                                href={manufacturingPath(family.slug)}
+                                                className="inline-flex items-center gap-1 font-medium text-brand-accent hover:underline"
+                                            >
+                                                {family.link}
+                                                <ArrowRight className="w-3.5 h-3.5" />
+                                            </Link>
+                                        </div>
+                                    )}
                                 </div>
                             )}
                             {otherPacks.length > 0 && (
