@@ -29,6 +29,12 @@ interface ProductDetailContentProps {
 const ProductDetailContent = ({ product, relatedProducts, otherPacks }: ProductDetailContentProps) => {
     const family = manufacturingSections.find(page => page.slug === productFamily(product));
     const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
+    const activeBadges = [
+        { label: "Quality Assured", icon: ShieldCheck, active: product.isQualityAssured, color: "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10" },
+        { label: "GMP Certified", icon: Award, active: product.isGmpCertified, color: "text-blue-600 dark:text-blue-400 bg-blue-500/10" },
+        { label: "WHO Approved", icon: CheckCircle2, active: product.isWhoApproved, color: "text-purple-600 dark:text-purple-400 bg-purple-500/10" },
+    ].filter(b => b.active);
+    const badgeColsClass = activeBadges.length === 1 ? "grid-cols-1" : activeBadges.length === 2 ? "grid-cols-2" : "grid-cols-3";
 
     // Track product view for analytics
     const productViewData = useMemo(() => ({
@@ -97,54 +103,101 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks }: ProductD
                             <ProductGallery key={product.id} product={product} />
 
                             {/* Verification Badges */}
-                            <div className="grid grid-cols-3 gap-2 sm:gap-4 mt-4 sm:mt-6">
-                                {[
-                                    { label: "Quality Assured", icon: ShieldCheck, active: product.isQualityAssured, color: "text-emerald-500 bg-emerald-500/10" },
-                                    { label: "GMP Certified", icon: Award, active: product.isGmpCertified, color: "text-blue-500 bg-blue-500/10" },
-                                    { label: "WHO Approved", icon: CheckCircle2, active: product.isWhoApproved, color: "text-purple-500 bg-purple-500/10" },
-                                ].filter(b => b.active).map((badge, i) => (
-                                    <div key={i} className={`flex flex-col items-center justify-center p-2.5 sm:p-3 rounded-xl border border-slate-100 dark:border-white/5 ${badge.color} bg-opacity-10 backdrop-blur-sm text-center`}>
-                                        <badge.icon className="w-5 h-5 sm:w-6 sm:h-6 mb-1.5 sm:mb-2 opacity-80" />
-                                        <span className="text-[9px] sm:text-[10px] uppercase font-bold tracking-wider opacity-75">{badge.label}</span>
-                                    </div>
-                                ))}
-                            </div>
+                            {activeBadges.length > 0 && (
+                                <div className={`grid ${badgeColsClass} gap-2.5 sm:gap-4 mt-4 sm:mt-6`}>
+                                    {activeBadges.map((badge, i) => (
+                                        <div key={i} className={`flex flex-col items-center justify-center p-3 rounded-xl border border-slate-200/70 dark:border-white/10 ${badge.color} backdrop-blur-sm text-center`}>
+                                            <badge.icon className="w-5 h-5 sm:w-6 sm:h-6 mb-1.5 opacity-90" />
+                                            <span className="text-[10px] uppercase font-bold tracking-wider">{badge.label}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
                         </div>
 
                         {/* RIGHT COLUMN: Product Details & Tabs */}
                         <div className="lg:col-span-7 min-w-0 w-full space-y-6 sm:space-y-8 gsap-fade-in">
 
                             {/* Header Section */}
-                            <div>
-                                <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-4">
-                                    <Badge variant="outline" className="text-brand-accent border-brand-accent/30 bg-brand-accent/5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider">
+                            <div className="space-y-4">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <Badge variant="outline" className="text-brand-accent border-brand-accent/30 bg-brand-accent/5 px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider">
                                         {product.category}
                                     </Badge>
-                                    {family && <Link className="text-sm underline" href={manufacturingPath(family.slug)}>{family.link}</Link>}
+                                    {family && (
+                                        <Link
+                                            href={manufacturingPath(family.slug)}
+                                            className="inline-flex items-center rounded-full border border-border bg-white dark:bg-white/5 px-3 py-1 text-xs font-medium text-foreground hover:border-brand-accent hover:text-brand-accent transition-colors"
+                                        >
+                                            {family.link}
+                                        </Link>
+                                    )}
                                     {product.availability === "In Stock" && (
                                         <Badge variant="secondary" className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-0 px-3 py-1 rounded-full text-xs">
                                             Available
                                         </Badge>
                                     )}
                                 </div>
-                                <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-display font-bold text-slate-900 dark:text-white mb-4 sm:mb-6 leading-tight break-words">
+                                <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-display font-bold text-slate-900 dark:text-white leading-[1.15] break-words">
                                     {productHeading(product)}
                                 </h1>
-                                <p className="text-base sm:text-xl text-slate-700 dark:text-slate-200 leading-relaxed font-light">
+                                <p className="text-[15px] sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed font-normal">
                                     {procurementSummary(product) || product.description}
                                 </p>
                             </div>
 
-                            {productPresentation(product) && <p className="text-sm"><strong>Strength / presentation</strong> · {productPresentation(product)}</p>}
-                            {otherPacks.length > 0 && <nav aria-label="Other bottle sizes" className="flex flex-wrap items-center gap-4">
-                                <strong>Other bottle sizes</strong>
-                                {otherPacks.map(pack => <Link key={pack.size} href={pack.href} className="underline">{pack.size} mL</Link>)}
-                            </nav>}
-                            <Button asChild size="lg" className="bg-brand-accent text-white">
-                                <Link href={{ pathname: "/contact", query: { product: productHeading(product), productId: product.id, request: "enquiry" }, hash: "contact-form" }}>
-                                    {oilPackSize(product.name) ? "Request distributor pricing" : "Request bulk quotation"} <ArrowRight className="w-4 h-4 ml-2" />
-                                </Link>
-                            </Button>
+                            {productPresentation(product) && (
+                                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 px-4 py-3 text-sm">
+                                    <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                        Strength / presentation
+                                    </span>
+                                    <span className="font-semibold text-foreground">
+                                        {productPresentation(product)}
+                                    </span>
+                                </div>
+                            )}
+                            {otherPacks.length > 0 && (
+                                <nav aria-label="Other bottle sizes" className="flex flex-wrap items-center gap-2.5 text-sm">
+                                    <span className="font-semibold text-muted-foreground">Other bottle sizes:</span>
+                                    {otherPacks.map(pack => (
+                                        <Link
+                                            key={pack.size}
+                                            href={pack.href}
+                                            className="rounded-full border border-border px-3 py-1 text-xs font-medium hover:border-brand-accent hover:text-brand-accent transition-colors"
+                                        >
+                                            {pack.size} mL
+                                        </Link>
+                                    ))}
+                                </nav>
+                            )}
+                            <div className="space-y-3">
+                                <Button asChild size="lg" className="w-full sm:w-auto h-12 rounded-xl bg-brand-accent hover:bg-brand-accent/90 text-white font-semibold shadow-lg shadow-brand-accent/20">
+                                    <Link href={{ pathname: "/contact", query: { product: productHeading(product), productId: product.id, request: "enquiry" }, hash: "contact-form" }}>
+                                        {oilPackSize(product.name) ? "Request distributor pricing" : "Request bulk quotation"} <ArrowRight className="w-4 h-4 ml-2" />
+                                    </Link>
+                                </Button>
+                                <div className="grid grid-cols-2 gap-2.5 md:hidden">
+                                    <Button
+                                        variant="outline"
+                                        size="lg"
+                                        onClick={handleDownloadPDF}
+                                        disabled={isGeneratingPDF}
+                                        className="h-11 rounded-xl border-slate-300 dark:border-white/20"
+                                    >
+                                        {isGeneratingPDF ? (
+                                            <Loader2 className="w-4 h-4 mr-2 animate-spin text-brand-accent" />
+                                        ) : (
+                                            <Download className="w-4 h-4 mr-2" />
+                                        )}
+                                        {isGeneratingPDF ? "Generating..." : "Spec Sheet"}
+                                    </Button>
+                                    <Button asChild variant="outline" size="lg" className="h-11 rounded-xl border-slate-300 dark:border-white/20">
+                                        <Link href={{ pathname: "/contact", query: { product: productHeading(product), productId: product.id, request: "sample" }, hash: "contact-form" }}>
+                                            Request Sample
+                                        </Link>
+                                    </Button>
+                                </div>
+                            </div>
                             <Separator className="bg-slate-200 dark:bg-white/10" />
 
                             {/* Information Tabs */}
@@ -288,8 +341,8 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks }: ProductD
                                 </Tabs>
                             </div>
 
-                            {/* Call to Action Bar */}
-                            <div className="sticky bottom-4 sm:bottom-6 z-30 bg-white/80 dark:bg-neutral-900/80 backdrop-blur-lg border border-slate-200 dark:border-white/10 p-3 sm:p-4 rounded-2xl shadow-xl flex flex-col sm:flex-row gap-4 items-center justify-between">
+                            {/* Desktop Sticky Call to Action Bar (hidden on mobile to avoid bottom navbar overlap) */}
+                            <div className="hidden md:flex sticky bottom-6 z-30 bg-white/80 dark:bg-neutral-900/80 backdrop-blur-lg border border-slate-200 dark:border-white/10 p-4 rounded-2xl shadow-xl flex-row gap-4 items-center justify-between">
                                 <div className="hidden sm:block">
                                     <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Interested in this product?</p>
                                     <p className="text-sm font-bold text-slate-900 dark:text-white">Bulk orders available</p>
