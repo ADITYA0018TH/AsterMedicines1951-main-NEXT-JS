@@ -247,7 +247,7 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
     }, [filteredProducts]);
 
     return (
-        <div className="min-h-screen bg-background text-foreground">
+        <div className="min-h-screen overflow-x-clip bg-background text-foreground">
             <Navbar />
 
             {/* --- Section 1: Sticky "Curtain" Hero (Fixed at back) --- */}
@@ -255,7 +255,7 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
                 The next section will scroll OVER this one because of z-index stacking context 
                 if we manipulate it right, or we just rely on the visual sticky behavior. 
             */}
-            <section className="sticky top-0 z-0 h-[85vh] w-full overflow-hidden bg-background flex flex-col justify-center border-b border-border/10">
+            <section className="sticky top-0 z-0 min-h-[75vh] sm:h-[85vh] w-full overflow-hidden bg-background flex flex-col justify-center pt-24 pb-12 sm:py-0 border-b border-border/10">
                 {/* Abstract Background Elements */}
                 <div className="absolute inset-0 z-[-1]">
                     <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-brand-accent/5 rounded-full blur-[120px] animate-pulse" style={{ animationDuration: '8s' }} />
@@ -264,22 +264,22 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
                     <div className="absolute inset-0 bg-[linear-gradient(rgba(0,0,0,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(0,0,0,0.02)_1px,transparent_1px)] bg-[size:40px_40px]" />
                 </div>
 
-                <div className="container mx-auto px-6 relative z-10 text-center">
+                <div className="container mx-auto px-4 sm:px-6 relative z-10 text-center">
 
 
-                    <h1 className="text-6xl md:text-8xl font-bold tracking-tight mb-8">
+                    <h1 className="text-[2.15rem] leading-[1.12] sm:text-5xl md:text-7xl lg:text-8xl font-bold tracking-tight mb-5 sm:mb-8 break-words">
                         Pharmaceutical <br />
                         <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-accent via-brand-accent/80 to-brand-accent/50">
                             Product Catalogue
                         </span>
                     </h1>
 
-                    <p className="text-xl text-muted-foreground max-w-2xl mx-auto mb-12 font-light">
+                    <p className="text-base sm:text-xl text-muted-foreground max-w-2xl mx-auto mb-8 sm:mb-12 font-light">
                         Browse injections, syrups and baby care products by name or category.
                     </p>
 
-                    <Button className="mb-6 rounded-full" onClick={() => downloadCatalogue("full")} disabled={!!downloadScope || !products.length}>
-                        {downloadScope === "full" ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Download aria-hidden="true" />}
+                    <Button className="mb-6 rounded-full max-w-full whitespace-normal h-auto py-2.5 px-5" onClick={() => downloadCatalogue("full")} disabled={!!downloadScope || !products.length}>
+                        {downloadScope === "full" ? <Loader2 className="animate-spin shrink-0" aria-hidden="true" /> : <Download className="shrink-0" aria-hidden="true" />}
                         <span aria-live="polite">{downloadScope === "full" ? catalogueStatus : "Download Product Catalogue (PDF)"}</span>
                     </Button>
 
@@ -291,9 +291,9 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
                                 placeholder="Search by name, composition, strength or pack size..."
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                className="w-full h-14 pl-14 pr-4 rounded-2xl bg-white/50 dark:bg-black/20 border border-border/50 backdrop-blur-xl shadow-lg focus:ring-2 focus:ring-brand-accent focus:border-brand-accent transition-all text-lg placeholder:text-muted-foreground/60"
+                                className="w-full h-12 sm:h-14 pl-11 sm:pl-14 pr-10 rounded-2xl bg-white/50 dark:bg-black/20 border border-border/50 backdrop-blur-xl shadow-lg focus:ring-2 focus:ring-brand-accent focus:border-brand-accent transition-all text-sm sm:text-lg placeholder:text-muted-foreground/60"
                             />
-                            <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground group-focus-within:text-brand-accent transition-colors" />
+                            <Search className="absolute left-3.5 sm:left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground group-focus-within:text-brand-accent transition-colors" />
                             {searchQuery && (
                                 <button
                                     onClick={() => setSearchQuery("")}
@@ -308,8 +308,8 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
             </section>
 
             {/* --- Section 2: Scrollable Product Layer (The Curtain) --- */}
-            <main className="relative z-10 bg-background min-h-screen border-t border-border shadow-[0_-50px_100px_rgba(0,0,0,0.1)] rounded-t-[3rem] mt-[-5vh]">
-                <div className="container mx-auto px-6 py-20">
+            <main className="relative z-10 bg-background min-h-screen border-t border-border shadow-[0_-50px_100px_rgba(0,0,0,0.1)] rounded-t-[2rem] sm:rounded-t-[3rem] mt-[-5vh]">
+                <div className="container mx-auto px-4 sm:px-6 py-12 sm:py-20">
                     <div className="flex flex-col lg:flex-row gap-12">
 
                         {/* Sidebar */}
