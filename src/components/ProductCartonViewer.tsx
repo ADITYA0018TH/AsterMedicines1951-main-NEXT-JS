@@ -56,8 +56,12 @@ export default function ProductCartonViewer({ carton, name }: { carton: ProductC
   const selectedFace = rotating ? undefined : cartonFaces.find(face =>
     (view.pitch - faceViews[face].pitch) % 360 === 0 && (view.yaw - faceViews[face].yaw) % 360 === 0
   );
-  // The broad printed face is length × breadth. Height is the carton thickness.
-  const scale = 82 / Math.hypot(lengthMm, breadthMm, heightMm);
+  // Fit every carton proportion cleanly inside the 1.24 aspect stage with breathing room on narrow mobile viewports.
+  const scale = Math.min(
+    74 / Math.hypot(lengthMm, breadthMm, heightMm),
+    52 / Math.max(breadthMm, heightMm),
+    68 / Math.max(lengthMm, breadthMm)
+  );
   const length = lengthMm * scale;
   const breadth = breadthMm * scale;
   const height = heightMm * scale;
@@ -156,11 +160,11 @@ export default function ProductCartonViewer({ carton, name }: { carton: ProductC
         </div>
       </div>
 
-      <div className="space-y-3 border-t border-border bg-background px-4 py-4 sm:px-6">
+      <div className="space-y-2.5 border-t border-border bg-background px-3 py-3.5 sm:px-6 sm:py-4">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <span className="text-sm font-semibold">{carton.packLabel || "Carton dimensions"}</span>
-          <span className="flex items-center gap-2 text-sm tabular-nums text-muted-foreground">
-            <Ruler size={16} aria-hidden="true" />
+          <span className="text-xs sm:text-sm font-semibold">{carton.packLabel || "Carton dimensions"}</span>
+          <span className="flex items-center gap-1.5 text-xs sm:text-sm tabular-nums text-muted-foreground">
+            <Ruler size={15} aria-hidden="true" />
             <span aria-label={`Length ${lengthMm}, breadth ${breadthMm}, height ${heightMm} millimetres`}>{lengthMm} × {breadthMm} × {heightMm} mm</span>
           </span>
         </div>
@@ -169,14 +173,14 @@ export default function ProductCartonViewer({ carton, name }: { carton: ProductC
           <p className="text-xs text-muted-foreground">Available artwork · {printedFaces.join(", ")}</p>
         )}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
             <Select
               value={selectedFace ?? "free"}
               onValueChange={face => {
                 chooseView(face === "free" ? initialView : faceViews[face as CartonFace]);
               }}
             >
-              <SelectTrigger aria-label="Carton view" className="h-9 w-[124px] border-border">
+              <SelectTrigger aria-label="Carton view" className="h-9 w-[116px] sm:w-[124px] border-border text-xs sm:text-sm">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -188,7 +192,7 @@ export default function ProductCartonViewer({ carton, name }: { carton: ProductC
                 ))}
               </SelectContent>
             </Select>
-            <p id={instructions} className="text-sm text-muted-foreground">Drag to rotate<span className="sr-only">, or use the arrow keys. Press Home to reset.</span></p>
+            <p id={instructions} className="text-xs sm:text-sm text-muted-foreground">Drag to rotate<span className="sr-only">, or use the arrow keys. Press Home to reset.</span></p>
           </div>
           <div className="flex items-center" role="group" aria-label="Carton view controls">
             <button className={styles.control} type="button" aria-label="Auto-rotate" aria-pressed={rotating}

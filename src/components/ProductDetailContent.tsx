@@ -75,12 +75,12 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks }: ProductD
     }, { dependencies: [product] });
 
     return (
-        <div className="min-h-screen bg-slate-50 dark:bg-black text-foreground selection:bg-orange-500/30">
+        <div className="min-h-screen overflow-x-clip bg-slate-50 dark:bg-black text-foreground selection:bg-orange-500/30">
             <Navbar />
 
-            <main className="pt-24 lg:pt-32 pb-20">
+            <main className="pt-24 lg:pt-32 pb-28 md:pb-20">
                 {/* Breadcrumb / Navigation */}
-                <div className="container mx-auto px-4 lg:px-6 mb-8 gsap-fade-in relative z-20">
+                <div className="container mx-auto px-4 lg:px-6 mb-6 sm:mb-8 gsap-fade-in relative z-20">
                     <Link href="/products">
                         <Button variant="ghost" size="sm" className="group text-muted-foreground hover:text-brand-accent pl-0 hover:bg-transparent">
                             <ArrowLeft className="w-4 h-4 mr-2 group-hover:-translate-x-1 transition-transform" />
@@ -90,21 +90,21 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks }: ProductD
                 </div>
 
                 <div className="container mx-auto px-4 lg:px-6">
-                    <div className="grid lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-start">
 
                         {/* LEFT COLUMN: Sticky Product Imagery */}
-                        <div className="lg:col-span-5 lg:sticky lg:top-32 gsap-fade-in">
+                        <div className="lg:col-span-5 min-w-0 w-full lg:sticky lg:top-32 gsap-fade-in">
                             <ProductGallery key={product.id} product={product} />
 
                             {/* Verification Badges */}
-                            <div className="grid grid-cols-3 gap-2 sm:gap-4 mt-6">
+                            <div className="grid grid-cols-3 gap-2 sm:gap-4 mt-4 sm:mt-6">
                                 {[
                                     { label: "Quality Assured", icon: ShieldCheck, active: product.isQualityAssured, color: "text-emerald-500 bg-emerald-500/10" },
                                     { label: "GMP Certified", icon: Award, active: product.isGmpCertified, color: "text-blue-500 bg-blue-500/10" },
                                     { label: "WHO Approved", icon: CheckCircle2, active: product.isWhoApproved, color: "text-purple-500 bg-purple-500/10" },
                                 ].filter(b => b.active).map((badge, i) => (
-                                    <div key={i} className={`flex flex-col items-center justify-center p-3 rounded-xl border border-slate-100 dark:border-white/5 ${badge.color} bg-opacity-10 backdrop-blur-sm text-center`}>
-                                        <badge.icon className="w-6 h-6 mb-2 opacity-80" />
+                                    <div key={i} className={`flex flex-col items-center justify-center p-2.5 sm:p-3 rounded-xl border border-slate-100 dark:border-white/5 ${badge.color} bg-opacity-10 backdrop-blur-sm text-center`}>
+                                        <badge.icon className="w-5 h-5 sm:w-6 sm:h-6 mb-1.5 sm:mb-2 opacity-80" />
                                         <span className="text-[9px] sm:text-[10px] uppercase font-bold tracking-wider opacity-75">{badge.label}</span>
                                     </div>
                                 ))}
@@ -112,11 +112,11 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks }: ProductD
                         </div>
 
                         {/* RIGHT COLUMN: Product Details & Tabs */}
-                        <div className="lg:col-span-7 space-y-8 gsap-fade-in">
+                        <div className="lg:col-span-7 min-w-0 w-full space-y-6 sm:space-y-8 gsap-fade-in">
 
                             {/* Header Section */}
                             <div>
-                                <div className="flex items-center gap-3 mb-4">
+                                <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-4">
                                     <Badge variant="outline" className="text-brand-accent border-brand-accent/30 bg-brand-accent/5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider">
                                         {product.category}
                                     </Badge>
@@ -127,10 +127,10 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks }: ProductD
                                         </Badge>
                                     )}
                                 </div>
-                                <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-display font-bold text-slate-900 dark:text-white mb-6 leading-tight">
+                                <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-display font-bold text-slate-900 dark:text-white mb-4 sm:mb-6 leading-tight break-words">
                                     {productHeading(product)}
                                 </h1>
-                                <p className="text-xl text-slate-700 dark:text-slate-200 leading-relaxed font-light">
+                                <p className="text-base sm:text-xl text-slate-700 dark:text-slate-200 leading-relaxed font-light">
                                     {procurementSummary(product) || product.description}
                                 </p>
                             </div>
@@ -150,22 +150,22 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks }: ProductD
                             {/* Information Tabs */}
                             <div className="bg-white dark:bg-white/5 rounded-2xl border border-slate-200 dark:border-white/10 shadow-sm p-1">
                                 <Tabs defaultValue="overview" className="w-full">
-                                    <TabsList className="w-full justify-start h-auto p-1 bg-slate-100/50 dark:bg-black/40 rounded-xl space-x-1 overflow-x-auto">
-                                        <TabsTrigger value="overview" className="rounded-lg px-6 py-2.5 data-[state=active]:bg-white dark:data-[state=active]:bg-neutral-800 data-[state=active]:shadow-sm transition-all duration-300">
-                                            <FileText className="w-4 h-4 mr-2 opacity-70" />
+                                    <TabsList className="grid w-full grid-cols-3 h-auto p-1 bg-slate-100/50 dark:bg-black/40 rounded-xl gap-1">
+                                        <TabsTrigger value="overview" className="rounded-lg px-2 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm data-[state=active]:bg-white dark:data-[state=active]:bg-neutral-800 data-[state=active]:shadow-sm transition-all duration-300">
+                                            <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1.5 sm:mr-2 opacity-70 shrink-0" />
                                             Overview
                                         </TabsTrigger>
-                                        <TabsTrigger value="clinical" className="rounded-lg px-6 py-2.5 data-[state=active]:bg-white dark:data-[state=active]:bg-neutral-800 data-[state=active]:shadow-sm transition-all duration-300">
-                                            <Stethoscope className="w-4 h-4 mr-2 opacity-70" />
+                                        <TabsTrigger value="clinical" className="rounded-lg px-2 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm data-[state=active]:bg-white dark:data-[state=active]:bg-neutral-800 data-[state=active]:shadow-sm transition-all duration-300">
+                                            <Stethoscope className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1.5 sm:mr-2 opacity-70 shrink-0" />
                                             Clinical Info
                                         </TabsTrigger>
-                                        <TabsTrigger value="safety" className="rounded-lg px-6 py-2.5 data-[state=active]:bg-white dark:data-[state=active]:bg-neutral-800 data-[state=active]:shadow-sm transition-all duration-300">
-                                            <Shield className="w-4 h-4 mr-2 opacity-70" />
-                                            Safety Profile
+                                        <TabsTrigger value="safety" className="rounded-lg px-2 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm data-[state=active]:bg-white dark:data-[state=active]:bg-neutral-800 data-[state=active]:shadow-sm transition-all duration-300">
+                                            <Shield className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1.5 sm:mr-2 opacity-70 shrink-0" />
+                                            Safety
                                         </TabsTrigger>
                                     </TabsList>
 
-                                    <div className="p-6 md:p-8 min-h-[400px]">
+                                    <div className="p-4 sm:p-6 md:p-8 min-h-[300px] sm:min-h-[400px]">
 
                                         {/* TAB 1: OVERVIEW */}
                                         <TabsContent value="overview" className="mt-0 space-y-8 animate-in slide-in-from-bottom-2 fade-in duration-500">

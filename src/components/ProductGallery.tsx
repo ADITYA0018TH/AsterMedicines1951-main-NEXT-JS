@@ -59,7 +59,7 @@ export default function ProductGallery({ product }: { product: Product }) {
   );
 
   return (
-    <div className="bg-white dark:bg-neutral-900 rounded-[2rem] border border-slate-200 dark:border-white/10 shadow-2xl overflow-hidden relative group">
+    <div className="w-full min-w-0 bg-white dark:bg-neutral-900 rounded-2xl sm:rounded-[2rem] border border-slate-200 dark:border-white/10 shadow-xl sm:shadow-2xl overflow-hidden relative group">
       {carton ? (
         <Tabs defaultValue="carton" className="gap-0">
           <div className="flex justify-center border-b border-border py-3">
