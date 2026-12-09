@@ -44,11 +44,12 @@ export default function Footer({ setCursorVariant = () => { } }: FooterProps) {
     { icon: Youtube, href: settings.social.youtube, label: "Youtube" },
   ].filter(link => link.href); // Only show links that are set
 
-  const navLinks = [
+  const navLinks: Array<{ label: string; href: string; translate?: boolean }> = [
     { label: "Home", href: "/" },
     { label: "About Us", href: "/about" },
     { label: "Products", href: "/products" },
     { label: "Blog", href: "/blog" },
+    { label: "Batch & Quality Check", href: "/product-issues", translate: false },
     { label: "Contact", href: "/contact" },
   ]
 
@@ -167,7 +168,11 @@ export default function Footer({ setCursorVariant = () => { } }: FooterProps) {
                     }}
                   >
                     <span className="text-muted-foreground text-sm font-medium transition-colors group-hover:text-brand-accent">
-                      {t(`nav.${link.label.toLowerCase().replace(" ", "_")}`) === `nav.${link.label.toLowerCase().replace(" ", "_")}` ? link.label : t(`nav.${link.label.toLowerCase().replace(" ", "_")}`)}
+                      {link.translate === false
+                        ? link.label
+                        : t(`nav.${link.label.toLowerCase().replace(" ", "_")}`) === `nav.${link.label.toLowerCase().replace(" ", "_")}`
+                        ? link.label
+                        : t(`nav.${link.label.toLowerCase().replace(" ", "_")}`)}
                     </span>
                     <motion.span
                       className="text-brand-accent text-xs absolute -left-4"

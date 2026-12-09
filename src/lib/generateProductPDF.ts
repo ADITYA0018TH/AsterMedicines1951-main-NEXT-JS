@@ -1787,15 +1787,621 @@ export async function generateProductPDF(product: Product): Promise<void> {
   trackWebsiteEvent("specification_download", { product_id: product.id });
 }
 
+export type CatalogueTheme = "corporate" | "cartoonish";
+
+export interface GenerateCatalogueOptions {
+  theme?: CatalogueTheme;
+  categoryFilter?: string;
+}
+
+function asciiPdfText(input: string | undefined | null): string {
+  return decodeHtmlEntities(input)
+    .replace(/₹/g, "Rs.")
+    .replace(/×/g, "x")
+    .replace(/—|–/g, "-")
+    .replace(/…/g, "...")
+    .replace(/•/g, "*")
+    .replace(/[“”]/g, '"')
+    .replace(/[‘’]/g, "'")
+    .replace(/[^\x20-\x7E\n]/g, " ")
+    .trim();
+}
+
+function drawCorporateNavPills(doc: jsPDF, pageNum: number, totalPages: number) {
+  const pills: Array<{ label: string; page?: number; bg: RGB; fg: RGB }> = [
+    { label: "COVER", page: 1, bg: [30, 58, 138], fg: C.white },
+    ...(pageNum !== 2 ? [{ label: "INDEX", page: 2, bg: C.gold, fg: C.navyDeep }] : []),
+    { label: "< PREV", page: Math.max(1, pageNum - 1), bg: C.white, fg: C.navyDeep },
+    { label: "NEXT >", page: Math.min(totalPages, pageNum + 1), bg: C.white, fg: C.navyDeep },
+    { label: "CONTACT", page: totalPages, bg: C.indigo, fg: C.white },
+  ];
+
+  let cursorX = RIGHT - 2;
+  const pillY = 4.5;
+  const pillH = 5.4;
+
+  for (let i = pills.length - 1; i >= 0; i -= 1) {
+    const item = pills[i];
+    type(doc, 5.6, item.fg, "bold");
+    const w = doc.getTextWidth(item.label) + 4.4;
+    cursorX -= w;
+    box(doc, cursorX, pillY, w, pillH, item.bg, 1.4);
+    doc.setTextColor(...item.fg);
+    doc.text(item.label, cursorX + w / 2, pillY + 3.7, { align: "center" });
+    if (item.page) {
+      doc.link(cursorX, pillY, w, pillH, { pageNumber: item.page });
+    }
+    cursorX -= 1.5;
+  }
+}
+
+function drawCorporateFooter(doc: jsPDF, pageNum: number, totalPages: number) {
+  hline(doc, M, RIGHT, 282.5, C.rule, 0.35);
+  type(doc, 6.8, C.muted);
+  const left = "ASTER MEDICINES PVT. LTD.  |  WHO-GMP ALIGNED MANUFACTURING  |  ";
+  doc.text(left, M, 287.5);
+  const linkX = M + doc.getTextWidth(left);
+  doc.setTextColor(...C.navy);
+  doc.textWithLink(COMPANY_CONTACT.web, linkX, 287.5, { url: SITE_ORIGIN });
+
+  box(doc, RIGHT - 16, 284, 16, 5.2, C.paper, 1.2);
+  doc.setDrawColor(...C.rule);
+  doc.roundedRect(RIGHT - 16, 284, 16, 5.2, 1.2, 1.2, "S");
+  type(doc, 6.8, C.navyDeep, "bold");
+  doc.text(`${pageNum} / ${totalPages}`, RIGHT - 8, 287.6, { align: "center" });
+}
+
+function drawCorporateCover(
+  doc: jsPDF,
+  totalCount: number,
+  categories: string[],
+  issueDate: string
+) {
+  box(doc, 0, 0, PAGE_W, PAGE_H, C.navyDeep);
+  box(doc, 0, 0, PAGE_W, 3.2, C.gold);
+
+  // Subtle architectural header card
+  box(doc, M, 18, 52, 26, C.white, 3);
+  drawVectorLogo(doc, M + 5, 21.5, 42);
+
+  type(doc, 8.2, C.gold, "bold");
+  tracked(doc, "PHARMACEUTICAL FORMULARY & VISUAL AID", M, 60, 0.55);
+
+  type(doc, 30, C.white, "bold", "times");
+  doc.text("Aster Medicines", M, 76);
+  type(doc, 18, [203, 213, 225], "normal");
+  doc.text("Official Corporate Product Catalogue", M, 86.5);
+
+  hline(doc, M, M + 64, 94, C.gold, 0.9);
+
+  type(doc, 9.6, [226, 232, 240]);
+  const intro = doc.splitTextToSize(
+    "Comprehensive B2B clinical formulary covering critical-care dry powder injectables, liquid ampoules, oral liquids, and pediatric formulations manufactured in Bihar for institutional and hospital distribution.",
+    CW - 8
+  ) as string[];
+  doc.text(intro, M, 104, { lineHeightFactor: 1.45 });
+
+  // KPI strip
+  const kpiY = 128;
+  const kpiW = (CW - 8) / 3;
+  const kpis = [
+    { label: "ACTIVE SKUS", value: String(totalCount) },
+    { label: "THERAPEUTIC DIVISIONS", value: String(categories.length) },
+    { label: "EDITION", value: asciiPdfText(issueDate) },
+  ];
+  kpis.forEach((k, idx) => {
+    const kx = M + idx * (kpiW + 4);
+    box(doc, kx, kpiY, kpiW, 20, [15, 36, 94], 2.5);
+    doc.setDrawColor(51, 78, 148);
+    doc.roundedRect(kx, kpiY, kpiW, 20, 2.5, 2.5, "S");
+    type(doc, 6.8, C.gold, "bold");
+    doc.text(k.label, kx + 5, kpiY + 7);
+    type(doc, 12.5, C.white, "bold");
+    doc.text(oneLine(doc, k.value, kpiW - 10), kx + 5, kpiY + 15.2);
+  });
+
+  // Action buttons
+  const btnY = 158;
+  const indexBtn = { x: M, y: btnY, w: 58, h: 11 };
+  box(doc, indexBtn.x, indexBtn.y, indexBtn.w, indexBtn.h, C.gold, 2.2);
+  type(doc, 8.5, C.navyDeep, "bold");
+  doc.text("OPEN PRODUCT INDEX ->", indexBtn.x + indexBtn.w / 2, indexBtn.y + 7.2, {
+    align: "center",
+  });
+
+  const enquireBtn = { x: M + 63, y: btnY, w: 56, h: 11 };
+  box(doc, enquireBtn.x, enquireBtn.y, enquireBtn.w, enquireBtn.h, C.white, 2.2);
+  type(doc, 8.5, C.navyDeep, "bold");
+  doc.text("REQUEST BULK QUOTE ->", enquireBtn.x + enquireBtn.w / 2, enquireBtn.y + 7.2, {
+    align: "center",
+  });
+
+  // Interactive category jump pills
+  type(doc, 7.6, [148, 163, 184], "bold");
+  tracked(doc, "JUMP TO THERAPEUTIC CATEGORY", M, 184, 0.4);
+
+  const catPills: CoverCategoryPillRect[] = [];
+  let px = M;
+  let py = 190;
+  for (const cat of categories.slice(0, 12)) {
+    const clean = oneLine(doc, asciiPdfText(cat), 76);
+    type(doc, 7.8, C.white, "bold");
+    const pw = Math.min(82, doc.getTextWidth(clean) + 9);
+    if (px + pw > RIGHT) {
+      px = M;
+      py += 10.5;
+    }
+    if (py > 246) break;
+    box(doc, px, py, pw, 8.2, [19, 43, 108], 2);
+    doc.setDrawColor(69, 98, 175);
+    doc.roundedRect(px, py, pw, 8.2, 2, 2, "S");
+    type(doc, 7.8, C.white, "bold");
+    doc.text(clean, px + 4.5, py + 5.5);
+    catPills.push({ cat, x: px, y: py, w: pw, h: 8.2 });
+    px += pw + 3.5;
+  }
+
+  // Corporate Plant Strip
+  box(doc, M, 256, CW, 24, [9, 25, 68], 2.5);
+  type(doc, 7.5, C.gold, "bold");
+  doc.text("MANUFACTURING & REGISTERED OFFICE", M + 5, 263);
+  type(doc, 7.8, [226, 232, 240]);
+  doc.text(`Plant: ${asciiPdfText(COMPANY_CONTACT.factory)}`, M + 5, 269);
+  doc.text(`Head Office: ${asciiPdfText(COMPANY_CONTACT.office)}`, M + 5, 274.5);
+
+  return {
+    indexBtn,
+    enquireBtn,
+    webBtn: { x: M, y: 256, w: CW, h: 24 },
+    metricBox: { x: M, y: kpiY, w: kpiW, h: 20 },
+    catPills,
+  };
+}
+
+async function drawCorporateProductPage(
+  doc: jsPDF,
+  product: Product,
+  accent: RGB,
+  categoryFirstPage: number
+) {
+  box(doc, 0, 0, PAGE_W, PAGE_H, C.paper);
+
+  // Clean Corporate Top Header Band
+  box(doc, 0, 0, PAGE_W, 14.5, C.navyDeep);
+  box(doc, 0, 14.5, PAGE_W, 1.1, C.gold);
+
+  box(doc, M, 2.5, 25, 9.5, C.white, 1.5);
+  drawVectorLogo(doc, M + 2.2, 3.6, 20.5);
+
+  const catText = oneLine(doc, asciiPdfText(product.category || "Formulation").toUpperCase(), 62);
+  type(doc, 7.2, C.gold, "bold");
+  doc.text(catText, M + 29, 8.6);
+  doc.link(M + 28, 3, 62, 8.5, { pageNumber: categoryFirstPage });
+
+  let y = 22;
+
+  // Title & SKU Metadata Banner
+  box(doc, M, y, CW, 28, C.white, 2.5);
+  doc.setDrawColor(...C.rule);
+  doc.roundedRect(M, y, CW, 28, 2.5, 2.5, "S");
+  box(doc, M, y, 2.4, 28, accent, 0);
+
+  const prodName = asciiPdfText(product.name);
+  type(doc, prodName.length > 48 ? 14.5 : 17, C.navyDeep, "bold", "times");
+  const titleLines = doc.splitTextToSize(prodName, CW - 42).slice(0, 2) as string[];
+  doc.text(titleLines, M + 6, y + 9.5);
+
+  // Status + Ref pill on right
+  const inStock = product.stock === undefined || product.stock > 0;
+  box(doc, RIGHT - 34, y + 5, 30, 6.2, inStock ? [236, 253, 245] : [254, 242, 242], 1.5);
+  type(doc, 6.8, inStock ? C.green : [185, 28, 28], "bold");
+  doc.text(inStock ? "IN PRODUCTION" : "ON ORDER", RIGHT - 19, y + 9.2, { align: "center" });
+
+  type(doc, 7.2, C.muted, "bold");
+  doc.text(`REF: ${productRef(product)}`, RIGHT - 34, y + 16.5);
+
+  if (product.composition) {
+    type(doc, 8.2, accent, "bold");
+    doc.text(
+      `Composition: ${oneLine(doc, asciiPdfText(product.composition), CW - 44)}`,
+      M + 6,
+      y + 23.2
+    );
+  }
+
+  y += 33;
+
+  // Dual Product Photo Showcase (Two Images Per Product)
+  const rawImages = Array.isArray(product.images)
+    ? product.images.filter((src) => typeof src === "string" && src.trim().length > 0)
+    : [];
+  const primaryUrl = rawImages[0];
+  const secondaryUrl = rawImages[1] || rawImages[0];
+
+  const [img1, img2] = await Promise.all([
+    primaryUrl ? loadImageAsDataUrl(primaryUrl).catch(() => null) : Promise.resolve(null),
+    secondaryUrl ? loadImageAsDataUrl(secondaryUrl).catch(() => null) : Promise.resolve(null),
+  ]);
+
+  const imgBoxW = (CW - 5) / 2;
+  const imgBoxH = 74;
+
+  const drawPhotoBox = (bx: number, img: LoadedImage | null, caption: string) => {
+    box(doc, bx, y, imgBoxW, imgBoxH, C.white, 2.5);
+    doc.setDrawColor(...C.rule);
+    doc.roundedRect(bx, y, imgBoxW, imgBoxH, 2.5, 2.5, "S");
+
+    if (img) {
+      drawImageContained(doc, img, bx + 4, y + 4, imgBoxW - 8, imgBoxH - 13);
+    } else {
+      box(doc, bx + 6, y + 6, imgBoxW - 12, imgBoxH - 17, C.paper, 2);
+      drawVectorLogo(doc, bx + imgBoxW / 2 - 15, y + 26, 30);
+    }
+    box(doc, bx + 1, y + imgBoxH - 7.5, imgBoxW - 2, 6.5, C.paper, 1);
+    type(doc, 6.8, C.muted, "bold");
+    doc.text(caption, bx + imgBoxW / 2, y + imgBoxH - 3.2, { align: "center" });
+  };
+
+  drawPhotoBox(M, img1, "PRIMARY PACK / FRONT VIEW");
+  drawPhotoBox(M + imgBoxW + 5, img2, rawImages[1] ? "SECONDARY / ANGLE VIEW" : "CARTON & VIAL PRESENTATION");
+
+  y += imgBoxH + 6;
+
+  // Overview Card
+  const desc = asciiPdfText(realText(product.description) || `${prodName} pharmaceutical preparation formulated under WHO-GMP aligned sterile controls.`);
+  box(doc, M, y, CW, 34, C.white, 2.5);
+  doc.setDrawColor(...C.rule);
+  doc.roundedRect(M, y, CW, 34, 2.5, 2.5, "S");
+  type(doc, 7.4, accent, "bold");
+  doc.text("CLINICAL OVERVIEW & DESCRIPTION", M + 5, y + 6.5);
+  type(doc, 8.6, C.body);
+  const descLines = (doc.splitTextToSize(desc, CW - 10) as string[]).slice(0, 4);
+  doc.text(descLines, M + 5, y + 12.5, { lineHeightFactor: 1.4 });
+
+  y += 39;
+
+  // Two-column Technical & Pack Matrix
+  const infoW = (CW - 5) / 2;
+  const infoH = 66;
+
+  // Left card: Indications & Highlights
+  box(doc, M, y, infoW, infoH, C.white, 2.5);
+  doc.setDrawColor(...C.rule);
+  doc.roundedRect(M, y, infoW, infoH, 2.5, 2.5, "S");
+  type(doc, 7.4, accent, "bold");
+  doc.text("KEY HIGHLIGHTS & INDICATIONS", M + 5, y + 7);
+
+  const highlights = cleanFeatures(product)
+    .map((f) => asciiPdfText(f))
+    .filter(Boolean)
+    .slice(0, 4);
+  const indicationsText = asciiPdfText(realText(product.indications || ""));
+
+  let hy = y + 13;
+  if (indicationsText) {
+    type(doc, 8.2, C.body);
+    const indLines = (doc.splitTextToSize(indicationsText, infoW - 10) as string[]).slice(0, 3);
+    doc.text(indLines, M + 5, hy, { lineHeightFactor: 1.35 });
+    hy += indLines.length * 4 + 3;
+  }
+
+  for (const h of highlights) {
+    if (hy > y + infoH - 6) break;
+    box(doc, M + 5, hy - 2.3, 1.8, 1.8, accent, 0.5);
+    type(doc, 8, C.ink);
+    const hLines = (doc.splitTextToSize(h, infoW - 14) as string[]).slice(0, 2);
+    doc.text(hLines, M + 9, hy, { lineHeightFactor: 1.3 });
+    hy += hLines.length * 3.8 + 2.5;
+  }
+
+  // Right card: Strengths, Pack Sizes, Storage & Dosage
+  const rx = M + infoW + 5;
+  box(doc, rx, y, infoW, infoH, C.white, 2.5);
+  doc.setDrawColor(...C.rule);
+  doc.roundedRect(rx, y, infoW, infoH, 2.5, 2.5, "S");
+  type(doc, 7.4, accent, "bold");
+  doc.text("PACKAGING, DOSAGE & STORAGE", rx + 5, y + 7);
+
+  const specRows: Array<[string, string]> = [
+    ["Strengths", (product.strengthVariants || []).map((s) => asciiPdfText(s)).join(" | ") || "Standard Clinical Presentation"],
+    ["Pack Sizes", (product.packagingOptions || []).map((p) => asciiPdfText(p)).join(" | ") || (product.packVariants?.map((v) => asciiPdfText(v.label)).join(" | ") || "Box / Tray Institutional Pack")],
+    ["Dosage", asciiPdfText(realText(product.dosageInstructions || "")) || "As directed by Registered Medical Practitioner."],
+    ["Storage", asciiPdfText(realText(product.storageConditions || "")) || "Store in a cool, dry place below 25 C. Protect from light."],
+  ];
+
+  let sy = y + 13;
+  for (const [k, v] of specRows) {
+    if (sy > y + infoH - 6) break;
+    type(doc, 7.2, C.muted, "bold");
+    doc.text(`${k}:`, rx + 5, sy);
+    type(doc, 7.8, C.ink);
+    const vLines = (doc.splitTextToSize(v, infoW - 27) as string[]).slice(0, 2);
+    doc.text(vLines, rx + 23, sy, { lineHeightFactor: 1.3 });
+    sy += Math.max(vLines.length * 3.8, 4.5) + 3.2;
+  }
+
+  y += infoH + 5;
+
+  // Bottom Live Link CTA Strip
+  const liveUrl = `${SITE_ORIGIN}${getProductPath(product)}`;
+  box(doc, M, y, CW, 11.5, tint(accent, 0.9), 2);
+  doc.setDrawColor(...accent);
+  doc.roundedRect(M, y, CW, 11.5, 2, 2, "S");
+  type(doc, 7.8, C.navyDeep, "bold");
+  doc.text(`Verified Product Dossier & 3D Carton View: ${COMPANY_CONTACT.web}${getProductPath(product)}`, M + 5, y + 7.2);
+  type(doc, 7.5, accent, "bold");
+  doc.text("OPEN LIVE PAGE ->", RIGHT - 5, y + 7.2, { align: "right" });
+  doc.link(M, y, CW, 11.5, { url: liveUrl });
+}
+
+function drawCorporateBackCover(doc: jsPDF) {
+  box(doc, 0, 0, PAGE_W, PAGE_H, C.navyDeep);
+  box(doc, 0, 0, PAGE_W, 3.2, C.gold);
+
+  box(doc, M, 28, 56, 28, C.white, 3);
+  drawVectorLogo(doc, M + 5, 32, 46);
+
+  type(doc, 22, C.white, "bold", "times");
+  doc.text("Partner With Aster Medicines", M, 78);
+  type(doc, 10, [203, 213, 225]);
+  doc.text(
+    "Institutional Tenders  *  Hospital Distribution  *  Third-Party Contract Manufacturing",
+    M,
+    88
+  );
+
+  hline(doc, M, M + 56, 95, C.gold, 0.8);
+
+  box(doc, M, 108, CW, 82, [15, 36, 94], 3);
+  doc.setDrawColor(69, 98, 175);
+  doc.roundedRect(M, 108, CW, 82, 3, 3, "S");
+
+  const blocks = [
+    ["HEAD OFFICE (PATNA)", COMPANY_CONTACT.office],
+    ["MANUFACTURING FACILITY (HAJIPUR)", COMPANY_CONTACT.factory],
+    ["COMMERCIAL & ORDER DESK", `${COMPANY_CONTACT.phone}  |  Order Desk: ${COMPANY_CONTACT.orderDesk}`],
+    ["OFFICIAL EMAIL & PORTAL", `${COMPANY_CONTACT.email}  |  ${COMPANY_CONTACT.web}`],
+  ];
+  let by = 122;
+  for (const [hdr, val] of blocks) {
+    type(doc, 7.5, C.gold, "bold");
+    doc.text(hdr, M + 8, by);
+    type(doc, 9.5, C.white);
+    doc.text(asciiPdfText(val), M + 8, by + 5.5);
+    by += 17;
+  }
+
+  const webBtn = { x: M, y: 206, w: 62, h: 11 };
+  box(doc, webBtn.x, webBtn.y, webBtn.w, webBtn.h, C.gold, 2.2);
+  type(doc, 8.5, C.navyDeep, "bold");
+  doc.text("VISIT ASTERMEDICINES.COM ->", webBtn.x + webBtn.w / 2, webBtn.y + 7.2, {
+    align: "center",
+  });
+  doc.link(webBtn.x, webBtn.y, webBtn.w, webBtn.h, { url: SITE_ORIGIN });
+
+  const idxBtn = { x: M + 67, y: 206, w: 50, h: 11 };
+  box(doc, idxBtn.x, idxBtn.y, idxBtn.w, idxBtn.h, C.white, 2.2);
+  type(doc, 8.5, C.navyDeep, "bold");
+  doc.text("<- BACK TO INDEX", idxBtn.x + idxBtn.w / 2, idxBtn.y + 7.2, { align: "center" });
+  doc.link(idxBtn.x, idxBtn.y, idxBtn.w, idxBtn.h, { pageNumber: 2 });
+}
+
+async function buildCorporateCatalogue(
+  doc: jsPDF,
+  sorted: Product[],
+  categories: string[],
+  accentOf: (cat: string) => RGB,
+  categoryOf: (p: Product) => string,
+  onProgress: (current: number, total: number) => void,
+  scope: "full" | "selected",
+  issueDate: string
+): Promise<void> {
+  const coverRefs = drawCorporateCover(doc, sorted.length, categories, issueDate);
+
+  interface CorpIndexEntry {
+    page: number;
+    numX: number;
+    y: number;
+    linkX: number;
+    linkW: number;
+    height: number;
+    leaderX: number;
+    leaderY: number;
+  }
+  const entries: CorpIndexEntry[] = [];
+  const colGap = 7;
+  const colW = (CW - colGap) / 2;
+  const colX = [M, M + colW + colGap];
+  const MAX_Y = 274;
+  let col = 0;
+  let y = 0;
+  let indexPages = 0;
+  let previousCategory = "";
+  let curTopY = 44;
+
+  const startIndexPage = () => {
+    doc.addPage();
+    indexPages += 1;
+    box(doc, 0, 0, PAGE_W, PAGE_H, C.paper);
+    box(doc, 0, 0, PAGE_W, 14.5, C.navyDeep);
+    box(doc, 0, 14.5, PAGE_W, 1.1, C.gold);
+    box(doc, M, 2.5, 25, 9.5, C.white, 1.5);
+    drawVectorLogo(doc, M + 2.2, 3.6, 20.5);
+    type(doc, 7.6, C.gold, "bold");
+    doc.text(indexPages > 1 ? "PRODUCT INDEX (CONTD.)" : "PRODUCT INDEX", M + 29, 8.6);
+
+    curTopY = indexPages === 1 ? 42 : 24;
+    if (indexPages === 1) {
+      type(doc, 18, C.navyDeep, "bold", "times");
+      doc.text("Product Index", M, 28);
+      type(doc, 8.5, C.muted);
+      doc.text(`Click any product name below to jump directly to its clinical dossier (${sorted.length} products).`, M, 34);
+    }
+
+    const colH = 278 - curTopY;
+    box(doc, colX[0], curTopY, colW, colH, C.white, 2.5);
+    doc.setDrawColor(...C.rule);
+    doc.roundedRect(colX[0], curTopY, colW, colH, 2.5, 2.5, "S");
+    box(doc, colX[1], curTopY, colW, colH, C.white, 2.5);
+    doc.roundedRect(colX[1], curTopY, colW, colH, 2.5, 2.5, "S");
+
+    col = 0;
+    y = curTopY + 7;
+  };
+
+  startIndexPage();
+
+  const categoryHeader = (cat: string, cont: boolean) => {
+    const x = colX[col] + 4;
+    box(doc, x, y - 4, 2, 6, C.gold);
+    type(doc, 8.4, C.navyDeep, "bold");
+    doc.text(oneLine(doc, `${asciiPdfText(cat).toUpperCase()}${cont ? " (CONTD.)" : ""}`, colW - 14), x + 4, y + 0.5);
+    hline(doc, x, colX[col] + colW - 4, y + 2.6, C.rule, 0.25);
+    y += 7;
+  };
+
+  for (const product of sorted) {
+    const category = categoryOf(product);
+    const innerW = colW - 8;
+    type(doc, 7.9, C.ink);
+    const lines = doc.splitTextToSize(asciiPdfText(product.name), innerW - 12) as string[];
+    const itemH = lines.length * 3.6 + 2.5;
+    let isNew = category !== previousCategory;
+
+    if (y + (isNew ? 10 : 0) + itemH > MAX_Y) {
+      if (col === 0) {
+        col = 1;
+        y = curTopY + 7;
+      } else {
+        startIndexPage();
+      }
+      categoryHeader(category, !isNew);
+      isNew = false;
+    } else if (isNew) {
+      if (y > curTopY + 8) y += 2;
+      categoryHeader(category, false);
+    }
+    previousCategory = category;
+
+    const x = colX[col] + 4;
+    type(doc, 7.9, C.ink);
+    doc.text(lines, x, y, { lineHeightFactor: 1.25 });
+    const leaderY = y + (lines.length - 1) * 3.6;
+    entries.push({
+      page: doc.getNumberOfPages(),
+      numX: colX[col] + colW - 4,
+      y: leaderY,
+      linkX: colX[col] + 2,
+      linkW: colW - 4,
+      height: itemH,
+      leaderX: x + doc.getTextWidth(lines[lines.length - 1]) + 1.5,
+      leaderY,
+    });
+    y += itemH;
+  }
+
+  const categoryFirstPage = new Map<string, number>();
+  const productDestinations: { product: Product; category: string; pageNumber: number }[] = [];
+  let expectedPage = doc.getNumberOfPages() + 1;
+  for (const p of sorted) {
+    const c = categoryOf(p);
+    if (!categoryFirstPage.has(c)) categoryFirstPage.set(c, expectedPage);
+    expectedPage += 1;
+  }
+
+  for (const [index, product] of sorted.entries()) {
+    onProgress(index + 1, sorted.length);
+    doc.addPage();
+    const destination = doc.getNumberOfPages();
+    const category = categoryOf(product);
+    productDestinations.push({ product, category, pageNumber: destination });
+
+    await drawCorporateProductPage(
+      doc,
+      product,
+      accentOf(category),
+      categoryFirstPage.get(category) ?? 2
+    );
+
+    const e = entries[index];
+    doc.setPage(e.page);
+    type(doc, 7.9, C.navy, "bold");
+    doc.text(String(destination), e.numX, e.y, { align: "right" });
+    const leaderEnd = e.numX - doc.getTextWidth(String(destination)) - 1.5;
+    if (leaderEnd - e.leaderX > 3) {
+      doc.setLineDashPattern([0.5, 1.0], 0);
+      hline(doc, e.leaderX, leaderEnd, e.leaderY, C.muted, 0.25);
+      doc.setLineDashPattern([], 0);
+    }
+    const first = e.y - (e.height - 2.5 - 3.6);
+    doc.link(e.linkX, first - 3.2, e.linkW, e.height, { pageNumber: destination });
+    doc.setPage(doc.getNumberOfPages());
+  }
+
+  const lastInterior = doc.getNumberOfPages();
+  doc.addPage();
+  const totalPages = doc.getNumberOfPages();
+  drawCorporateBackCover(doc);
+
+  // Wire Cover Links
+  doc.setPage(1);
+  doc.link(coverRefs.indexBtn.x, coverRefs.indexBtn.y, coverRefs.indexBtn.w, coverRefs.indexBtn.h, { pageNumber: 2 });
+  doc.link(coverRefs.enquireBtn.x, coverRefs.enquireBtn.y, coverRefs.enquireBtn.w, coverRefs.enquireBtn.h, {
+    url: `${SITE_ORIGIN}/contact#contact-form`,
+  });
+  for (const cp of coverRefs.catPills) {
+    doc.link(cp.x, cp.y, cp.w, cp.h, { pageNumber: categoryFirstPage.get(cp.cat) ?? 2 });
+  }
+
+  // Stamp clean Corporate Header Nav Pills & Footer across pages 2..lastInterior
+  for (let p = 2; p <= lastInterior; p += 1) {
+    doc.setPage(p);
+    drawCorporateNavPills(doc, p, totalPages);
+    drawCorporateFooter(doc, p, totalPages);
+  }
+
+  try {
+    doc.outline.add(null, "Cover Page - Aster Product Formulary", { pageNumber: 1 });
+    doc.outline.add(null, `Product Index (${sorted.length} Products)`, { pageNumber: 2 });
+    const categoryNodes = new Map<string, ReturnType<typeof doc.outline.add>>();
+    for (const item of productDestinations) {
+      let catNode = categoryNodes.get(item.category);
+      if (!catNode) {
+        const count = sorted.filter((x) => categoryOf(x) === item.category).length;
+        catNode = doc.outline.add(null, `${item.category} (${count})`, {
+          pageNumber: categoryFirstPage.get(item.category) ?? item.pageNumber,
+        });
+        categoryNodes.set(item.category, catNode);
+      }
+      doc.outline.add(catNode, asciiPdfText(item.product.name), {
+        pageNumber: item.pageNumber,
+      });
+    }
+    doc.outline.add(null, "Partner & Contact Details", { pageNumber: totalPages });
+  } catch (outlineErr) {
+    console.warn("Could not populate PDF sidebar outline:", outlineErr);
+  }
+
+  const suffix = scope === "selected" ? "Selected-Products" : "Corporate-Catalogue";
+  await doc.save(`Aster-${suffix}.pdf`, { returnPromise: true });
+  trackWebsiteEvent("catalogue_download", { product_count: sorted.length });
+}
+
 export async function generateProductCatalogue(
   products: Product[],
   onProgress: (current: number, total: number) => void,
-  scope: "full" | "selected" = "full"
+  scope: "full" | "selected" = "full",
+  options?: GenerateCatalogueOptions
 ): Promise<void> {
-  if (!products.length) throw new Error("No products available");
-
   const categoryOf = (p: Product) => decodeHtmlEntities(p.category) || "General Formulations";
-  const sorted = [...products].sort(
+  const scopedProducts =
+    options?.categoryFilter && options.categoryFilter !== "All"
+      ? products.filter((p) => categoryOf(p) === options.categoryFilter)
+      : products;
+
+  if (!scopedProducts.length) throw new Error("No products available");
+
+  const sorted = [...scopedProducts].sort(
     (a, b) =>
       categoryOf(a).localeCompare(categoryOf(b)) ||
       decodeHtmlEntities(a.name).localeCompare(decodeHtmlEntities(b.name))
@@ -1807,10 +2413,24 @@ export async function generateProductCatalogue(
 
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
   doc.setProperties({
-    title: scope === "selected" ? "Aster Medicines — Selected Products" : "Aster Medicines — Illustrated Interactive Product Catalogue",
+    title: scope === "selected" ? "Aster Medicines — Selected Products" : "Aster Medicines — Interactive Product Catalogue",
     subject: "Pharmaceutical Product Formulary & Specifications",
     author: "Aster Medicines Pvt. Ltd.",
   });
+
+  if (options?.theme === "corporate") {
+    await buildCorporateCatalogue(
+      doc,
+      sorted,
+      categories,
+      accentOf,
+      categoryOf,
+      onProgress,
+      scope,
+      issueDate
+    );
+    return;
+  }
 
   // 1. Cartoonish Illustrated Cover
   const coverRefs = drawCatalogueCover(doc, sorted.length, categories, issueDate);

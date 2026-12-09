@@ -15,7 +15,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { motion } from "framer-motion";
 
-const ContactContent = ({ initialSubject = "", enquiryType = "general", productId }: { initialSubject?: string; enquiryType?: EnquiryType; productId?: string }) => {
+const ContactContent = ({ initialSubject = "", initialMessage = "", enquiryType = "general", productId }: { initialSubject?: string; initialMessage?: string; enquiryType?: EnquiryType; productId?: string }) => {
     const { resolvedTheme } = useTheme();
     const [mounted, setMounted] = useState(false);
 
@@ -34,7 +34,7 @@ const ContactContent = ({ initialSubject = "", enquiryType = "general", productI
         email: "",
         mobileNumber: "",
         subject: initialSubject,
-        message: ""
+        message: initialMessage
     });
     const [isSubmitting, setIsSubmitting] = useState(false);
 

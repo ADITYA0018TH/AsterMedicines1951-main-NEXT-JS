@@ -11,7 +11,10 @@ const nextConfig: NextConfig = {
     }));
   },
   async rewrites() {
-    return [{ source: "/vc", destination: "/api/visiting-card" }];
+    return [
+      { source: "/vc", destination: "/api/visiting-card" },
+      { source: "/vc/:slug", destination: "/api/visiting-card/:slug" },
+    ];
   },
   images: {
     remotePatterns: [

@@ -8,6 +8,13 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
 import {
@@ -184,6 +191,8 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
 
     const [catalogueStatus, setCatalogueStatus] = useState("");
     const [downloadScope, setDownloadScope] = useState<"full" | "selected" | null>(null);
+    const [catalogueTheme, setCatalogueTheme] = useState<"corporate" | "cartoonish">("corporate");
+    const [pdfCategoryScope, setPdfCategoryScope] = useState<string>("All");
     async function downloadCatalogue(scope: "full" | "selected") {
         const items = scope === "selected" ? selectedProducts : products;
         if (!items.length || downloadScope) return;
@@ -191,8 +200,14 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
         setCatalogueStatus("Loading products…");
         try {
             const { generateProductCatalogue } = await import("@/lib/generateProductPDF");
-            await generateProductCatalogue(items, (current, total) =>
-                setCatalogueStatus(`Preparing product ${current} of ${total}…`), scope
+            await generateProductCatalogue(
+                items,
+                (current, total) => setCatalogueStatus(`Preparing product ${current} of ${total}…`),
+                scope,
+                {
+                    theme: catalogueTheme,
+                    categoryFilter: scope === "full" ? pdfCategoryScope : "All",
+                }
             );
         } catch {
             toast.error("Could not generate the catalogue. Please try again.");
@@ -278,10 +293,54 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
                         Browse injections, syrups and baby care products by name or category.
                     </p>
 
-                    <Button className="mb-6 rounded-full max-w-full whitespace-normal h-auto py-2.5 px-5" onClick={() => downloadCatalogue("full")} disabled={!!downloadScope || !products.length}>
-                        {downloadScope === "full" ? <Loader2 className="animate-spin shrink-0" aria-hidden="true" /> : <Download className="shrink-0" aria-hidden="true" />}
-                        <span aria-live="polite">{downloadScope === "full" ? catalogueStatus : "Download Product Catalogue (PDF)"}</span>
-                    </Button>
+                    <div className="mb-6 flex flex-wrap items-center justify-center gap-2.5">
+                        <Select
+                            value={catalogueTheme}
+                            onValueChange={(value) => setCatalogueTheme(value as "corporate" | "cartoonish")}
+                        >
+                            <SelectTrigger
+                                aria-label="Catalogue PDF Theme"
+                                className="w-[180px] rounded-full bg-background/80 backdrop-blur border-border/60 text-xs sm:text-sm h-10"
+                            >
+                                <SelectValue placeholder="PDF Theme" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="corporate">Corporate Clean PDF</SelectItem>
+                                <SelectItem value="cartoonish">Cartoonish Illustrated</SelectItem>
+                            </SelectContent>
+                        </Select>
+
+                        <Select
+                            value={pdfCategoryScope}
+                            onValueChange={setPdfCategoryScope}
+                        >
+                            <SelectTrigger
+                                aria-label="Visual Aid Category Filter"
+                                className="w-[185px] rounded-full bg-background/80 backdrop-blur border-border/60 text-xs sm:text-sm h-10"
+                            >
+                                <SelectValue placeholder="All Categories" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="All">Full Formulary (All)</SelectItem>
+                                {categories
+                                    .filter((c) => c !== "All")
+                                    .map((cat) => (
+                                        <SelectItem key={cat} value={cat}>
+                                            Visual Aid: {cat}
+                                        </SelectItem>
+                                    ))}
+                            </SelectContent>
+                        </Select>
+
+                        <Button
+                            className="rounded-full max-w-full whitespace-normal h-10 px-5"
+                            onClick={() => downloadCatalogue("full")}
+                            disabled={!!downloadScope || !products.length}
+                        >
+                            {downloadScope === "full" ? <Loader2 className="animate-spin shrink-0" aria-hidden="true" /> : <Download className="shrink-0" aria-hidden="true" />}
+                            <span aria-live="polite">{downloadScope === "full" ? catalogueStatus : "Download Product Catalogue (PDF)"}</span>
+                        </Button>
+                    </div>
 
                     {/* Main Search Input */}
                     <div className="max-w-xl mx-auto">

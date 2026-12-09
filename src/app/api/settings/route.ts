@@ -52,8 +52,24 @@ const homepagePhoto = z.object({
   alt: z.string().trim().max(250),
 }).refine(photo => !photo.src || !!photo.alt, "Describe the uploaded image");
 
+const staffCardSchema = z.object({
+  slug: z
+    .string()
+    .trim()
+    .min(2)
+    .max(60)
+    .regex(/^[a-z0-9-]+$/, 'Slug must contain lowercase letters, numbers, or hyphens'),
+  name: z.string().trim().min(2).max(80).transform((v) => sanitizeTextForStorage(v, 80)),
+  title: z.string().trim().min(2).max(80).transform((v) => sanitizeTextForStorage(v, 80)),
+  department: optionalText(80),
+  phone: z.string().trim().min(6).max(32).transform((v) => sanitizeTextForStorage(v, 32)),
+  email: z.string().trim().email('Invalid email address').transform((v) => sanitizeEmail(v) || v),
+  office: optionalText(180),
+});
+
 const settingsUpdateSchema = z.object({
   homepageImages: z.object({ hero: homepagePhoto.optional(), manufacturing: homepagePhoto.optional() }).optional(),
+  staffCards: z.array(staffCardSchema).max(40).optional(),
   contact: z.object({
     phone: optionalText(32),
     email: optionalEmail,

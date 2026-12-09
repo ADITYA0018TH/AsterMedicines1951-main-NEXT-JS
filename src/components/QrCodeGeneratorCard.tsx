@@ -9,8 +9,11 @@ import {
   ImagePlus,
   Link2,
   Loader2,
+  Plus,
   QrCode,
   RotateCcw,
+  Trash2,
+  Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -22,6 +25,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
@@ -31,7 +42,26 @@ import {
   generateQrCodeDataUrl,
 } from "@/lib/qrCode";
 
+interface StaffCardItem {
+  slug: string;
+  name: string;
+  title: string;
+  department?: string;
+  phone: string;
+  email: string;
+  office?: string;
+}
+
 const DEFAULT_VC_URL = "https://astermedicines.com/vc";
+
+function toStaffSlug(name: string): string {
+  return name
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60);
+}
 
 export default function QrCodeGeneratorCard() {
   const [link, setLink] = useState(DEFAULT_VC_URL);
@@ -43,6 +73,108 @@ export default function QrCodeGeneratorCard() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [copied, setCopied] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [staffCards, setStaffCards] = useState<StaffCardItem[]>([]);
+  const [staffLoading, setStaffLoading] = useState(true);
+  const [staffSaving, setStaffSaving] = useState(false);
+  const [staffDialogOpen, setStaffDialogOpen] = useState(false);
+  const [newStaff, setNewStaff] = useState<StaffCardItem>({
+    slug: "",
+    name: "",
+    title: "",
+    department: "",
+    phone: "+91 ",
+    email: "",
+    office: "",
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/settings")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && Array.isArray(data?.staffCards)) {
+          setStaffCards(data.staffCards as StaffCardItem[]);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setStaffLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const persistStaffCards = async (nextCards: StaffCardItem[]) => {
+    setStaffSaving(true);
+    try {
+      const response = await fetch("/api/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ staffCards: nextCards }),
+      });
+      if (!response.ok) {
+        const err = (await response.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(err?.error || "Failed to save staff cards");
+      }
+      const updated = (await response.json()) as { staffCards?: StaffCardItem[] };
+      setStaffCards(updated.staffCards || nextCards);
+      toast.success("Team visiting cards saved");
+      return true;
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not save team cards");
+      return false;
+    } finally {
+      setStaffSaving(false);
+    }
+  };
+
+  const handleAddStaffCard = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const resolvedSlug = (newStaff.slug || toStaffSlug(newStaff.name)).toLowerCase();
+    if (!resolvedSlug || !newStaff.name.trim() || !newStaff.title.trim() || !newStaff.phone.trim() || !newStaff.email.trim()) {
+      toast.error("Please fill Name, Title, Phone, and Email.");
+      return;
+    }
+    if (resolvedSlug === "rupesh-anand" || resolvedSlug === "md") {
+      toast.error("This slug is reserved for the Managing Director card (/vc).");
+      return;
+    }
+    const filtered = staffCards.filter((item) => item.slug !== resolvedSlug);
+    const nextCards: StaffCardItem[] = [
+      ...filtered,
+      {
+        slug: resolvedSlug,
+        name: newStaff.name.trim(),
+        title: newStaff.title.trim(),
+        department: newStaff.department?.trim() || undefined,
+        phone: newStaff.phone.trim(),
+        email: newStaff.email.trim(),
+        office: newStaff.office?.trim() || undefined,
+      },
+    ];
+    const ok = await persistStaffCards(nextCards);
+    if (ok) {
+      setStaffDialogOpen(false);
+      setLink(`https://astermedicines.com/vc/${resolvedSlug}`);
+      setNewStaff({
+        slug: "",
+        name: "",
+        title: "",
+        department: "",
+        phone: "+91 ",
+        email: "",
+        office: "",
+      });
+    }
+  };
+
+  const handleRemoveStaffCard = async (slugToRemove: string) => {
+    if (!window.confirm(`Remove visiting card /vc/${slugToRemove}?`)) return;
+    const nextCards = staffCards.filter((item) => item.slug !== slugToRemove);
+    await persistStaffCards(nextCards);
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -305,7 +437,248 @@ export default function QrCodeGeneratorCard() {
             )}
           </div>
         </div>
+
+        <Separator className="my-6" />
+
+        <div className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                <Users className="h-4 w-4 text-primary" />
+                Team Digital Visiting Cards (`/vc/&lt;slug&gt;`)
+              </h3>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Create branded `/vc/&lt;name&gt;` links &amp; QR codes for Sales Managers, BDMs, and QA leads alongside the MD card (`/vc`).
+              </p>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setStaffDialogOpen(true)}
+              className="gap-1.5 self-start sm:self-auto"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Staff Card
+            </Button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="rounded-lg border border-border/70 bg-muted/20 p-3 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-semibold text-foreground truncate">Rupesh Anand</span>
+                  <Badge variant="secondary" className="text-[10px]">Default /vc</Badge>
+                </div>
+                <p className="text-xs text-muted-foreground truncate">Managing Director • +91 7909071165</p>
+              </div>
+              <div className="flex items-center gap-1 shrink-0">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setLink(DEFAULT_VC_URL);
+                    toast.success("Loaded MD card QR");
+                  }}
+                >
+                  QR
+                </Button>
+                <Button asChild type="button" size="sm" variant="outline">
+                  <a href="/vc" target="_blank" rel="noopener noreferrer">
+                    PDF
+                  </a>
+                </Button>
+              </div>
+            </div>
+
+            {staffLoading ? (
+              <div className="rounded-lg border border-border/50 p-3 text-xs text-muted-foreground flex items-center gap-2">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                Loading team cards...
+              </div>
+            ) : (
+              staffCards.map((staff) => (
+                <div
+                  key={staff.slug}
+                  className="rounded-lg border border-border/70 bg-muted/20 p-3 flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-semibold text-foreground truncate">{staff.name}</span>
+                      <Badge variant="outline" className="text-[10px] font-mono">
+                        /vc/{staff.slug}
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground truncate">
+                      {staff.title}
+                      {staff.department ? ` (${staff.department})` : ""} • {staff.phone}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      title="Load into QR generator"
+                      onClick={() => {
+                        setLink(`https://astermedicines.com/vc/${staff.slug}`);
+                        toast.success(`Loaded QR for ${staff.name}`);
+                      }}
+                    >
+                      QR
+                    </Button>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      className="h-8 w-8"
+                      title="Copy URL"
+                      onClick={async () => {
+                        await navigator.clipboard.writeText(`https://astermedicines.com/vc/${staff.slug}`);
+                        toast.success("Copied staff card URL");
+                      }}
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button asChild type="button" size="sm" variant="outline">
+                      <a href={`/vc/${staff.slug}`} target="_blank" rel="noopener noreferrer">
+                        PDF
+                      </a>
+                    </Button>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      disabled={staffSaving}
+                      onClick={() => handleRemoveStaffCard(staff.slug)}
+                      className="h-8 w-8 text-destructive hover:text-destructive"
+                      title="Remove staff card"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
       </CardContent>
+
+      <Dialog open={staffDialogOpen} onOpenChange={setStaffDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Add Team Visiting Card</DialogTitle>
+            <DialogDescription>
+              Generates a downloadable branded PDF visiting card at /vc/&lt;slug&gt; with an Aster QR code.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleAddStaffCard} className="space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <Label htmlFor="staff-name">Full Name *</Label>
+                <Input
+                  id="staff-name"
+                  required
+                  value={newStaff.name}
+                  onChange={(e) => {
+                    const name = e.target.value;
+                    setNewStaff((prev) => ({
+                      ...prev,
+                      name,
+                      slug: prev.slug ? prev.slug : toStaffSlug(name),
+                    }));
+                  }}
+                  placeholder="Rajesh Verma"
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="staff-slug">URL Slug (/vc/...)</Label>
+                <Input
+                  id="staff-slug"
+                  value={newStaff.slug}
+                  onChange={(e) =>
+                    setNewStaff((prev) => ({
+                      ...prev,
+                      slug: toStaffSlug(e.target.value),
+                    }))
+                  }
+                  placeholder="rajesh-verma"
+                  className="mt-1 font-mono text-xs"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <Label htmlFor="staff-title">Role / Designation *</Label>
+                <Input
+                  id="staff-title"
+                  required
+                  value={newStaff.title}
+                  onChange={(e) => setNewStaff((prev) => ({ ...prev, title: e.target.value }))}
+                  placeholder="Area Sales Manager"
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="staff-dept">Department / Territory</Label>
+                <Input
+                  id="staff-dept"
+                  value={newStaff.department}
+                  onChange={(e) => setNewStaff((prev) => ({ ...prev, department: e.target.value }))}
+                  placeholder="Critical Care / Bihar"
+                  className="mt-1"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <Label htmlFor="staff-phone">Mobile Phone *</Label>
+                <Input
+                  id="staff-phone"
+                  required
+                  value={newStaff.phone}
+                  onChange={(e) => setNewStaff((prev) => ({ ...prev, phone: e.target.value }))}
+                  placeholder="+91 98XXXXXXXX"
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="staff-email">Email Address *</Label>
+                <Input
+                  id="staff-email"
+                  type="email"
+                  required
+                  value={newStaff.email}
+                  onChange={(e) => setNewStaff((prev) => ({ ...prev, email: e.target.value }))}
+                  placeholder="sales@astermedicines.com"
+                  className="mt-1"
+                />
+              </div>
+            </div>
+            <div>
+              <Label htmlFor="staff-office">Office Location (Optional)</Label>
+              <Input
+                id="staff-office"
+                value={newStaff.office}
+                onChange={(e) => setNewStaff((prev) => ({ ...prev, office: e.target.value }))}
+                placeholder="Defaults to Patna Govind Mitra Road office"
+                className="mt-1"
+              />
+            </div>
+            <DialogFooter className="pt-2">
+              <Button type="button" variant="outline" onClick={() => setStaffDialogOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={staffSaving} className="button-primary">
+                {staffSaving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                Save &amp; Generate QR
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }

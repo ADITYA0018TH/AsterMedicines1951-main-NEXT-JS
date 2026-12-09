@@ -1,14 +1,31 @@
 import logo from "./aster-logo.json";
 import { jsPDF } from "jspdf";
 
+export interface VisitingCardProfile {
+  name: string;
+  title: string;
+  department?: string;
+  phone: string;
+  email: string;
+  office?: string;
+}
+
 const width = 90;
 const height = 51;
 const navy = "#11254C";
 const gold = "#FFCD0A";
 const white = "#FFFFFF";
-const phone = "+91 7909071165";
-const email = "astermedicinespvtltd@gmail.com";
+const defaultPhone = "+91 7909071165";
+const defaultEmail = "astermedicinespvtltd@gmail.com";
 const website = "astermedicines.com";
+const defaultOfficeLines = ["North of Janta Hotel, 1st Floor", "Govind Mitra Road", "Patna, Bihar - 800004"];
+
+const defaultProfile: VisitingCardProfile = {
+  name: "Rupesh Anand",
+  title: "MANAGING DIRECTOR",
+  phone: defaultPhone,
+  email: defaultEmail,
+};
 
 // Vector outlines traced from the supplied Aster artwork, in its cropped pixel coordinates.
 function drawLogo(pdf: jsPDF, x: number, y: number, size: number, reversed = false) {
@@ -36,27 +53,39 @@ function label(pdf: jsPDF, text: string, x: number, y: number) {
   pdf.text(text, x, y, { charSpace: 0.37 });
 }
 
-function drawFront(pdf: jsPDF) {
+function drawFront(pdf: jsPDF, profile: VisitingCardProfile) {
   pdf.setFillColor("#FAFAF7").rect(0, 0, width, height, "F");
   drawLogo(pdf, 65, 5.5, 20);
   pdf.setFillColor(gold).rect(5.5, 7.2, 5, 0.8, "F");
-  label(pdf, "MANAGING DIRECTOR", 12.2, 8.3);
-  pdf.setFont("times", "normal").setFontSize(22).setTextColor(navy);
-  pdf.text("Rupesh Anand", 5.2, 20.6);
+
+  const roleHeader = profile.department
+    ? `${profile.title.toUpperCase()} | ${profile.department.toUpperCase()}`
+    : profile.title.toUpperCase();
+  label(pdf, roleHeader.slice(0, 42), 12.2, 8.3);
+
+  const nameFontSize = profile.name.length > 18 ? 17 : profile.name.length > 14 ? 19.5 : 22;
+  pdf.setFont("times", "normal").setFontSize(nameFontSize).setTextColor(navy);
+  pdf.text(profile.name, 5.2, 20.6);
   pdf.setDrawColor("#C8CFDA").setLineWidth(0.18).line(5.5, 25, 84.5, 25);
 
   label(pdf, "CONTACT", 5.5, 31);
   label(pdf, "REGISTERED OFFICE", 52.5, 31);
+
+  const telHref = `tel:${profile.phone.replace(/[^\d+]/g, "")}`;
   pdf.setFont("helvetica", "normal").setFontSize(7.25).setTextColor(navy);
-  pdf.textWithLink(phone, 5.5, 36.3, { url: "tel:+917909071165" });
+  pdf.textWithLink(profile.phone, 5.5, 36.3, { url: telHref });
   pdf.setTextColor("#184A88");
-  pdf.textWithLink(email, 5.5, 40.9, { url: `mailto:${email}` });
+  pdf.textWithLink(profile.email, 5.5, 40.9, { url: `mailto:${profile.email}` });
   pdf.textWithLink(website, 5.5, 45.5, { url: `https://${website}` });
   pdf.setDrawColor("#7091B4").setLineWidth(0.12);
-  pdf.line(5.5, 41.4, 5.5 + pdf.getTextWidth(email), 41.4);
+  pdf.line(5.5, 41.4, 5.5 + Math.min(44, pdf.getTextWidth(profile.email)), 41.4);
   pdf.line(5.5, 46, 5.5 + pdf.getTextWidth(website), 46);
+
   pdf.setTextColor(navy);
-  pdf.text(["North of Janta Hotel, 1st Floor", "Govind Mitra Road", "Patna, Bihar - 800004"], 52.5, 36.3, { lineHeightFactor: 1.8 });
+  const officeLines = profile.office?.trim()
+    ? pdf.splitTextToSize(profile.office.trim(), 33).slice(0, 3) as string[]
+    : defaultOfficeLines;
+  pdf.text(officeLines, 52.5, 36.3, { lineHeightFactor: 1.8 });
 }
 
 function drawBack(pdf: jsPDF) {
@@ -81,10 +110,11 @@ function drawBack(pdf: jsPDF) {
   pdf.text(["Plot No. E-4(Part), Phase II, Industrial Area,", "Hajipur-844101, Vaishali"], 5.7, 42.6, { lineHeightFactor: 1.35 });
 }
 
-export function createVisitingCard() {
+export function createVisitingCard(profile?: VisitingCardProfile) {
+  const activeProfile = profile ?? defaultProfile;
   const pdf = new jsPDF({ unit: "mm", format: [width, height], orientation: "landscape", compress: true });
-  pdf.setProperties({ title: "Rupesh Anand | Aster Medicines Visiting Card" });
-  drawFront(pdf);
+  pdf.setProperties({ title: `${activeProfile.name} | Aster Medicines Visiting Card` });
+  drawFront(pdf, activeProfile);
   pdf.addPage();
   drawBack(pdf);
   return pdf.output("arraybuffer");

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import BreadcrumbJsonLd from "@/components/BreadcrumbJsonLd";
+import ManufacturingEstimator, { type DosageFormKey } from "@/components/ManufacturingEstimator";
 import { factoryAddress, registeredOffice } from "@/data/companyLocations";
 import { manufacturingPath, manufacturingSections, productFamily, productHeading, productPresentation } from "@/lib/manufacturing";
 import { pageMetadata } from "@/lib/pageMetadata";
@@ -55,6 +56,15 @@ export default async function ManufacturingPage(props: Props) {
           {productPresentation(p) && productPresentation(p) !== p.name && <p className="text-muted-foreground">{productPresentation(p)}</p>}
         </li>)}</ul> : <p>Contact the catalogue team for the current list of presentations.</p>}
       </section>}
+      <section aria-label="Manufacturing Quote Estimator">
+        <ManufacturingEstimator
+          defaultForm={
+            (page.slug === "liquid-injection-ampoules"
+              ? "liquid-ampoule"
+              : "dry-powder") as DosageFormKey
+          }
+        />
+      </section>
       <Link className="inline-block rounded-lg bg-foreground text-background px-5 py-3" href={{ pathname: "/contact", query: { manufacturing: page.slug }, hash: "contact-form" }}>Request a quotation</Link>
       <nav aria-label="Explore manufacturing" className="flex flex-wrap gap-5 border-t pt-6">{manufacturingSections.filter(p => p.slug !== page.slug).map(p =>
         <Link className="underline" key={p.slug} href={manufacturingPath(p.slug)}>{p.link}</Link>)}<Link className="underline" href="/products">Full product catalogue</Link></nav>

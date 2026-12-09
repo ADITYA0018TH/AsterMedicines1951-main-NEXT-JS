@@ -21,10 +21,12 @@ import {
     Copy,
     Download,
     Eye,
+    FileText,
     Filter,
     Mail,
     MessageCircle,
     MoreVertical,
+    Plus,
     RefreshCw,
     Search,
     SendHorizontal,
@@ -58,7 +60,22 @@ import {
     SheetHeader,
     SheetTitle,
 } from "@/components/ui/sheet";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import {
+    computeQuotationTotals,
+    formatQuotationWhatsAppSummary,
+    generateQuotationPDF,
+    type QuotationData,
+    type QuotationLineItem,
+} from "@/lib/generateQuotationPDF";
 
 interface ContactMessage {
     leadSource?: string;
@@ -84,6 +101,15 @@ interface MessagesResponse {
         limit: number;
         pages: number;
     };
+}
+
+interface CatalogProductSummary {
+    _id: string;
+    name: string;
+    price: number;
+    category: string;
+    packagingOptions?: string[];
+    strengthVariants?: string[];
 }
 
 type SortBy = "latest" | "oldest" | "name" | "status";
@@ -173,6 +199,75 @@ const AdminMessagesContent = () => {
     const [replySubject, setReplySubject] = useState("");
     const [replyBody, setReplyBody] = useState("");
     const [selectedCountryCode, setSelectedCountryCode] = useState("91");
+    const [quoteModalOpen, setQuoteModalOpen] = useState(false);
+    const [quoteDraft, setQuoteDraft] = useState<QuotationData | null>(null);
+    const [selectedAddProductId, setSelectedAddProductId] = useState("");
+
+    const { data: catalogData } = useQuery({
+        queryKey: ["admin-messages-catalog"],
+        queryFn: async () => {
+            const response = await fetch("/api/products?limit=250");
+            if (!response.ok) return { products: [] as CatalogProductSummary[] };
+            return response.json() as Promise<{ products?: CatalogProductSummary[] }>;
+        },
+        staleTime: 60_000,
+    });
+
+    const catalogProducts = useMemo(
+        () => catalogData?.products || [],
+        [catalogData]
+    );
+
+    const openQuotationModal = (msg: ContactMessage) => {
+        const now = new Date();
+        const validTill = new Date(now.getTime() + 15 * 24 * 60 * 60 * 1000);
+        const dateStamp = format(now, "yyyyMMdd");
+        const shortId = msg._id.slice(-4).toUpperCase();
+
+        const matchedItems: QuotationLineItem[] = (msg.productIds || [])
+            .map((pid) => catalogProducts.find((item) => item._id === pid))
+            .filter((item): item is CatalogProductSummary => Boolean(item))
+            .map((item) => ({
+                name: item.name,
+                packSize: item.packagingOptions?.[0] || item.strengthVariants?.[0] || "10 units / box",
+                hsnCode: "3004",
+                qty: 500,
+                unitRate: Number(item.price) > 0 ? Number(item.price) : 45,
+                gstPercent: 12,
+            }));
+
+        const initialItems: QuotationLineItem[] =
+            matchedItems.length > 0
+                ? matchedItems
+                : [
+                      {
+                          name: msg.subject?.replace(/^Bulk Quote:\s*/i, "").trim() || "Aster Pharmaceutical Supply",
+                          packSize: "10 units / box",
+                          hsnCode: "3004",
+                          qty: 500,
+                          unitRate: 45,
+                          gstPercent: 12,
+                      },
+                  ];
+
+        setQuoteDraft({
+            quoteNumber: `ASTER-QT-${dateStamp}-${shortId}`,
+            issueDate: format(now, "dd MMM yyyy"),
+            validUntil: format(validTill, "dd MMM yyyy"),
+            buyerName: `${msg.firstName} ${msg.lastName}`.trim(),
+            buyerOrganization: "",
+            buyerEmail: msg.email,
+            buyerPhone: msg.mobileNumber,
+            referenceSubject: msg.subject || "Bulk Pharmaceutical Enquiry",
+            dispatchFrom: "Hajipur WHO-GMP Plant / Patna Head Office",
+            paymentTerms: "50% Advance with Purchase Order, balance before dispatch",
+            deliveryLeadTime: "7-14 working days (ready stock) / 30-45 days (third-party)",
+            notes: "Institutional pricing subject to final artwork approval and GST applicable as per schedule.",
+            items: initialItems,
+        });
+        setSelectedAddProductId("");
+        setQuoteModalOpen(true);
+    };
 
     useEffect(() => {
         const timeout = setTimeout(() => {
@@ -816,6 +911,15 @@ const AdminMessagesContent = () => {
                                                         <Button
                                                             variant="ghost"
                                                             size="icon"
+                                                            onClick={() => openQuotationModal(msg)}
+                                                            className="text-orange-600 hover:text-orange-700 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-950/30"
+                                                            title="1-Click Proforma Quotation PDF"
+                                                        >
+                                                            <FileText className="h-4 w-4" />
+                                                        </Button>
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="icon"
                                                             onClick={() => handleReply(msg.email, msg.subject || "No Subject", msg._id)}
                                                             className="text-blue-500 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/20"
                                                             title="Quick Reply"
@@ -1041,6 +1145,14 @@ const AdminMessagesContent = () => {
                                 </div>
 
                                 <div className="flex flex-wrap gap-2 pt-1">
+                                    <Button
+                                        variant="outline"
+                                        onClick={() => openQuotationModal(activeMessage)}
+                                        className="border-orange-500/40 text-orange-600 hover:bg-orange-50 dark:text-orange-400 dark:hover:bg-orange-950/30"
+                                    >
+                                        <FileText className="h-4 w-4 mr-2" />
+                                        1-Click Quote PDF
+                                    </Button>
                                     <Button variant="outline" onClick={handleCopyReply}>
                                         <Copy className="h-4 w-4 mr-2" />
                                         Copy Reply
@@ -1062,6 +1174,295 @@ const AdminMessagesContent = () => {
                     )}
                 </SheetContent>
             </Sheet>
+
+            <Dialog open={quoteModalOpen} onOpenChange={setQuoteModalOpen}>
+                <DialogContent className="sm:max-w-3xl">
+                    <DialogHeader>
+                        <DialogTitle>1-Click Proforma Quotation Builder</DialogTitle>
+                        <DialogDescription>
+                            Customize itemized pricing, GST, and Patna/Hajipur commercial terms before exporting your branded PDF.
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    {quoteDraft && (() => {
+                        const totals = computeQuotationTotals(quoteDraft.items);
+                        return (
+                            <div className="space-y-4">
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                    <div>
+                                        <label className="text-xs font-medium text-muted-foreground">Quote Number</label>
+                                        <Input
+                                            value={quoteDraft.quoteNumber}
+                                            onChange={(e) =>
+                                                setQuoteDraft({ ...quoteDraft, quoteNumber: e.target.value })
+                                            }
+                                            className="mt-1"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="text-xs font-medium text-muted-foreground">Buyer / Institution</label>
+                                        <Input
+                                            value={quoteDraft.buyerOrganization || quoteDraft.buyerName}
+                                            onChange={(e) =>
+                                                setQuoteDraft({
+                                                    ...quoteDraft,
+                                                    buyerOrganization: e.target.value,
+                                                })
+                                            }
+                                            placeholder="Hospital / Distributor Name"
+                                            className="mt-1"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="text-xs font-medium text-muted-foreground">Valid Until</label>
+                                        <Input
+                                            value={quoteDraft.validUntil}
+                                            onChange={(e) =>
+                                                setQuoteDraft({ ...quoteDraft, validUntil: e.target.value })
+                                            }
+                                            className="mt-1"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="space-y-2">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                            Quoted Line Items ({quoteDraft.items.length})
+                                        </span>
+                                        <div className="flex items-center gap-2">
+                                            {catalogProducts.length > 0 && (
+                                                <Select
+                                                    value={selectedAddProductId}
+                                                    onValueChange={(value) => {
+                                                        setSelectedAddProductId(value);
+                                                        const found = catalogProducts.find((p) => p._id === value);
+                                                        if (!found) return;
+                                                        setQuoteDraft({
+                                                            ...quoteDraft,
+                                                            items: [
+                                                                ...quoteDraft.items,
+                                                                {
+                                                                    name: found.name,
+                                                                    packSize:
+                                                                        found.packagingOptions?.[0] ||
+                                                                        found.strengthVariants?.[0] ||
+                                                                        "10 units / box",
+                                                                    hsnCode: "3004",
+                                                                    qty: 500,
+                                                                    unitRate: Number(found.price) > 0 ? Number(found.price) : 45,
+                                                                    gstPercent: 12,
+                                                                },
+                                                            ],
+                                                        });
+                                                    }}
+                                                >
+                                                    <SelectTrigger className="w-[210px] h-8 text-xs">
+                                                        <SelectValue placeholder="Quick add from catalogue…" />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        {catalogProducts.map((item) => (
+                                                            <SelectItem key={item._id} value={item._id}>
+                                                                {item.name}
+                                                            </SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
+                                            )}
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() =>
+                                                    setQuoteDraft({
+                                                        ...quoteDraft,
+                                                        items: [
+                                                            ...quoteDraft.items,
+                                                            {
+                                                                name: "Custom Formulation",
+                                                                packSize: "10 units / box",
+                                                                hsnCode: "3004",
+                                                                qty: 500,
+                                                                unitRate: 40,
+                                                                gstPercent: 12,
+                                                            },
+                                                        ],
+                                                    })
+                                                }
+                                            >
+                                                <Plus className="h-3.5 w-3.5 mr-1" />
+                                                Add Row
+                                            </Button>
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                                        {quoteDraft.items.map((item, idx) => (
+                                            <div
+                                                key={idx}
+                                                className="grid grid-cols-12 gap-2 rounded-lg border border-border bg-muted/20 p-2.5 items-end"
+                                            >
+                                                <div className="col-span-12 sm:col-span-4">
+                                                    <label className="text-[11px] text-muted-foreground">Product</label>
+                                                    <Input
+                                                        value={item.name}
+                                                        onChange={(e) => {
+                                                            const next = [...quoteDraft.items];
+                                                            next[idx] = { ...item, name: e.target.value };
+                                                            setQuoteDraft({ ...quoteDraft, items: next });
+                                                        }}
+                                                        className="h-8 text-xs mt-0.5"
+                                                    />
+                                                </div>
+                                                <div className="col-span-6 sm:col-span-2">
+                                                    <label className="text-[11px] text-muted-foreground">Pack Size</label>
+                                                    <Input
+                                                        value={item.packSize}
+                                                        onChange={(e) => {
+                                                            const next = [...quoteDraft.items];
+                                                            next[idx] = { ...item, packSize: e.target.value };
+                                                            setQuoteDraft({ ...quoteDraft, items: next });
+                                                        }}
+                                                        className="h-8 text-xs mt-0.5"
+                                                    />
+                                                </div>
+                                                <div className="col-span-3 sm:col-span-1">
+                                                    <label className="text-[11px] text-muted-foreground">HSN</label>
+                                                    <Input
+                                                        value={item.hsnCode}
+                                                        onChange={(e) => {
+                                                            const next = [...quoteDraft.items];
+                                                            next[idx] = { ...item, hsnCode: e.target.value };
+                                                            setQuoteDraft({ ...quoteDraft, items: next });
+                                                        }}
+                                                        className="h-8 text-xs mt-0.5"
+                                                    />
+                                                </div>
+                                                <div className="col-span-3 sm:col-span-1">
+                                                    <label className="text-[11px] text-muted-foreground">MOQ</label>
+                                                    <Input
+                                                        type="number"
+                                                        value={item.qty}
+                                                        onChange={(e) => {
+                                                            const next = [...quoteDraft.items];
+                                                            next[idx] = { ...item, qty: Number(e.target.value) || 0 };
+                                                            setQuoteDraft({ ...quoteDraft, items: next });
+                                                        }}
+                                                        className="h-8 text-xs mt-0.5"
+                                                    />
+                                                </div>
+                                                <div className="col-span-5 sm:col-span-2">
+                                                    <label className="text-[11px] text-muted-foreground">Rate (Rs.)</label>
+                                                    <Input
+                                                        type="number"
+                                                        step="0.01"
+                                                        value={item.unitRate}
+                                                        onChange={(e) => {
+                                                            const next = [...quoteDraft.items];
+                                                            next[idx] = { ...item, unitRate: Number(e.target.value) || 0 };
+                                                            setQuoteDraft({ ...quoteDraft, items: next });
+                                                        }}
+                                                        className="h-8 text-xs mt-0.5"
+                                                    />
+                                                </div>
+                                                <div className="col-span-4 sm:col-span-1">
+                                                    <label className="text-[11px] text-muted-foreground">GST%</label>
+                                                    <Input
+                                                        type="number"
+                                                        value={item.gstPercent}
+                                                        onChange={(e) => {
+                                                            const next = [...quoteDraft.items];
+                                                            next[idx] = { ...item, gstPercent: Number(e.target.value) || 0 };
+                                                            setQuoteDraft({ ...quoteDraft, items: next });
+                                                        }}
+                                                        className="h-8 text-xs mt-0.5"
+                                                    />
+                                                </div>
+                                                <div className="col-span-3 sm:col-span-1 flex justify-end">
+                                                    <Button
+                                                        type="button"
+                                                        size="icon"
+                                                        variant="ghost"
+                                                        disabled={quoteDraft.items.length <= 1}
+                                                        onClick={() => {
+                                                            const next = quoteDraft.items.filter((_, i) => i !== idx);
+                                                            setQuoteDraft({ ...quoteDraft, items: next });
+                                                        }}
+                                                        className="h-8 w-8 text-destructive hover:text-destructive"
+                                                    >
+                                                        <Trash2 className="h-3.5 w-3.5" />
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label className="text-xs font-medium text-muted-foreground">Payment &amp; Terms</label>
+                                        <Input
+                                            value={quoteDraft.paymentTerms || ""}
+                                            onChange={(e) =>
+                                                setQuoteDraft({ ...quoteDraft, paymentTerms: e.target.value })
+                                            }
+                                            className="mt-1"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="text-xs font-medium text-muted-foreground">Delivery Lead Time</label>
+                                        <Input
+                                            value={quoteDraft.deliveryLeadTime || ""}
+                                            onChange={(e) =>
+                                                setQuoteDraft({ ...quoteDraft, deliveryLeadTime: e.target.value })
+                                            }
+                                            className="mt-1"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="rounded-lg border border-border bg-muted/30 p-3 flex flex-wrap items-center justify-between gap-4 text-sm">
+                                    <div className="space-y-0.5">
+                                        <p className="text-xs text-muted-foreground">
+                                            Subtotal: <span className="font-semibold text-foreground">Rs. {totals.subtotal.toFixed(2)}</span>{" "}
+                                            | GST: <span className="font-semibold text-foreground">Rs. {totals.totalGst.toFixed(2)}</span>
+                                        </p>
+                                    </div>
+                                    <div className="text-base font-bold text-foreground">
+                                        Grand Total: <span className="text-orange-600 dark:text-orange-400">Rs. {totals.grandTotal.toFixed(2)}</span>
+                                    </div>
+                                </div>
+
+                                <DialogFooter className="gap-2 sm:justify-between">
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={async () => {
+                                            const summary = formatQuotationWhatsAppSummary(quoteDraft);
+                                            await navigator.clipboard.writeText(summary);
+                                            toast.success("WhatsApp quotation summary copied");
+                                        }}
+                                    >
+                                        <Copy className="h-4 w-4 mr-2" />
+                                        Copy WhatsApp Summary
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        className="button-primary"
+                                        onClick={() => {
+                                            generateQuotationPDF(quoteDraft);
+                                            toast.success("Downloaded Proforma Quotation PDF");
+                                        }}
+                                    >
+                                        <Download className="h-4 w-4 mr-2" />
+                                        Download Proforma PDF
+                                    </Button>
+                                </DialogFooter>
+                            </div>
+                        );
+                    })()}
+                </DialogContent>
+            </Dialog>
 
             <style jsx>{`
                 .animate-enter {

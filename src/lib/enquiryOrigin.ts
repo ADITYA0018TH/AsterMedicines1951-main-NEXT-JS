@@ -1,6 +1,6 @@
 const storageKey = "aster-enquiry-entry-v1";
 export const leadSources = ["Google referral", "Other referral", "Campaign", "Direct or unknown"] as const;
-export const publicEntryPath = /^\/(?:products(?:\/[a-z0-9-]+)?|manufacturing\/[a-z0-9-]+|blog(?:\/[a-z0-9-]+)?|contact|about)?$/;
+export const publicEntryPath = /^\/(?:products(?:\/[a-z0-9-]+)?|product-issues|manufacturing\/[a-z0-9-]+|blog(?:\/[a-z0-9-]+)?|contact|about)?$/;
 
 export function enquiryOrigin() {
   if (typeof window === "undefined") return {};

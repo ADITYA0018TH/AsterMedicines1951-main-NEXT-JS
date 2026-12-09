@@ -33,14 +33,30 @@ import {
     SlidersHorizontal,
     AlertTriangle,
     PackageCheck,
+    QrCode,
+    Copy,
+    ExternalLink,
+    FileSpreadsheet,
 } from "lucide-react";
+import * as XLSX from "xlsx-js-style";
 import { toast } from "sonner";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import AdminProductForm from "@/components/AdminProductForm";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/dialog";
+import { generateQrCodeDataUrl, downloadQrCode } from "@/lib/qrCode";
+import { getProductPath } from "@/lib/productSlug";
 
 interface Product {
     _id: string;
+    slug?: string;
     name: string;
     description: string;
     price: number;
@@ -48,13 +64,28 @@ interface Product {
     images: string[];
     stock: number;
     featured: boolean;
+    strengthVariants?: string[];
+    packagingOptions?: string[];
 }
 
 type SortBy = "name-asc" | "name-desc" | "price-asc" | "price-desc" | "stock-asc" | "stock-desc";
 type StockFilter = "all" | "in" | "low" | "out";
 type ExportMode = "all" | "visible" | "selected";
 
-const CSV_HEADERS = ["Name", "Category", "Price", "Stock", "Featured", "Description"];
+const EXCEL_HEADERS = [
+    "ID",
+    "Slug",
+    "Name",
+    "Category",
+    "Price",
+    "Stock",
+    "Featured",
+    "Strengths",
+    "Pack Sizes",
+    "Description",
+];
+
+const SITE_ORIGIN = "https://astermedicines.com";
 
 const AdminProductsContent = () => {
     const queryClient = useQueryClient();
@@ -69,6 +100,32 @@ const AdminProductsContent = () => {
     const [stockFilter, setStockFilter] = useState<StockFilter>("all");
     const [sortBy, setSortBy] = useState<SortBy>("name-asc");
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
+    const [qrProduct, setQrProduct] = useState<Product | null>(null);
+    const [qrPreviewUrl, setQrPreviewUrl] = useState("");
+    const [qrLoading, setQrLoading] = useState(false);
+
+    useEffect(() => {
+        if (!qrProduct) {
+            setQrPreviewUrl("");
+            return;
+        }
+        let cancelled = false;
+        setQrLoading(true);
+        const link = `${SITE_ORIGIN}${getProductPath(qrProduct)}`;
+        generateQrCodeDataUrl(link, { size: 512 })
+            .then((url) => {
+                if (!cancelled) setQrPreviewUrl(url);
+            })
+            .catch(() => {
+                if (!cancelled) toast.error("Failed to generate carton QR code");
+            })
+            .finally(() => {
+                if (!cancelled) setQrLoading(false);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [qrProduct]);
 
     useEffect(() => {
         const timeout = setTimeout(() => {
@@ -205,38 +262,52 @@ const AdminProductsContent = () => {
         setSortBy("name-asc");
     };
 
-    const toCsv = (items: Product[]) => {
-        const escape = (value: string | number | boolean | null | undefined) => {
-            const text = String(value ?? "").replace(/"/g, '""');
-            return `"${text}"`;
-        };
+    const exportExcelWorkbook = (items: Product[], fileName: string) => {
+        const rows = items.map((product) => [
+            product._id,
+            product.slug || "",
+            product.name,
+            product.category,
+            Number(product.price) || 0,
+            Number(product.stock) || 0,
+            product.featured ? "Yes" : "No",
+            (product.strengthVariants || []).join(" | "),
+            (product.packagingOptions || []).join(" | "),
+            product.description || "",
+        ]);
 
-        return [
-            CSV_HEADERS.join(","),
-            ...items.map((product) => [
-                escape(product.name),
-                escape(product.category),
-                product.price,
-                product.stock,
-                product.featured ? "Yes" : "No",
-                escape(product.description),
-            ].join(",")),
-        ].join("\n");
-    };
+        const worksheet = XLSX.utils.aoa_to_sheet([EXCEL_HEADERS, ...rows]);
+        worksheet["!cols"] = [
+            { wch: 26 },
+            { wch: 30 },
+            { wch: 36 },
+            { wch: 24 },
+            { wch: 12 },
+            { wch: 10 },
+            { wch: 10 },
+            { wch: 24 },
+            { wch: 24 },
+            { wch: 52 },
+        ];
 
-    const downloadCsv = (content: string, fileName: string) => {
-        const blob = new Blob([content], { type: "text/csv;charset=utf-8;" });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.setAttribute("href", url);
-        link.setAttribute("download", fileName);
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+        for (let col = 0; col < EXCEL_HEADERS.length; col += 1) {
+            const addr = XLSX.utils.encode_cell({ r: 0, c: col });
+            if (worksheet[addr]) {
+                worksheet[addr].s = {
+                    font: { bold: true, color: { rgb: "FFFFFF" } },
+                    fill: { fgColor: { rgb: "0F172A" } },
+                    alignment: { horizontal: "left", vertical: "center" },
+                };
+            }
+        }
+
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Products");
+        XLSX.writeFile(workbook, fileName);
     };
 
     const fetchAllProducts = async () => {
-        const response = await fetch("/api/products");
+        const response = await fetch("/api/products?limit=500");
         if (!response.ok) throw new Error("Failed to fetch products for export");
         const data = await response.json();
 
@@ -269,13 +340,12 @@ const AdminProductsContent = () => {
                 return;
             }
 
-            const csvContent = toCsv(source);
             const date = new Date().toISOString().split("T")[0];
-            downloadCsv(csvContent, `products_${label}_export_${date}.csv`);
-            toast.success(`Exported ${source.length} products`);
+            exportExcelWorkbook(source, `aster_products_${label}_${date}.xlsx`);
+            toast.success(`Exported ${source.length} product(s) to Excel`);
         } catch (error) {
             console.error(error);
-            toast.error("Failed to export products");
+            toast.error("Failed to export Excel workbook");
         }
     };
 
@@ -312,62 +382,148 @@ const AdminProductsContent = () => {
         }
     };
 
+    const parseTokenList = (raw: unknown): string[] | undefined => {
+        const text = String(raw ?? "").trim();
+        if (!text) return undefined;
+        return text
+            .split(/\||;/)
+            .map((item) => item.trim())
+            .filter(Boolean);
+    };
+
     const handleImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
         if (!file) return;
 
         setImporting(true);
-        const reader = new FileReader();
-        reader.onload = async (e) => {
-            try {
-                const text = e.target?.result as string;
-                const rows = text.split("\n").slice(1).filter((row) => row.trim());
+        try {
+            const buffer = await file.arrayBuffer();
+            const workbook = XLSX.read(buffer, { type: "array" });
+            const firstSheetName = workbook.SheetNames[0];
+            if (!firstSheetName) throw new Error("Empty workbook");
 
-                const newProducts = rows.map((row) => {
-                    const regex = /(?:^|,)(?:"([^"]*)"|([^,]*))/g;
-                    const matches: string[] = [];
-                    let match;
-                    while ((match = regex.exec(row))) {
-                        matches.push(match[1] || match[2] || "");
-                    }
-                    const values = matches.filter((item) => item !== undefined);
-                    const simpleValues = row.split(",").map((value) => value.replace(/^"|"$/g, "").replace(/""/g, '"'));
-                    const data = values.length >= 5 ? values : simpleValues;
+            const rawRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(
+                workbook.Sheets[firstSheetName],
+                { defval: "" }
+            );
 
-                    const featuredToken = (data[4] || "").toLowerCase();
+            const normalizedRows = rawRows
+                .map((raw) => {
+                    const entry: Record<string, unknown> = {};
+                    Object.entries(raw).forEach(([k, v]) => {
+                        entry[k.trim().toLowerCase()] = v;
+                    });
+
+                    const name = String(entry["name"] ?? entry["product"] ?? "").trim();
+                    if (!name) return null;
+
+                    const idVal = String(entry["id"] ?? entry["_id"] ?? "").trim();
+                    const slugVal = String(entry["slug"] ?? "").trim();
+                    const categoryVal = String(entry["category"] ?? "").trim();
+                    const descVal = String(entry["description"] ?? "").trim();
+                    const rawPrice = entry["price"];
+                    const rawStock = entry["stock"];
+                    const rawFeatured = entry["featured"];
+
+                    const parsedPrice =
+                        rawPrice === "" || rawPrice === undefined ? undefined : Number(rawPrice);
+                    const parsedStock =
+                        rawStock === "" || rawStock === undefined ? undefined : Math.trunc(Number(rawStock));
+                    const featuredToken = String(rawFeatured ?? "").trim().toLowerCase();
+                    const parsedFeatured =
+                        featuredToken === ""
+                            ? undefined
+                            : ["yes", "true", "1", "y"].includes(featuredToken);
 
                     return {
-                        name: data[0] || "New Product",
-                        category: data[1] || "Uncategorized",
-                        price: parseFloat(data[2]) || 0,
-                        stock: parseInt(data[3]) || 0,
-                        featured: featuredToken === "yes" || featuredToken === "true" || featuredToken === "1",
-                        description: data[5] || data[4] || "",
-                        images: ["/placeholder.svg"],
+                        ...(idVal ? { id: idVal } : {}),
+                        ...(slugVal ? { slug: slugVal } : {}),
+                        name,
+                        ...(categoryVal ? { category: categoryVal } : {}),
+                        ...(parsedPrice !== undefined && !Number.isNaN(parsedPrice) && parsedPrice >= 0
+                            ? { price: parsedPrice }
+                            : {}),
+                        ...(parsedStock !== undefined && !Number.isNaN(parsedStock) && parsedStock >= 0
+                            ? { stock: parsedStock }
+                            : {}),
+                        ...(parsedFeatured !== undefined ? { featured: parsedFeatured } : {}),
+                        ...(parseTokenList(entry["strengths"] ?? entry["strengthvariants"])
+                            ? { strengthVariants: parseTokenList(entry["strengths"] ?? entry["strengthvariants"]) }
+                            : {}),
+                        ...(parseTokenList(entry["pack sizes"] ?? entry["packagingoptions"])
+                            ? { packagingOptions: parseTokenList(entry["pack sizes"] ?? entry["packagingoptions"]) }
+                            : {}),
+                        ...(descVal ? { description: descVal } : {}),
                     };
-                });
+                })
+                .filter((row): row is NonNullable<typeof row> => row !== null);
 
-                if (newProducts.length === 0) throw new Error("No valid products found");
+            if (normalizedRows.length === 0) {
+                throw new Error("No valid product rows found in sheet");
+            }
 
-                const response = await fetch("/api/products", {
+            const syncResponse = await fetch("/api/admin/products/bulk-sync", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ rows: normalizedRows }),
+            });
+
+            if (!syncResponse.ok) {
+                throw new Error("Bulk sync request failed");
+            }
+
+            const syncResult = (await syncResponse.json()) as {
+                updatedCount: number;
+                unmatched: Array<{
+                    name: string;
+                    category?: string;
+                    price?: number;
+                    stock?: number;
+                    featured?: boolean;
+                    description?: string;
+                    strengthVariants?: string[];
+                    packagingOptions?: string[];
+                }>;
+            };
+
+            let createdCount = 0;
+            if (syncResult.unmatched && syncResult.unmatched.length > 0) {
+                const newPayloads = syncResult.unmatched.map((item) => ({
+                    name: item.name,
+                    category: item.category || "Uncategorized",
+                    price: item.price ?? 0,
+                    stock: item.stock ?? 0,
+                    featured: item.featured ?? false,
+                    description: item.description || `${item.name} pharmaceutical formulation.`,
+                    strengthVariants: item.strengthVariants || [],
+                    packagingOptions: item.packagingOptions || [],
+                    images: ["/placeholder.svg"],
+                }));
+
+                const createResponse = await fetch("/api/products", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(newProducts),
+                    body: JSON.stringify(newPayloads),
                 });
 
-                if (!response.ok) throw new Error("Failed to import products");
-
-                toast.success(`Successfully imported ${newProducts.length} products`);
-                queryClient.invalidateQueries({ queryKey: ["admin-products"] });
-            } catch (error) {
-                console.error(error);
-                toast.error("Failed to import CSV. Format: Name,Category,Price,Stock,Featured,Description");
-            } finally {
-                setImporting(false);
-                event.target.value = "";
+                if (createResponse.ok) {
+                    createdCount = newPayloads.length;
+                }
             }
-        };
-        reader.readAsText(file);
+
+            toast.success(
+                `Bulk sync complete: ${syncResult.updatedCount} updated${
+                    createdCount > 0 ? `, ${createdCount} new created` : ""
+                }.`
+            );
+            queryClient.invalidateQueries({ queryKey: ["admin-products"] });
+        } catch (error) {
+            console.error(error);
+            toast.error("Failed to import Excel/CSV. Include Name, Price, Stock columns.");
+        } finally {
+            setImporting(false);
+            event.target.value = "";
+        }
     };
 
 
@@ -424,17 +580,17 @@ const AdminProductsContent = () => {
                                     Refresh
                                 </Button>
                                 <Button variant="outline" onClick={() => handleExport("visible")} className="gap-2 hidden md:flex">
-                                    <Download className="h-4 w-4" />
-                                    Export Visible
+                                    <FileSpreadsheet className="h-4 w-4" />
+                                    Export Excel
                                 </Button>
                                 <Button variant="outline" onClick={() => handleExport("all")} className="gap-2 hidden md:flex">
                                     <Download className="h-4 w-4" />
-                                    Export All
+                                    Export All (.xlsx)
                                 </Button>
                                 <div className="relative">
                                     <input
                                         type="file"
-                                        accept=".csv"
+                                        accept=".xlsx,.xls,.csv"
                                         onChange={handleImport}
                                         className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                                         disabled={importing}
@@ -443,10 +599,10 @@ const AdminProductsContent = () => {
                                         variant="outline"
                                         className="gap-2"
                                         disabled={importing}
-                                        title="Import CSV"
+                                        title="Bulk Sync or Import Excel / CSV"
                                     >
                                         {importing ? <div className="w-4 h-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <Upload className="h-4 w-4" />}
-                                        Import
+                                        Sync / Import
                                     </Button>
                                 </div>
                             </div>
@@ -636,6 +792,18 @@ const AdminProductsContent = () => {
                                                 </TableCell>
                                                 <TableCell className="text-right">
                                                     <div className="flex justify-end gap-1 sm:gap-2">
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            title="Print Carton QR Code"
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                setQrProduct(product);
+                                                            }}
+                                                            className="text-muted-foreground hover:text-foreground min-w-[44px] min-h-[44px]"
+                                                        >
+                                                            <QrCode className="h-4 w-4" />
+                                                        </Button>
                                                         <AdminProductForm
                                                             product={product}
                                                             triggerClassName="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground text-primary hover:text-primary min-w-[44px] min-h-[44px] h-10 w-10"
@@ -721,6 +889,86 @@ const AdminProductsContent = () => {
                     </div>
                 </div>
             </main>
+
+            <Dialog open={Boolean(qrProduct)} onOpenChange={(open) => !open && setQrProduct(null)}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Carton QR Code</DialogTitle>
+                        <DialogDescription>
+                            Print on outer cartons &amp; ampoule trays to link directly to the verified product page.
+                        </DialogDescription>
+                    </DialogHeader>
+                    {qrProduct && (
+                        <div className="space-y-4">
+                            <div className="rounded-lg border border-border bg-muted/40 p-3">
+                                <p className="text-sm font-semibold text-foreground">{qrProduct.name}</p>
+                                <p className="text-xs font-mono text-muted-foreground break-all mt-1">
+                                    {`${SITE_ORIGIN}${getProductPath(qrProduct)}`}
+                                </p>
+                            </div>
+                            <div className="flex items-center justify-center rounded-xl border border-border bg-white p-5">
+                                {qrLoading ? (
+                                    <div className="h-56 w-56 flex items-center justify-center text-xs text-slate-500">
+                                        Rendering branded QR…
+                                    </div>
+                                ) : qrPreviewUrl ? (
+                                    <Image
+                                        src={qrPreviewUrl}
+                                        alt={`QR code for ${qrProduct.name}`}
+                                        width={224}
+                                        height={224}
+                                        unoptimized
+                                        className="h-56 w-56 object-contain"
+                                    />
+                                ) : null}
+                            </div>
+                            <DialogFooter className="gap-2 sm:justify-between">
+                                <div className="flex gap-2">
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={async () => {
+                                            const link = `${SITE_ORIGIN}${getProductPath(qrProduct)}`;
+                                            await navigator.clipboard.writeText(link);
+                                            toast.success("Product link copied");
+                                        }}
+                                    >
+                                        <Copy className="h-3.5 w-3.5 mr-1.5" />
+                                        Copy URL
+                                    </Button>
+                                    <Link
+                                        href={getProductPath(qrProduct)}
+                                        target="_blank"
+                                        className={buttonVariants({ variant: "outline", size: "sm" })}
+                                    >
+                                        <ExternalLink className="h-3.5 w-3.5 mr-1.5" />
+                                        Open
+                                    </Link>
+                                </div>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    className="button-primary"
+                                    onClick={async () => {
+                                        const link = `${SITE_ORIGIN}${getProductPath(qrProduct)}`;
+                                        const slugName = (qrProduct.slug || qrProduct.name)
+                                            .toLowerCase()
+                                            .replace(/[^a-z0-9]+/g, "-");
+                                        await downloadQrCode(link, `aster-carton-qr-${slugName}.png`, {
+                                            size: 1024,
+                                        });
+                                        toast.success("Downloaded high-res 1024px carton QR PNG");
+                                    }}
+                                >
+                                    <Download className="h-3.5 w-3.5 mr-1.5" />
+                                    Download Print PNG
+                                </Button>
+                            </DialogFooter>
+                        </div>
+                    )}
+                </DialogContent>
+            </Dialog>
 
             <Footer />
 
