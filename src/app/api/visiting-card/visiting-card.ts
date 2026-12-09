@@ -107,7 +107,7 @@ function drawBack(pdf: jsPDF) {
   pdf.setTextColor("#425678").setFont("helvetica", "bold").setFontSize(6.1);
   pdf.text("FACTORY", 5.7, 38, { charSpace: 0.38 });
   pdf.setTextColor(navy).setFont("helvetica", "normal").setFontSize(7.25);
-  pdf.text(["Plot No. E-4(Part), Phase II, Industrial Area,", "Hajipur-844101, Vaishali"], 5.7, 42.6, { lineHeightFactor: 1.35 });
+  pdf.text(["Plot No. E-4(Part), Phase II, Industrial Area,", "Hajipur-844101, Vaishali, Bihar"], 5.7, 42.6, { lineHeightFactor: 1.35 });
 }
 
 export function createVisitingCard(profile?: VisitingCardProfile) {
