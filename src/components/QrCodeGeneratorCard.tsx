@@ -26,13 +26,13 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  MorphingDialog,
+  MorphingDialogClose,
+  MorphingDialogContainer,
+  MorphingDialogContent,
+  MorphingDialogDescription,
+  MorphingDialogTitle,
+} from "@/components/ui/morphing-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
@@ -565,14 +565,22 @@ export default function QrCodeGeneratorCard() {
         </div>
       </CardContent>
 
-      <Dialog open={staffDialogOpen} onOpenChange={setStaffDialogOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Add Team Visiting Card</DialogTitle>
-            <DialogDescription>
-              Generates a downloadable branded PDF visiting card at /vc/&lt;slug&gt; with an Aster QR code.
-            </DialogDescription>
-          </DialogHeader>
+      <MorphingDialog
+        open={staffDialogOpen}
+        onOpenChange={setStaffDialogOpen}
+        transition={{ type: "spring", bounce: 0.05, duration: 0.25 }}
+      >
+        <MorphingDialogContainer>
+          <MorphingDialogContent className="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl border border-border bg-background/95 backdrop-blur-xl p-6 shadow-2xl space-y-4">
+            <MorphingDialogClose className="top-4 right-4 text-muted-foreground hover:text-foreground" />
+            <div className="space-y-1.5 pr-6">
+              <MorphingDialogTitle className="text-lg font-semibold leading-none tracking-tight text-foreground">
+                Add Team Visiting Card
+              </MorphingDialogTitle>
+              <MorphingDialogDescription className="text-sm text-muted-foreground">
+                Generates a downloadable branded PDF visiting card at /vc/&lt;slug&gt; with an Aster QR code.
+              </MorphingDialogDescription>
+            </div>
           <form onSubmit={handleAddStaffCard} className="space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
@@ -667,7 +675,7 @@ export default function QrCodeGeneratorCard() {
                 className="mt-1"
               />
             </div>
-            <DialogFooter className="pt-2">
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end pt-2">
               <Button type="button" variant="outline" onClick={() => setStaffDialogOpen(false)}>
                 Cancel
               </Button>
@@ -675,10 +683,11 @@ export default function QrCodeGeneratorCard() {
                 {staffSaving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
                 Save &amp; Generate QR
               </Button>
-            </DialogFooter>
+            </div>
           </form>
-        </DialogContent>
-      </Dialog>
+          </MorphingDialogContent>
+        </MorphingDialogContainer>
+      </MorphingDialog>
     </Card>
   );
 }

@@ -61,13 +61,13 @@ import {
     SheetTitle,
 } from "@/components/ui/sheet";
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from "@/components/ui/dialog";
+    MorphingDialog,
+    MorphingDialogClose,
+    MorphingDialogContainer,
+    MorphingDialogContent,
+    MorphingDialogDescription,
+    MorphingDialogTitle,
+} from "@/components/ui/morphing-dialog";
 import { Textarea } from "@/components/ui/textarea";
 import {
     computeQuotationTotals,
@@ -1175,14 +1175,22 @@ const AdminMessagesContent = () => {
                 </SheetContent>
             </Sheet>
 
-            <Dialog open={quoteModalOpen} onOpenChange={setQuoteModalOpen}>
-                <DialogContent className="sm:max-w-3xl">
-                    <DialogHeader>
-                        <DialogTitle>1-Click Proforma Quotation Builder</DialogTitle>
-                        <DialogDescription>
-                            Customize itemized pricing, GST, and Patna/Hajipur commercial terms before exporting your branded PDF.
-                        </DialogDescription>
-                    </DialogHeader>
+            <MorphingDialog
+                open={quoteModalOpen}
+                onOpenChange={setQuoteModalOpen}
+                transition={{ type: "spring", bounce: 0.05, duration: 0.25 }}
+            >
+                <MorphingDialogContainer>
+                    <MorphingDialogContent className="relative w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl border border-border bg-background/95 backdrop-blur-xl p-6 shadow-2xl space-y-4">
+                        <MorphingDialogClose className="top-4 right-4 text-muted-foreground hover:text-foreground" />
+                        <div className="space-y-1.5 pr-6">
+                            <MorphingDialogTitle className="text-lg font-semibold leading-none tracking-tight text-foreground">
+                                1-Click Proforma Quotation Builder
+                            </MorphingDialogTitle>
+                            <MorphingDialogDescription className="text-sm text-muted-foreground">
+                                Customize itemized pricing, GST, and Patna/Hajipur commercial terms before exporting your branded PDF.
+                            </MorphingDialogDescription>
+                        </div>
 
                     {quoteDraft && (() => {
                         const totals = computeQuotationTotals(quoteDraft.items);
@@ -1433,7 +1441,7 @@ const AdminMessagesContent = () => {
                                     </div>
                                 </div>
 
-                                <DialogFooter className="gap-2 sm:justify-between">
+                                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
                                     <Button
                                         type="button"
                                         variant="outline"
@@ -1457,12 +1465,13 @@ const AdminMessagesContent = () => {
                                         <Download className="h-4 w-4 mr-2" />
                                         Download Proforma PDF
                                     </Button>
-                                </DialogFooter>
+                                </div>
                             </div>
                         );
                     })()}
-                </DialogContent>
-            </Dialog>
+                    </MorphingDialogContent>
+                </MorphingDialogContainer>
+            </MorphingDialog>
 
             <style jsx>{`
                 .animate-enter {

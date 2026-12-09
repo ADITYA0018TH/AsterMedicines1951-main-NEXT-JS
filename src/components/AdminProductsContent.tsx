@@ -44,13 +44,13 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import AdminProductForm from "@/components/AdminProductForm";
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from "@/components/ui/dialog";
+    MorphingDialog,
+    MorphingDialogClose,
+    MorphingDialogContainer,
+    MorphingDialogContent,
+    MorphingDialogDescription,
+    MorphingDialogTitle,
+} from "@/components/ui/morphing-dialog";
 import { generateQrCodeDataUrl, downloadQrCode } from "@/lib/qrCode";
 import { getProductPath } from "@/lib/productSlug";
 
@@ -890,85 +890,94 @@ const AdminProductsContent = () => {
                 </div>
             </main>
 
-            <Dialog open={Boolean(qrProduct)} onOpenChange={(open) => !open && setQrProduct(null)}>
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>Carton QR Code</DialogTitle>
-                        <DialogDescription>
-                            Print on outer cartons &amp; ampoule trays to link directly to the verified product page.
-                        </DialogDescription>
-                    </DialogHeader>
-                    {qrProduct && (
-                        <div className="space-y-4">
-                            <div className="rounded-lg border border-border bg-muted/40 p-3">
-                                <p className="text-sm font-semibold text-foreground">{qrProduct.name}</p>
-                                <p className="text-xs font-mono text-muted-foreground break-all mt-1">
-                                    {`${SITE_ORIGIN}${getProductPath(qrProduct)}`}
-                                </p>
-                            </div>
-                            <div className="flex items-center justify-center rounded-xl border border-border bg-white p-5">
-                                {qrLoading ? (
-                                    <div className="h-56 w-56 flex items-center justify-center text-xs text-slate-500">
-                                        Rendering branded QR…
+            <MorphingDialog
+                open={Boolean(qrProduct)}
+                onOpenChange={(open) => !open && setQrProduct(null)}
+                transition={{ type: "spring", bounce: 0.05, duration: 0.25 }}
+            >
+                <MorphingDialogContainer>
+                    <MorphingDialogContent className="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl border border-border bg-background/95 backdrop-blur-xl p-6 shadow-2xl space-y-4">
+                        <MorphingDialogClose className="top-4 right-4 text-muted-foreground hover:text-foreground" />
+                        <div className="space-y-1.5 pr-6">
+                            <MorphingDialogTitle className="text-lg font-semibold leading-none tracking-tight text-foreground">
+                                Carton QR Code
+                            </MorphingDialogTitle>
+                            <MorphingDialogDescription className="text-sm text-muted-foreground">
+                                Print on outer cartons &amp; ampoule trays to link directly to the verified product page.
+                            </MorphingDialogDescription>
+                        </div>
+                        {qrProduct && (
+                            <div className="space-y-4">
+                                <div className="rounded-lg border border-border bg-muted/40 p-3">
+                                    <p className="text-sm font-semibold text-foreground">{qrProduct.name}</p>
+                                    <p className="text-xs font-mono text-muted-foreground break-all mt-1">
+                                        {`${SITE_ORIGIN}${getProductPath(qrProduct)}`}
+                                    </p>
+                                </div>
+                                <div className="flex items-center justify-center rounded-xl border border-border bg-white p-5">
+                                    {qrLoading ? (
+                                        <div className="h-56 w-56 flex items-center justify-center text-xs text-slate-500">
+                                            Rendering branded QR…
+                                        </div>
+                                    ) : qrPreviewUrl ? (
+                                        <Image
+                                            src={qrPreviewUrl}
+                                            alt={`QR code for ${qrProduct.name}`}
+                                            width={224}
+                                            height={224}
+                                            unoptimized
+                                            className="h-56 w-56 object-contain"
+                                        />
+                                    ) : null}
+                                </div>
+                                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
+                                    <div className="flex gap-2">
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={async () => {
+                                                const link = `${SITE_ORIGIN}${getProductPath(qrProduct)}`;
+                                                await navigator.clipboard.writeText(link);
+                                                toast.success("Product link copied");
+                                            }}
+                                        >
+                                            <Copy className="h-3.5 w-3.5 mr-1.5" />
+                                            Copy URL
+                                        </Button>
+                                        <Link
+                                            href={getProductPath(qrProduct)}
+                                            target="_blank"
+                                            className={buttonVariants({ variant: "outline", size: "sm" })}
+                                        >
+                                            <ExternalLink className="h-3.5 w-3.5 mr-1.5" />
+                                            Open
+                                        </Link>
                                     </div>
-                                ) : qrPreviewUrl ? (
-                                    <Image
-                                        src={qrPreviewUrl}
-                                        alt={`QR code for ${qrProduct.name}`}
-                                        width={224}
-                                        height={224}
-                                        unoptimized
-                                        className="h-56 w-56 object-contain"
-                                    />
-                                ) : null}
-                            </div>
-                            <DialogFooter className="gap-2 sm:justify-between">
-                                <div className="flex gap-2">
                                     <Button
                                         type="button"
-                                        variant="outline"
                                         size="sm"
+                                        className="button-primary"
                                         onClick={async () => {
                                             const link = `${SITE_ORIGIN}${getProductPath(qrProduct)}`;
-                                            await navigator.clipboard.writeText(link);
-                                            toast.success("Product link copied");
+                                            const slugName = (qrProduct.slug || qrProduct.name)
+                                                .toLowerCase()
+                                                .replace(/[^a-z0-9]+/g, "-");
+                                            await downloadQrCode(link, `aster-carton-qr-${slugName}.png`, {
+                                                size: 1024,
+                                            });
+                                            toast.success("Downloaded high-res 1024px carton QR PNG");
                                         }}
                                     >
-                                        <Copy className="h-3.5 w-3.5 mr-1.5" />
-                                        Copy URL
+                                        <Download className="h-3.5 w-3.5 mr-1.5" />
+                                        Download Print PNG
                                     </Button>
-                                    <Link
-                                        href={getProductPath(qrProduct)}
-                                        target="_blank"
-                                        className={buttonVariants({ variant: "outline", size: "sm" })}
-                                    >
-                                        <ExternalLink className="h-3.5 w-3.5 mr-1.5" />
-                                        Open
-                                    </Link>
                                 </div>
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    className="button-primary"
-                                    onClick={async () => {
-                                        const link = `${SITE_ORIGIN}${getProductPath(qrProduct)}`;
-                                        const slugName = (qrProduct.slug || qrProduct.name)
-                                            .toLowerCase()
-                                            .replace(/[^a-z0-9]+/g, "-");
-                                        await downloadQrCode(link, `aster-carton-qr-${slugName}.png`, {
-                                            size: 1024,
-                                        });
-                                        toast.success("Downloaded high-res 1024px carton QR PNG");
-                                    }}
-                                >
-                                    <Download className="h-3.5 w-3.5 mr-1.5" />
-                                    Download Print PNG
-                                </Button>
-                            </DialogFooter>
-                        </div>
-                    )}
-                </DialogContent>
-            </Dialog>
+                            </div>
+                        )}
+                    </MorphingDialogContent>
+                </MorphingDialogContainer>
+            </MorphingDialog>
 
             <Footer />
 

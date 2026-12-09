@@ -45,15 +45,32 @@ export function useMorphingDialog() {
 export type MorphingDialogProviderProps = {
     children: React.ReactNode;
     transition?: Transition;
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
 };
 
 function MorphingDialogProvider({
     children,
     transition,
+    open,
+    onOpenChange,
 }: MorphingDialogProviderProps) {
-    const [isOpen, setIsOpen] = useState(false);
+    const [internalOpen, setInternalOpen] = useState(false);
     const uniqueId = useId();
     const triggerRef = useRef<HTMLButtonElement>(null!);
+    const isControlled = open !== undefined;
+    const isOpen = isControlled ? open : internalOpen;
+
+    const setIsOpen: React.Dispatch<React.SetStateAction<boolean>> = useCallback(
+        (value) => {
+            const nextValue = typeof value === 'function' ? value(isOpen) : value;
+            if (!isControlled) {
+                setInternalOpen(nextValue);
+            }
+            onOpenChange?.(nextValue);
+        },
+        [isControlled, isOpen, onOpenChange]
+    );
 
     const contextValue = useMemo(
         () => ({
@@ -62,7 +79,7 @@ function MorphingDialogProvider({
             uniqueId,
             triggerRef,
         }),
-        [isOpen, uniqueId]
+        [isOpen, setIsOpen, uniqueId]
     );
 
     return (
@@ -75,12 +92,14 @@ function MorphingDialogProvider({
 export type MorphingDialogProps = {
     children: React.ReactNode;
     transition?: Transition;
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
 };
 
-function MorphingDialog({ children, transition }: MorphingDialogProps) {
+function MorphingDialog({ children, transition, open, onOpenChange }: MorphingDialogProps) {
     return (
-        <MorphingDialogProvider>
-            <MotionConfig transition={transition}>{children}</MotionConfig>
+        <MorphingDialogProvider transition={transition} open={open} onOpenChange={onOpenChange}>
+            {children}
         </MorphingDialogProvider>
     );
 }
@@ -260,7 +279,7 @@ function MorphingDialogContainer({ children }: MorphingDialogContainerProps) {
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                     />
-                    <div className='fixed inset-0 z-50 flex items-center justify-center'>
+                    <div className='fixed inset-0 z-50 flex items-center justify-center p-4'>
                         {children}
                     </div>
                 </>
