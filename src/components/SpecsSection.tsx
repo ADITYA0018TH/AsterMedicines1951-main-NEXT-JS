@@ -22,7 +22,39 @@ interface SpecsSectionProps {
 
 export default function SpecsSection({ products = [] }: SpecsSectionProps) {
   const interactiveCartons = useMemo(() => {
-    const items: { id: string; label: string; sub: string; carton: ProductCarton; href: string }[] = [
+    const dynamicItems: { id: string; label: string; sub: string; carton: ProductCarton; href: string }[] = [];
+
+    for (const product of products) {
+      const explicitCarton = product.carton ?? getProductCarton(product);
+      const variantWithCarton = product.packVariants?.find((v) => Boolean(v.carton));
+      const resolvedCarton = explicitCarton ?? variantWithCarton?.carton ?? null;
+
+      if (!resolvedCarton) continue;
+
+      dynamicItems.push({
+        id: product.id,
+        label: product.name,
+        sub:
+          resolvedCarton.packLabel ||
+          variantWithCarton?.label ||
+          product.composition ||
+          product.category,
+        carton: resolvedCarton,
+        href: getProductPath(product),
+      });
+    }
+
+    if (dynamicItems.length > 0) {
+      // Show featured products first so newly added featured 3D cartons lead the selector
+      return dynamicItems.sort((a, b) => {
+        const prodA = products.find((p) => p.id === a.id);
+        const prodB = products.find((p) => p.id === b.id);
+        return Number(Boolean(prodB?.featured)) - Number(Boolean(prodA?.featured));
+      });
+    }
+
+    // Fallback when catalogue query returns no carton-configured items
+    return [
       {
         id: "dexa",
         label: "A-Dexa 4 mg/mL",
@@ -38,24 +70,10 @@ export default function SpecsSection({ products = [] }: SpecsSectionProps) {
         href: "/products/phenovil-injection",
       },
     ];
-    const oilCarton = getProductCarton({
-      name: "Aster AD Vitamin Baby Massage Oil 100ml",
-      slug: "aster-ad-vitamin-baby-massage-oil-100ml",
-    });
-    if (oilCarton) {
-      items.push({
-        id: "adoil",
-        label: "Aster AD Oil 100 mL",
-        sub: "Vitamin Baby Care Pack",
-        carton: oilCarton,
-        href: "/products/aster-ad-vitamin-baby-massage-oil-100ml",
-      });
-    }
-    return items;
-  }, []);
+  }, [products]);
 
   const [selectedCartonIdx, setSelectedCartonIdx] = useState(0);
-  const currentCarton = interactiveCartons[selectedCartonIdx];
+  const currentCarton = interactiveCartons[selectedCartonIdx] ?? interactiveCartons[0];
 
   const highlightedProducts = useMemo(() => {
     const featured = products.filter(p => p.featured);

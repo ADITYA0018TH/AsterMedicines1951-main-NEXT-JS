@@ -52,6 +52,7 @@ import {
     MorphingDialogTitle,
 } from "@/components/ui/morphing-dialog";
 import { generateQrCodeDataUrl, downloadQrCode } from "@/lib/qrCode";
+import { generateQrSheetPDF } from "@/lib/generateQrSheetPDF";
 import { getProductPath } from "@/lib/productSlug";
 
 interface Product {
@@ -103,6 +104,7 @@ const AdminProductsContent = () => {
     const [qrProduct, setQrProduct] = useState<Product | null>(null);
     const [qrPreviewUrl, setQrPreviewUrl] = useState("");
     const [qrLoading, setQrLoading] = useState(false);
+    const [exportingQrSheet, setExportingQrSheet] = useState(false);
 
     useEffect(() => {
         if (!qrProduct) {
@@ -379,6 +381,34 @@ const AdminProductsContent = () => {
         } catch (error) {
             console.error(error);
             toast.error("Bulk delete failed");
+        }
+    };
+
+    const handleExportQrSheet = async () => {
+        const selected = displayedProducts.filter((product) =>
+            selectedIds.includes(product._id)
+        );
+        if (!selected.length) {
+            toast.info("Select one or more products first");
+            return;
+        }
+        setExportingQrSheet(true);
+        try {
+            await generateQrSheetPDF(
+                selected.map((p) => ({
+                    id: p._id,
+                    slug: p.slug,
+                    name: p.name,
+                    category: p.category,
+                    packagingOptions: p.packagingOptions,
+                }))
+            );
+            toast.success(`Exported A4 Carton QR Sticker Sheet (${selected.length} SKUs)`);
+        } catch (error) {
+            console.error(error);
+            toast.error("Failed to generate A4 QR sticker sheet");
+        } finally {
+            setExportingQrSheet(false);
         }
     };
 
@@ -706,7 +736,20 @@ const AdminProductsContent = () => {
                                 </div>
 
                                 {selectedIds.length > 0 && (
-                                    <div className="flex items-center gap-2">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <Button
+                                            variant="outline"
+                                            onClick={handleExportQrSheet}
+                                            disabled={exportingQrSheet}
+                                            className="gap-1.5"
+                                        >
+                                            {exportingQrSheet ? (
+                                                <div className="w-3.5 h-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                                            ) : (
+                                                <QrCode className="h-4 w-4" />
+                                            )}
+                                            Export QR Sheet (PDF)
+                                        </Button>
                                         <Button variant="outline" onClick={() => handleExport("selected")}>Export Selected</Button>
                                         <Button variant="destructive" onClick={handleBulkDelete}>Delete Selected</Button>
                                     </div>
