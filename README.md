@@ -233,9 +233,12 @@ npm run lint
 | `CRON_SECRET` | ✅ (order summary) | Secret Vercel Cron sends as `Authorization: Bearer …`. The daily order summary refuses to run without it |
 | `ORDER_SUMMARY_TO` | Optional | Comma-separated emails for the daily order summary (default `ADMIN_EMAIL`) |
 | `ORDER_AUTO_APPROVE` | Optional | `true` auto-approves clean text orders from known parties. Default: every order waits for review |
-| `WHATSAPP_VERIFY_TOKEN` | Phase 3 | Webhook verify token for the WhatsApp Cloud API (not used yet) |
-| `WHATSAPP_APP_SECRET` | Phase 3 | Meta app secret for `X-Hub-Signature-256` checks (not used yet) |
-| `WHATSAPP_ACCESS_TOKEN` | Phase 3 | Graph API token for downloading order photos (not used yet) |
+| `WHATSAPP_VERIFY_TOKEN` | ✅ (WhatsApp) | Any long random string you choose; paste the same value as the Verify token when saving the webhook in Meta |
+| `WHATSAPP_APP_SECRET` | ✅ (WhatsApp) | Meta app → App settings → Basic → App secret. Every webhook call is checked against it |
+| `WHATSAPP_ACCESS_TOKEN` | ✅ (WhatsApp) | Permanent system-user token with `whatsapp_business_messaging`. Used to download photos and send replies |
+| `WHATSAPP_GRAPH_VERSION` | Optional | Graph API version (default `v21.0`) |
+
+**WhatsApp webhook:** `https://<your-domain>/api/whatsapp/webhook`, subscribe to the `messages` field. Text, photo (JPEG/PNG/WebP) and PDF orders become orders with source `whatsapp`; the party gets an acknowledgement with the order number. Repeated deliveries of the same message are ignored.
 
 ### Example `.env.local`
 
