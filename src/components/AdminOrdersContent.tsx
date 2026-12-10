@@ -32,7 +32,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { buildPartyMatrix, buildPartyMatrixSheet } from "@/lib/orderExport";
+import { buildPartyMatrix, buildPartyMatrixSheet, writeWorkbookWithFrozenFirstSheet } from "@/lib/orderExport";
 
 // ---------- types ----------
 
@@ -431,7 +431,14 @@ const AdminOrdersContent = () => {
             XLSX.utils.book_append_sheet(wb, wsParty, "Party Orders");
             XLSX.utils.book_append_sheet(wb, wsOrders, "Orders");
             XLSX.utils.book_append_sheet(wb, wsItems, "Items");
-            XLSX.writeFile(wb, `aster_orders_${format(new Date(), "yyyy-MM-dd_HH-mm")}.xlsx`);
+            const blob = new Blob([writeWorkbookWithFrozenFirstSheet(wb) as BlobPart], {
+                type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = `aster_orders_${format(new Date(), "yyyy-MM-dd_HH-mm")}.xlsx`;
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(link.href), 1000);
         } catch (e) {
             toast.error((e as Error).message);
         } finally {

@@ -38,3 +38,16 @@ describe("buildPartyMatrix", () => {
     expect(ws["!ref"]).toBe("A1:G5");
   });
 });
+
+describe("writeWorkbookWithFrozenFirstSheet", () => {
+  it("freezes the S.No. and Item Description columns", async () => {
+    const XLSX = (await import("xlsx-js-style")).default;
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["a"]]), "S");
+    const { writeWorkbookWithFrozenFirstSheet } = await import("@/lib/orderExport");
+    const cfb = XLSX.CFB.read(writeWorkbookWithFrozenFirstSheet(wb), { type: "array" });
+    const xml = new TextDecoder().decode(XLSX.CFB.find(cfb, "/xl/worksheets/sheet1.xml")!.content as Uint8Array);
+    expect(xml).toContain('<pane xSplit="2" ySplit="2" topLeftCell="C3"');
+    expect(XLSX.read(writeWorkbookWithFrozenFirstSheet(wb)).SheetNames).toEqual(["S"]);
+  });
+});

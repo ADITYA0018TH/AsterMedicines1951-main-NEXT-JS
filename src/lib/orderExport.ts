@@ -145,3 +145,23 @@ export function buildPartyMatrixSheet(matrix: PartyMatrix, dateLabel: string): X
     ws["!rows"] = [{ hpt: 32 }, { hpt: 30 }];
     return ws;
 }
+
+/**
+ * xlsx-js-style can't write frozen panes, so add them to the finished file:
+ * freezes columns A-B (S.No., Item Description) and the two header rows of the first sheet.
+ */
+export function writeWorkbookWithFrozenFirstSheet(wb: XLSX.WorkBook): Uint8Array {
+    const data = new Uint8Array(XLSX.write(wb, { type: "array", bookType: "xlsx" }) as ArrayBuffer);
+    const cfb = XLSX.CFB.read(data, { type: "array" });
+    const entry = XLSX.CFB.find(cfb, "/xl/worksheets/sheet1.xml");
+    if (!entry?.content) return data;
+    const xml = new TextDecoder().decode(entry.content as Uint8Array);
+    const pane =
+        '<sheetView workbookViewId="0"><pane xSplit="2" ySplit="2" topLeftCell="C3" activePane="bottomRight" state="frozen"/>' +
+        '<selection pane="topRight"/><selection pane="bottomLeft"/><selection pane="bottomRight" activeCell="C3" sqref="C3"/></sheetView>';
+    const patched = xml.replace(/<sheetView workbookViewId="0"\s*\/>/, pane);
+    if (patched === xml) return data;
+    entry.content = new TextEncoder().encode(patched);
+    entry.size = (entry.content as Uint8Array).length;
+    return new Uint8Array(XLSX.CFB.write(cfb, { fileType: "zip", type: "array" }) as ArrayBuffer);
+}
