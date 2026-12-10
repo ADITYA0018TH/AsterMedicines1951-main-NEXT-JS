@@ -225,6 +225,12 @@ npm run lint
 | `NEXT_PUBLIC_APP_URL` | Optional | Public base URL helper |
 | `PRODUCT_SLUG_BACKFILL_SECRET` | Optional (recommended) | Secret key required for slug backfill maintenance endpoint |
 | `VERCEL_URL` | Auto | Runtime host on Vercel |
+| `GEMINI_API_KEY` | Optional | Google AI Studio key. Lets WhatsApp orders be read by Gemini, including photos. Without it, text orders use the rule-based parser and photo orders need manual items |
+| `GEMINI_MODEL` | Optional | Gemini model for order reading (default `gemini-2.5-flash`) |
+| `ORDER_AUTO_APPROVE` | Optional | `true` auto-approves clean text orders from known parties. Default: every order waits for review |
+| `WHATSAPP_VERIFY_TOKEN` | Phase 3 | Webhook verify token for the WhatsApp Cloud API (not used yet) |
+| `WHATSAPP_APP_SECRET` | Phase 3 | Meta app secret for `X-Hub-Signature-256` checks (not used yet) |
+| `WHATSAPP_ACCESS_TOKEN` | Phase 3 | Graph API token for downloading order photos (not used yet) |
 
 ### Example `.env.local`
 
@@ -250,6 +256,11 @@ CLOUDINARY_API_SECRET=your_secret
 
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 PRODUCT_SLUG_BACKFILL_SECRET=replace_with_long_random_secret
+
+# WhatsApp orders (optional)
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-2.5-flash
+ORDER_AUTO_APPROVE=false
 ```
 
 ---
@@ -280,6 +291,7 @@ PRODUCT_SLUG_BACKFILL_SECRET=replace_with_long_random_secret
 | `/admin/dashboard` | Admin overview |
 | `/admin/products` | Product management |
 | `/admin/messages` | Inquiry/message management |
+| `/admin/orders` | WhatsApp order entry, review, approval, party rates and Excel export |
 | `/admin/visitors` | Visitor analytics |
 | `/admin/settings` | Site settings |
 | `/forgot-password` | Reset request |
@@ -296,7 +308,14 @@ PRODUCT_SLUG_BACKFILL_SECRET=replace_with_long_random_secret
 | `PUT` | `/api/products/[id]` | Update product |
 | `DELETE` | `/api/products/[id]` | Delete product |
 | `GET` | `/api/categories` | List categories |
-| `POST` | `/api/contact` | Save inquiry payload |
+| `POST` | `/api/contact` | Save inquiry payload (public) |
+| `GET / PATCH` | `/api/contact` | List / update inquiries (admin) |
+| `DELETE` | `/api/contact/[id]` | Delete inquiry (admin) |
+| `POST` | `/api/contact/bulk` | Bulk delete / status update (admin) |
+| `GET / POST` | `/api/admin/orders` | List orders (`status`, `search`, `from`, `to`, `page`) / create from text or photo |
+| `GET / PATCH / DELETE` | `/api/admin/orders/[id]` | Fetch, edit items or party, `approve` / `reject` / `dispatch` / `reopen`, delete |
+| `GET` | `/api/admin/orders/meta` | Products, active parties and AI status for the orders screen |
+| `GET / POST / PATCH` | `/api/admin/parties` | List, add and update parties with approved rates |
 | `POST` | `/api/track-visit` | Save visitor tracking event |
 | `POST` | `/api/upload` | Upload image assets |
 | `GET / PUT` | `/api/settings` | Fetch/update settings |

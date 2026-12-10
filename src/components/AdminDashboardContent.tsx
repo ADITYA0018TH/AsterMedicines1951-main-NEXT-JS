@@ -8,6 +8,7 @@ import {
     BarChart3,
     Bell,
     Box,
+    ClipboardList,
     Download,
     LogOut,
     MessageSquare,
@@ -29,6 +30,7 @@ interface DashboardStats {
     products: number;
     messages: number;
     visitors: number;
+    pendingOrders: number;
     maintenanceMode: boolean;
     updatedAt: string;
 }
@@ -37,6 +39,7 @@ const DEFAULT_STATS: DashboardStats = {
     products: 0,
     messages: 0,
     visitors: 0,
+    pendingOrders: 0,
     maintenanceMode: false,
     updatedAt: "",
 };
@@ -63,6 +66,13 @@ const AdminDashboardContent = () => {
                 description: "Read customer inquiries from the contact form.",
                 icon: MessageSquare,
                 countLabel: `${stats.messages} messages`,
+            },
+            {
+                href: "/admin/orders",
+                title: "WhatsApp Orders",
+                description: "Enter party orders, review matches and rates, approve and export to Excel.",
+                icon: ClipboardList,
+                countLabel: `${stats.pendingOrders} to review`,
             },
             {
                 href: "/admin/visitors",
@@ -136,11 +146,12 @@ const AdminDashboardContent = () => {
         }
 
         try {
-            const [productsRes, messagesRes, visitorsRes, settingsRes] = await Promise.allSettled([
+            const [productsRes, messagesRes, visitorsRes, settingsRes, ordersRes] = await Promise.allSettled([
                 fetch("/api/products?page=1&limit=1"),
                 fetch("/api/contact?page=1&limit=1"),
                 fetch("/api/admin/visitors?page=1&limit=1&excludeBots=true"),
                 fetch("/api/settings"),
+                fetch("/api/admin/orders?status=Review%20Pending&page=1&limit=1"),
             ]);
 
             const productsJson =
@@ -158,6 +169,11 @@ const AdminDashboardContent = () => {
                     ? await visitorsRes.value.json()
                     : null;
 
+            const ordersJson =
+                ordersRes.status === "fulfilled" && ordersRes.value.ok
+                    ? await ordersRes.value.json()
+                    : null;
+
             const settingsJson =
                 settingsRes.status === "fulfilled" && settingsRes.value.ok
                     ? await settingsRes.value.json()
@@ -167,6 +183,7 @@ const AdminDashboardContent = () => {
                 products: getCollectionTotal(productsJson, "products"),
                 messages: getCollectionTotal(messagesJson, "messages"),
                 visitors: getCollectionTotal(visitorsJson, "visitors"),
+                pendingOrders: getCollectionTotal(ordersJson, "orders"),
                 maintenanceMode: Boolean(settingsJson?.maintenanceMode),
                 updatedAt: new Date().toISOString(),
             });

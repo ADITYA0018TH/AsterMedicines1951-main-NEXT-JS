@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
 import { z } from 'zod';
-import { authOptions } from '@/lib/authOptions';
+import { requireAdmin } from '@/lib/adminAuth';
 import connectDB from '@/lib/db';
 import Order, { ORDER_STATUSES } from '@/models/Order';
 import { createOrderFromMessage } from '@/lib/orderProcessing';
@@ -25,8 +24,8 @@ const createSchema = z
   .refine((d) => d.partyId || d.partyName || d.mobileNumber, 'Select a party or enter a name / mobile');
 
 export async function GET(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+  const auth = await requireAdmin();
+  if (auth.response) return auth.response;
 
   try {
     await connectDB();
@@ -76,8 +75,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+  const auth = await requireAdmin();
+  if (auth.response) return auth.response;
 
   try {
     const parsed = createSchema.safeParse(await request.json());

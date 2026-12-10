@@ -39,35 +39,83 @@ export function buildOrderItems(
     // Chat noise: no qty, no rate and no product match.
     if (!product && !line.qty && line.rate === undefined) continue;
 
-    const flags: OrderItemFlag[] = [];
-    if (!product) flags.push('unmatched');
-    else if (score < CONFIDENT_MATCH) flags.push('low-confidence');
-    if (!line.qty) flags.push('no-qty');
-
-    const partyRate = product ? party?.approvedRates?.find((r) => r.productId === product.id)?.rate : undefined;
-    const listPrice = product?.price && product.price > 0 ? product.price : undefined;
-    const approvedRate = partyRate ?? listPrice;
-
-    if (line.rate !== undefined && approvedRate !== undefined && line.rate < approvedRate) {
-      flags.push('below-approved-rate');
-    }
-    const effectiveRate = line.rate ?? approvedRate;
-    if (effectiveRate === undefined) flags.push('no-rate');
-
-    items.push({
-      rawName: line.rawName,
-      productId: product?.id,
-      productName: product?.name,
-      matchScore: Math.round(score * 100) / 100,
-      qty: line.qty,
-      rate: line.rate,
-      approvedRate,
-      amount: Math.round((line.qty || 0) * (effectiveRate || 0) * 100) / 100,
-      flags,
-    });
+    items.push(priceItem(line, product, score, party));
   }
 
   return items;
+}
+
+/** Flags, approved rate and amount for one line once its product is known. */
+export function priceItem(
+  line: ExtractedItem,
+  product: MatchableProduct | null,
+  score: number,
+  party?: Pick<IParty, 'approvedRates'> | null
+): IOrderItem {
+  const flags: OrderItemFlag[] = [];
+  if (!product) flags.push('unmatched');
+  else if (score < CONFIDENT_MATCH) flags.push('low-confidence');
+  if (!line.qty) flags.push('no-qty');
+
+  const partyRate = product ? party?.approvedRates?.find((r) => r.productId === product.id)?.rate : undefined;
+  const listPrice = product?.price && product.price > 0 ? product.price : undefined;
+  const approvedRate = partyRate ?? listPrice;
+
+  if (line.rate !== undefined && approvedRate !== undefined && line.rate < approvedRate) {
+    flags.push('below-approved-rate');
+  }
+  const effectiveRate = line.rate ?? approvedRate;
+  if (effectiveRate === undefined) flags.push('no-rate');
+
+  return {
+    rawName: line.rawName,
+    productId: product?.id,
+    productName: product?.name,
+    matchScore: Math.round(score * 100) / 100,
+    qty: line.qty,
+    rate: line.rate,
+    approvedRate,
+    amount: Math.round((line.qty || 0) * (effectiveRate || 0) * 100) / 100,
+    flags,
+  };
+}
+
+export interface EditedOrderItem {
+  rawName: string;
+  /** Product picked by the admin. Omit to fuzzy-match rawName again. */
+  productId?: string;
+  qty: number;
+  rate?: number;
+}
+
+/**
+ * Re-price items after an admin edit. A product the admin picked counts as a
+ * confirmed match (score 1); an unknown productId falls back to fuzzy matching.
+ */
+export function repriceEditedItems(
+  edited: EditedOrderItem[],
+  products: MatchableProduct[],
+  party?: Pick<IParty, 'approvedRates'> | null
+): IOrderItem[] {
+  const byId = new Map(products.map((p) => [p.id, p]));
+  return edited.map((line) => {
+    const picked = line.productId ? byId.get(line.productId) : undefined;
+    const { product, score } = picked ? { product: picked, score: 1 } : matchProduct(line.rawName, products);
+    return priceItem({ rawName: line.rawName, qty: line.qty, rate: line.rate }, product, score, party);
+  });
+}
+
+/** Flags that stop an order from being approved until the admin fixes the items. */
+export const BLOCKING_FLAGS: OrderItemFlag[] = ['unmatched', 'low-confidence', 'no-qty'];
+
+export function approvalBlockers(items: IOrderItem[]): string[] {
+  if (items.length === 0) return ['Order has no items'];
+  const problems: string[] = [];
+  items.forEach((item, index) => {
+    const blocking = item.flags.filter((f) => BLOCKING_FLAGS.includes(f));
+    if (blocking.length) problems.push(`Item ${index + 1} (${item.rawName}): ${blocking.join(', ')}`);
+  });
+  return problems;
 }
 
 export function decideStatus(items: IOrderItem[], opts: { needsReview?: boolean } = {}): OrderStatus {
