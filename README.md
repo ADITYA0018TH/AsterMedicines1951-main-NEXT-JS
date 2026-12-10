@@ -225,6 +225,9 @@ npm run lint
 | `NEXT_PUBLIC_APP_URL` | Optional | Public base URL helper |
 | `PRODUCT_SLUG_BACKFILL_SECRET` | Optional (recommended) | Secret key required for slug backfill maintenance endpoint |
 | `VERCEL_URL` | Auto | Runtime host on Vercel |
+| `ANTHROPIC_API_KEY` | Optional | Claude API key (console.anthropic.com). When set, WhatsApp orders, photos and PDFs are read by Claude; takes priority over Gemini. Billed per request |
+| `ANTHROPIC_ORDER_MODEL` | Optional | Claude model for order reading (default `claude-opus-5-5`) |
+| `MD_EMAILS` | Optional | Comma-separated logins allowed to approve orders below the approved rate. Unset: any admin can |
 | `GEMINI_API_KEY` | Optional | Google AI Studio key. Lets WhatsApp orders be read by Gemini, including photos. Without it, text orders use the rule-based parser and photo orders need manual items |
 | `GEMINI_MODEL` | Optional | Gemini model for order reading (default `gemini-2.5-flash`) |
 | `CRON_SECRET` | ✅ (order summary) | Secret Vercel Cron sends as `Authorization: Bearer …`. The daily order summary refuses to run without it |
@@ -260,6 +263,8 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
 PRODUCT_SLUG_BACKFILL_SECRET=replace_with_long_random_secret
 
 # WhatsApp orders (optional)
+ANTHROPIC_API_KEY=
+MD_EMAILS=md@example.com
 GEMINI_API_KEY=
 GEMINI_MODEL=gemini-2.5-flash
 ORDER_AUTO_APPROVE=false
@@ -278,6 +283,7 @@ ORDER_SUMMARY_TO=owner@example.com,md@example.com
 | `npm run start` | Start production server |
 | `npm run lint` | Run ESLint checks |
 | `npm test` | Run unit tests (Vitest) |
+| `node --env-file=.env.local scripts/create-admin-user.mjs <email>` | Create an admin login (e.g. for the MD) or reset its password |
 
 ---
 

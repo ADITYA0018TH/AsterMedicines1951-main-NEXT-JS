@@ -37,7 +37,7 @@ export interface IOrder extends Document {
   mobileNumber?: string;
   source: OrderSource;
   /** How the items were read: rules (no AI key) or gemini */
-  extractedBy: 'rules' | 'gemini' | 'manual';
+  extractedBy: 'rules' | 'gemini' | 'claude' | 'manual';
   rawText?: string;
   hasImage: boolean;
   /** Cloudinary public_id of the order photo (stored as an authenticated asset) */
@@ -79,7 +79,7 @@ const OrderSchema = new Schema<IOrder>(
     partyName: { type: String, required: true, maxlength: 150 },
     mobileNumber: String,
     source: { type: String, enum: ORDER_SOURCES, default: 'manual' },
-    extractedBy: { type: String, enum: ['rules', 'gemini', 'manual'], default: 'rules' },
+    extractedBy: { type: String, enum: ['rules', 'gemini', 'claude', 'manual'], default: 'rules' },
     rawText: { type: String, maxlength: 10000 },
     hasImage: { type: Boolean, default: false },
     imagePublicId: String,

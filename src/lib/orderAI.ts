@@ -1,12 +1,14 @@
 /**
  * Optional AI order reader (Google Gemini).
  *
- * Without GEMINI_API_KEY everything still works: text orders are read by the
+ * Provider: ANTHROPIC_API_KEY (Claude) first, else GEMINI_API_KEY.
+ * Without either key everything still works: text orders are read by the
  * rule-based parser and photo orders are saved for manual entry.
  * With a key (free tier from https://aistudio.google.com/apikey), photos and
  * messy text are read by Gemini.
  */
 import { parseOrderText, type ExtractedItem } from '@/lib/orderParser';
+import { extractWithClaude, isClaudeEnabled } from '@/lib/orderClaude';
 
 export interface ExtractionInput {
   text?: string;
@@ -16,13 +18,18 @@ export interface ExtractionInput {
 
 export interface ExtractionResult {
   items: ExtractedItem[];
-  extractedBy: 'rules' | 'gemini' | 'manual';
+  extractedBy: 'rules' | 'gemini' | 'claude' | 'manual';
   /** Shown to the admin, e.g. "Photo saved — add items manually (no AI key)" */
   warning?: string;
 }
 
 export function isAIEnabled(): boolean {
-  return Boolean(process.env.GEMINI_API_KEY);
+  return isClaudeEnabled() || Boolean(process.env.GEMINI_API_KEY);
+}
+
+export function aiProviderName(): 'claude' | 'gemini' | null {
+  if (isClaudeEnabled()) return 'claude';
+  return process.env.GEMINI_API_KEY ? 'gemini' : null;
 }
 
 const PROMPT = `You read purchase orders that Indian pharma distributors send to a medicine manufacturer on WhatsApp.
@@ -82,10 +89,12 @@ async function extractWithGemini(input: ExtractionInput): Promise<ExtractedItem[
 export async function extractOrderItems(input: ExtractionInput): Promise<ExtractionResult> {
   if (isAIEnabled() && (input.image || input.text)) {
     try {
-      const items = await extractWithGemini(input);
-      return { items, extractedBy: 'gemini' };
+      if (isClaudeEnabled()) {
+        return { items: await extractWithClaude(input), extractedBy: 'claude' };
+      }
+      return { items: await extractWithGemini(input), extractedBy: 'gemini' };
     } catch (error) {
-      console.error('Gemini extraction failed, falling back to rules:', error);
+      console.error('AI extraction failed, falling back to rules:', error);
       if (!input.text) {
         return { items: [], extractedBy: 'manual', warning: 'AI could not read the photo — add items manually.' };
       }
@@ -105,6 +114,6 @@ export async function extractOrderItems(input: ExtractionInput): Promise<Extract
   return {
     items: [],
     extractedBy: 'manual',
-    warning: 'Photo order saved. Reading photos needs GEMINI_API_KEY — add items manually for now.',
+    warning: 'Photo order saved. Reading photos needs ANTHROPIC_API_KEY or GEMINI_API_KEY — add items manually for now.',
   };
 }

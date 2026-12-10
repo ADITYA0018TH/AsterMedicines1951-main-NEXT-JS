@@ -18,3 +18,21 @@ export async function requireAdmin(): Promise<AdminCheck> {
   }
   return { session };
 }
+
+/** Emails allowed to approve orders below the approved rate (MD_EMAILS, comma separated). */
+export function mdEmails(): string[] {
+  return (process.env.MD_EMAILS || '')
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+/**
+ * Below-rate orders need MD approval. When MD_EMAILS is not set, every admin
+ * can approve them (the behaviour before this rule existed).
+ */
+export function canApproveRates(session: Session): boolean {
+  const list = mdEmails();
+  if (list.length === 0) return true;
+  return list.includes((session.user.email || '').toLowerCase());
+}

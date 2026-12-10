@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import connectDB from '@/lib/db';
-import { requireAdmin } from '@/lib/adminAuth';
+import { canApproveRates, requireAdmin } from '@/lib/adminAuth';
 import { logAudit } from '@/lib/audit';
 import Order, { type IOrderItem, type OrderStatus } from '@/models/Order';
 import Party, { type IParty } from '@/models/Party';
@@ -133,6 +133,13 @@ export async function PATCH(request: Request, { params }: Params) {
           return NextResponse.json(
             { message: `Fix these items first (${BLOCKING_FLAGS.join(' / ')})`, blockers },
             { status: 422 }
+          );
+        }
+        const belowRate = order.items.some((i: IOrderItem) => i.flags.includes('below-approved-rate'));
+        if (belowRate && !canApproveRates(auth.session)) {
+          return NextResponse.json(
+            { message: 'This order has items below the approved rate. Only the MD can approve it.' },
+            { status: 403 }
           );
         }
         order.status = 'Approved';

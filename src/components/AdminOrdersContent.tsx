@@ -58,7 +58,7 @@ interface Order {
     partyName: string;
     mobileNumber?: string;
     source: "manual" | "whatsapp";
-    extractedBy: "rules" | "gemini" | "manual";
+    extractedBy: "rules" | "gemini" | "claude" | "manual";
     rawText?: string;
     hasImage: boolean;
     imageUrl?: string;
@@ -97,6 +97,9 @@ interface MetaResponse {
     products: ProductOption[];
     parties: PartyOption[];
     aiEnabled: boolean;
+    aiProvider: "claude" | "gemini" | null;
+    canApproveRates: boolean;
+    mdApprovalOn: boolean;
     autoApprove: boolean;
 }
 
@@ -434,6 +437,13 @@ const AdminOrdersContent = () => {
     const selectedParty = parties.find((p) => p._id === editPartyId);
     const editLocked = selected?.status === "Dispatched";
     const busy = updateOrder.isPending || deleteOrder.isPending;
+    // Server decides; this only hides a button the server would refuse.
+    const needsMd =
+        Boolean(selected) &&
+        meta?.canApproveRates === false &&
+        selected!.status !== "Approved" &&
+        selected!.status !== "Dispatched" &&
+        selected!.items.some((i) => i.flags.includes("below-approved-rate"));
 
     return (
         <div className="min-h-screen flex flex-col bg-background">
@@ -449,7 +459,7 @@ const AdminOrdersContent = () => {
                                     WhatsApp <span className="text-pulse-500">Orders</span>
                                 </h1>
                                 <p className="text-sm text-muted-foreground mt-1">
-                                    Order reader: {meta?.aiEnabled ? "Gemini AI (text + photo)" : "Rules (text only — photos need manual items)"}
+                                    Order reader: {meta?.aiEnabled ? `${meta.aiProvider === "claude" ? "Claude" : "Gemini"} AI (text + photo)` : "Rules (text only — photos need manual items)"}
                                     {meta?.autoApprove ? " · Auto-approve ON" : ""}
                                 </p>
                             </div>
@@ -871,7 +881,13 @@ const AdminOrdersContent = () => {
                                             <Save className="h-4 w-4" /> Save
                                         </Button>
                                     )}
-                                    {(selected.status === "Review Pending" ||
+                                    {needsMd && (
+                                        <span className="self-center text-sm text-orange-600">
+                                            Below approved rate: waiting for MD approval
+                                        </span>
+                                    )}
+                                    {!needsMd &&
+                                        (selected.status === "Review Pending" ||
                                         selected.status === "Rate Approval Pending" ||
                                         selected.status === "Rejected") && (
                                         <Button disabled={busy} onClick={() => saveEdits("approve")} className="button-primary gap-2">

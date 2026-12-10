@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
 import connectDB from '@/lib/db';
-import { requireAdmin } from '@/lib/adminAuth';
+import { canApproveRates, mdEmails, requireAdmin } from '@/lib/adminAuth';
 import Party from '@/models/Party';
 import { loadMatchableProducts } from '@/lib/orderProcessing';
-import { isAIEnabled } from '@/lib/orderAI';
+import { aiProviderName, isAIEnabled } from '@/lib/orderAI';
 
 export const runtime = 'nodejs';
 
@@ -29,7 +29,10 @@ export async function GET() {
         approvedRates: p.approvedRates,
       })),
       aiEnabled: isAIEnabled(),
+      aiProvider: aiProviderName(),
       autoApprove: process.env.ORDER_AUTO_APPROVE === 'true',
+      canApproveRates: canApproveRates(auth.session),
+      mdApprovalOn: mdEmails().length > 0,
     });
   } catch (error) {
     console.error('Error fetching order meta:', error);
