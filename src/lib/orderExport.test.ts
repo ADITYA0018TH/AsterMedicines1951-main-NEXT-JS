@@ -33,7 +33,7 @@ describe("buildPartyMatrix", () => {
     expect(ws["A2"].v).toBe("S.No.");
     expect(ws["C1"].v).toBe("Khatri Order");
     expect(ws["E4"]).toMatchObject({ v: 170, f: "SUM(C4:D4)" });
-    expect(ws["G4"]).toMatchObject({ f: "E4-F4" });
+    expect(ws["G4"]).toMatchObject({ f: "E4-N(F4)" });
     expect(ws["F1"].v).toBe("10/12/2026");
     expect(ws["!ref"]).toBe("A1:G5");
   });

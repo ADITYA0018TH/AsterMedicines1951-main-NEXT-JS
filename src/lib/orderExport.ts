@@ -134,13 +134,14 @@ export function buildPartyMatrixSheet(matrix: PartyMatrix, dateLabel: string): X
         set(r, colRemaining, {
             t: "n",
             v: row.total,
-            f: `${letter(colTotal)}${excelRow}-${letter(colStock)}${excelRow}`,
+            // N() treats the blank Stock In Hand cell as 0 instead of #VALUE!
+            f: `${letter(colTotal)}${excelRow}-N(${letter(colStock)}${excelRow})`,
             s: { ...num, alignment: { horizontal: "right", vertical: "center" } },
         });
     });
 
     ws["!ref"] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: 1 + matrix.rows.length, c: colRemaining } });
-    ws["!cols"] = [{ wch: 7 }, { wch: 42 }, ...matrix.parties.map(() => ({ wch: 20 })), { wch: 12 }, { wch: 15 }, { wch: 16 }];
-    ws["!rows"] = [{ hpt: 22 }, { hpt: 30 }];
+    ws["!cols"] = [{ wch: 7 }, { wch: 42 }, ...matrix.parties.map((p) => ({ wch: Math.max(20, p.length + 8) })), { wch: 12 }, { wch: 15 }, { wch: 16 }];
+    ws["!rows"] = [{ hpt: 32 }, { hpt: 30 }];
     return ws;
 }
