@@ -227,6 +227,8 @@ npm run lint
 | `VERCEL_URL` | Auto | Runtime host on Vercel |
 | `GEMINI_API_KEY` | Optional | Google AI Studio key. Lets WhatsApp orders be read by Gemini, including photos. Without it, text orders use the rule-based parser and photo orders need manual items |
 | `GEMINI_MODEL` | Optional | Gemini model for order reading (default `gemini-2.5-flash`) |
+| `CRON_SECRET` | ✅ (order summary) | Secret Vercel Cron sends as `Authorization: Bearer …`. The daily order summary refuses to run without it |
+| `ORDER_SUMMARY_TO` | Optional | Comma-separated emails for the daily order summary (default `ADMIN_EMAIL`) |
 | `ORDER_AUTO_APPROVE` | Optional | `true` auto-approves clean text orders from known parties. Default: every order waits for review |
 | `WHATSAPP_VERIFY_TOKEN` | Phase 3 | Webhook verify token for the WhatsApp Cloud API (not used yet) |
 | `WHATSAPP_APP_SECRET` | Phase 3 | Meta app secret for `X-Hub-Signature-256` checks (not used yet) |
@@ -261,6 +263,8 @@ PRODUCT_SLUG_BACKFILL_SECRET=replace_with_long_random_secret
 GEMINI_API_KEY=
 GEMINI_MODEL=gemini-2.5-flash
 ORDER_AUTO_APPROVE=false
+CRON_SECRET=replace_with_long_random_secret
+ORDER_SUMMARY_TO=owner@example.com,md@example.com
 ```
 
 ---
@@ -273,6 +277,7 @@ ORDER_AUTO_APPROVE=false
 | `npm run build` | Build production bundle |
 | `npm run start` | Start production server |
 | `npm run lint` | Run ESLint checks |
+| `npm test` | Run unit tests (Vitest) |
 
 ---
 
@@ -316,6 +321,7 @@ ORDER_AUTO_APPROVE=false
 | `GET / PATCH / DELETE` | `/api/admin/orders/[id]` | Fetch, edit items or party, `approve` / `reject` / `dispatch` / `reopen`, delete |
 | `GET` | `/api/admin/orders/meta` | Products, active parties and AI status for the orders screen |
 | `GET / POST / PATCH` | `/api/admin/parties` | List, add and update parties with approved rates |
+| `GET` | `/api/cron/order-summary` | Daily order summary email (Vercel Cron, 19:00 IST; needs `CRON_SECRET`; optional `?day=YYYY-MM-DD`) |
 | `POST` | `/api/track-visit` | Save visitor tracking event |
 | `POST` | `/api/upload` | Upload image assets |
 | `GET / PUT` | `/api/settings` | Fetch/update settings |

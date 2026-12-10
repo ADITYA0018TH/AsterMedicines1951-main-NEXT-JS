@@ -40,6 +40,8 @@ export interface IOrder extends Document {
   extractedBy: 'rules' | 'gemini' | 'manual';
   rawText?: string;
   hasImage: boolean;
+  /** Cloudinary public_id of the order photo (stored as an authenticated asset) */
+  imagePublicId?: string;
   whatsappMessageId?: string;
   items: IOrderItem[];
   totalQty: number;
@@ -80,6 +82,7 @@ const OrderSchema = new Schema<IOrder>(
     extractedBy: { type: String, enum: ['rules', 'gemini', 'manual'], default: 'rules' },
     rawText: { type: String, maxlength: 10000 },
     hasImage: { type: Boolean, default: false },
+    imagePublicId: String,
     whatsappMessageId: { type: String, index: true, sparse: true },
     items: { type: [OrderItemSchema], default: [] },
     totalQty: { type: Number, default: 0 },

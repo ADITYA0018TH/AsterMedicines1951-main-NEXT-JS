@@ -4,6 +4,7 @@ import Party, { type IParty } from '@/models/Party';
 import Product from '@/models/Product';
 import { matchProduct, type ExtractedItem, type MatchableProduct } from '@/lib/orderParser';
 import { extractOrderItems, type ExtractionInput } from '@/lib/orderAI';
+import { isImageStorageEnabled, uploadOrderImage } from '@/lib/orderImages';
 
 /** Below this match score the admin must confirm the product. */
 export const CONFIDENT_MATCH = 0.8;
@@ -182,7 +183,22 @@ export async function createOrderFromMessage(input: CreateOrderInput) {
       ? await Order.findOne({ duplicateKey, status: { $ne: 'Rejected' } }, { orderNumber: 1 }).lean<{ orderNumber: string }>()
       : null;
 
-  const notes = [input.notes, extraction.warning, duplicate ? `Possible duplicate of ${duplicate.orderNumber}` : '', !party ? 'Party not in Party Master' : '']
+  let imagePublicId: string | undefined;
+  let imageWarning = '';
+  if (input.image) {
+    if (!isImageStorageEnabled()) {
+      imageWarning = 'Photo not stored (Cloudinary not configured)';
+    } else {
+      try {
+        imagePublicId = await uploadOrderImage(input.image.base64, input.image.mimeType);
+      } catch (error) {
+        console.error('Order photo upload failed:', error);
+        imageWarning = 'Photo upload failed - check the original on WhatsApp';
+      }
+    }
+  }
+
+  const notes = [input.notes, extraction.warning, imageWarning, duplicate ? `Possible duplicate of ${duplicate.orderNumber}` : '', !party ? 'Party not in Party Master' : '']
     .filter(Boolean)
     .join(' · ');
 
@@ -202,6 +218,7 @@ export async function createOrderFromMessage(input: CreateOrderInput) {
         extractedBy: extraction.extractedBy,
         rawText: input.text?.slice(0, 10000),
         hasImage: Boolean(input.image),
+        imagePublicId,
         whatsappMessageId: input.whatsappMessageId,
         items,
         ...computeTotals(items),

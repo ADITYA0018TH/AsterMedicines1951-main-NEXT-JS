@@ -112,3 +112,21 @@ export const sendPasswordResetEmail = async ({
 
   await transporter.sendMail(mailOptions);
 };
+
+export interface SendPlainEmailParams {
+  to: string[];
+  subject: string;
+  html: string;
+  text: string;
+}
+
+export const sendPlainEmail = async ({ to, subject, html, text }: SendPlainEmailParams): Promise<void> => {
+  const transporter = createTransporter();
+  await transporter.sendMail({
+    from: process.env.SMTP_FROM || `"Aster Medicines" <${process.env.SMTP_USER}>`,
+    to: to.join(', '),
+    subject,
+    html,
+    text,
+  });
+};

@@ -4,6 +4,7 @@ import { requireAdmin } from '@/lib/adminAuth';
 import connectDB from '@/lib/db';
 import Order, { ORDER_STATUSES } from '@/models/Order';
 import { createOrderFromMessage } from '@/lib/orderProcessing';
+import { withImageUrl } from '@/lib/orderImages';
 import { escapeRegex, isValidObjectId, sanitizeSearchTerm, toSafeInt } from '@/lib/inputSecurity';
 
 export const runtime = 'nodejs';
@@ -64,7 +65,7 @@ export async function GET(request: Request) {
     ]);
 
     return NextResponse.json({
-      orders,
+      orders: orders.map((o) => withImageUrl(o as { imagePublicId?: string })),
       statusCounts,
       pagination: { total, page, limit, pages: Math.ceil(total / limit) },
     });
@@ -95,7 +96,7 @@ export async function POST(request: Request) {
       notes: d.notes,
     });
 
-    return NextResponse.json({ order }, { status: 201 });
+    return NextResponse.json({ order: withImageUrl(order.toObject()) }, { status: 201 });
   } catch (error) {
     console.error('Error creating order:', error);
     return NextResponse.json({ message: 'Error creating order' }, { status: 500 });

@@ -14,6 +14,7 @@ import {
   repriceEditedItems,
 } from '@/lib/orderProcessing';
 import { isValidObjectId, sanitizeTextForStorage } from '@/lib/inputSecurity';
+import { deleteOrderImage, withImageUrl } from '@/lib/orderImages';
 
 export const runtime = 'nodejs';
 
@@ -53,7 +54,7 @@ export async function GET(_request: Request, { params }: Params) {
   await connectDB();
   const order = await Order.findById(id, { duplicateKey: 0 }).lean();
   if (!order) return NextResponse.json({ message: 'Order not found' }, { status: 404 });
-  return NextResponse.json({ order });
+  return NextResponse.json({ order: withImageUrl(order as { imagePublicId?: string }) });
 }
 
 export async function PATCH(request: Request, { params }: Params) {
@@ -170,7 +171,7 @@ export async function PATCH(request: Request, { params }: Params) {
 
     const result = order.toObject();
     delete (result as { duplicateKey?: string }).duplicateKey;
-    return NextResponse.json({ order: result });
+    return NextResponse.json({ order: withImageUrl(result) });
   } catch (error) {
     console.error('Error updating order:', error);
     return NextResponse.json({ message: 'Error updating order' }, { status: 500 });
@@ -187,12 +188,13 @@ export async function DELETE(_request: Request, { params }: Params) {
 
   try {
     await connectDB();
-    const order = await Order.findById(id, { orderNumber: 1, status: 1, partyName: 1, totalAmount: 1 });
+    const order = await Order.findById(id, { orderNumber: 1, status: 1, partyName: 1, totalAmount: 1, imagePublicId: 1 });
     if (!order) return NextResponse.json({ message: 'Order not found' }, { status: 404 });
     if (order.status === 'Dispatched') {
       return NextResponse.json({ message: 'Dispatched orders cannot be deleted' }, { status: 409 });
     }
     await order.deleteOne();
+    await deleteOrderImage(order.imagePublicId);
 
     await logAudit({
       action: 'order.delete',

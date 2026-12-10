@@ -61,6 +61,7 @@ interface Order {
     extractedBy: "rules" | "gemini" | "manual";
     rawText?: string;
     hasImage: boolean;
+    imageUrl?: string;
     items: OrderItem[];
     totalQty: number;
     totalAmount: number;
@@ -275,7 +276,8 @@ const AdminOrdersContent = () => {
                 body.mobileNumber = formMobile.trim() || undefined;
             }
             if (formImage) {
-                if (formImage.size > 4.5 * 1024 * 1024) throw new Error("Photo too large (max 4.5 MB)");
+                // Vercel caps request bodies at 4.5 MB and base64 adds ~33%.
+                if (formImage.size > 3 * 1024 * 1024) throw new Error("Photo too large (max 3 MB). Send it as a WhatsApp photo, not a document, to shrink it.");
                 body.imageBase64 = await readFileAsBase64(formImage);
                 body.imageMimeType = formImage.type || "image/jpeg";
             }
@@ -534,7 +536,7 @@ const AdminOrdersContent = () => {
                                     {formImage && !meta?.aiEnabled && (
                                         <p className="text-xs text-amber-600 flex items-start gap-1">
                                             <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
-                                            No AI key set: the photo is not read or stored. Add the items yourself after saving.
+                                            No AI key set: the photo is saved but not read. Add the items yourself after saving.
                                         </p>
                                     )}
                                     <Input
@@ -695,7 +697,7 @@ const AdminOrdersContent = () => {
                                 </SheetTitle>
                                 <SheetDescription>
                                     {format(new Date(selected.createdAt), "dd MMM yyyy, HH:mm")} · read by {selected.extractedBy}
-                                    {selected.hasImage ? " · photo order (check the original on WhatsApp)" : ""}
+                                    {selected.hasImage && !selected.imageUrl ? " · photo not stored (check the original on WhatsApp)" : ""}
                                     {selected.approvedBy ? ` · approved by ${selected.approvedBy}` : ""}
                                 </SheetDescription>
                             </SheetHeader>
@@ -725,6 +727,18 @@ const AdminOrdersContent = () => {
                                         ))}
                                     </select>
                                 </label>
+
+                                {selected.imageUrl && (
+                                    <a href={selected.imageUrl} target="_blank" rel="noopener noreferrer" className="block">
+                                        {/* eslint-disable-next-line @next/next/no-img-element -- signed Cloudinary URL, not a static asset */}
+                                        <img
+                                            src={selected.imageUrl}
+                                            alt={`Order photo ${selected.orderNumber}`}
+                                            className="max-h-96 w-full rounded-md border object-contain bg-muted"
+                                        />
+                                        <span className="text-xs text-muted-foreground">Open full size</span>
+                                    </a>
+                                )}
 
                                 {selected.rawText && (
                                     <details className="text-sm">
