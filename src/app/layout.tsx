@@ -3,6 +3,7 @@ import { Inter, Playfair_Display, Roboto_Slab, Saira_Stencil_One } from "next/fo
 import "./globals.css";
 import Providers from "@/components/Providers";
 import { siteName, siteUrl } from "@/lib/pageMetadata";
+import AsterAI from "@/components/AsterAI";
 import VisitorTracker from "@/components/VisitorTracker";
 import GoogleAnalytics from "@/components/GoogleAnalytics";
 import { LanguageProvider } from "@/context/LanguageContext";
@@ -101,6 +102,7 @@ export default function RootLayout({
           <LanguageProvider>
             <VisitorTracker />
             {children}
+            <AsterAI />
           </LanguageProvider>
         </Providers>
       </body>
