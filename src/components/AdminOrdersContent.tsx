@@ -32,6 +32,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { buildPartyMatrix, buildPartyMatrixSheet } from "@/lib/orderExport";
 
 // ---------- types ----------
 
@@ -421,7 +422,11 @@ const AdminOrdersContent = () => {
             boldHeader(wsItems);
             wsItems["!cols"] = [18, 12, 28, 5, 28, 28, 9, 11, 13, 12, 30, 22].map((wch) => ({ wch }));
 
+            const matrix = buildPartyMatrix(res.orders, products);
+            const wsParty = buildPartyMatrixSheet(matrix, format(new Date(), "dd/MM/yyyy"));
+
             const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, wsParty, "Party Orders");
             XLSX.utils.book_append_sheet(wb, wsOrders, "Orders");
             XLSX.utils.book_append_sheet(wb, wsItems, "Items");
             XLSX.writeFile(wb, `aster_orders_${format(new Date(), "yyyy-MM-dd_HH-mm")}.xlsx`);
