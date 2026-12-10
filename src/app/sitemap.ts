@@ -9,7 +9,7 @@ import BlogPost from "@/models/BlogPost";
 export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const pages: MetadataRoute.Sitemap = ["/", "/about", "/products", "/contact", "/blog", ...manufacturingSections.map(p => manufacturingPath(p.slug))]
+  const pages: MetadataRoute.Sitemap = ["/", "/about", "/products", "/contact", "/blog", "/privacy-policy", ...manufacturingSections.map(p => manufacturingPath(p.slug))]
     .map(path => ({ url: new URL(path, siteUrl).href }));
 
   for (const product of await getAllProducts()) {
