@@ -422,7 +422,9 @@ const AdminOrdersContent = () => {
             boldHeader(wsItems);
             wsItems["!cols"] = [18, 12, 28, 5, 28, 28, 9, 11, 13, 12, 30, 22].map((wch) => ({ wch }));
 
-            const matrix = buildPartyMatrix(res.orders, products);
+            // Fresh product list, so products added or deleted since the page opened are right.
+            const freshMeta = await api<MetaResponse>("/api/admin/orders/meta");
+            const matrix = buildPartyMatrix(res.orders, freshMeta.products);
             const wsParty = buildPartyMatrixSheet(matrix, format(new Date(), "dd/MM/yyyy"));
 
             const wb = XLSX.utils.book_new();
