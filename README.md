@@ -235,10 +235,13 @@ npm run lint
 | `ORDER_AUTO_APPROVE` | Optional | `true` auto-approves clean text orders from known parties. Default: every order waits for review |
 | `WHATSAPP_VERIFY_TOKEN` | ✅ (WhatsApp) | Any long random string you choose; paste the same value as the Verify token when saving the webhook in Meta |
 | `WHATSAPP_APP_SECRET` | ✅ (WhatsApp) | Meta app → App settings → Basic → App secret. Every webhook call is checked against it |
-| `WHATSAPP_ACCESS_TOKEN` | ✅ (WhatsApp) | Permanent system-user token with `whatsapp_business_messaging`. Used to download photos and send replies |
+| `WHATSAPP_ACCESS_TOKEN` | Test number only | Permanent system-user token with `whatsapp_business_messaging`. Used to download photos and send replies |
 | `WHATSAPP_GRAPH_VERSION` | Optional | Graph API version (default `v21.0`) |
+| `NEXT_PUBLIC_META_APP_ID` | ✅ (connect number) | Meta app ID, used by the "Connect WhatsApp number" button on `/admin/whatsapp` |
+| `NEXT_PUBLIC_WHATSAPP_CONFIG_ID` | ✅ (connect number) | Facebook Login for Business configuration ID (WhatsApp Embedded Signup) |
+| `WHATSAPP_TOKEN_KEY` | Optional | Key for encrypting the stored WhatsApp token (default: derived from `NEXTAUTH_SECRET`; changing it means reconnecting the number) |
 
-**WhatsApp webhook:** `https://<your-domain>/api/whatsapp/webhook`, subscribe to the `messages` field. Text, photo (JPEG/PNG/WebP) and PDF orders become orders with source `whatsapp`; the party gets an acknowledgement with the order number. Repeated deliveries of the same message are ignored.
+**WhatsApp webhook:** `https://<your-domain>/api/whatsapp/webhook`, subscribe to the `messages` field. Text, photo (JPEG/PNG/WebP) and PDF orders become orders with source `whatsapp`; the party gets an acknowledgement with the order number. Repeated deliveries of the same message are ignored. To use the existing business number (it keeps working in the WhatsApp Business app — "coexistence"), open `/admin/whatsapp` and click **Connect WhatsApp number**; the token Meta returns is stored encrypted in MongoDB. `WHATSAPP_ACCESS_TOKEN` is only needed for Meta's test number.
 
 ### Example `.env.local`
 

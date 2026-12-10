@@ -15,6 +15,7 @@ export type AuditAction =
   | 'order.delete'
   | 'party.create'
   | 'party.update'
+  | 'whatsapp.connect'
   | 'auth.login'
   | 'auth.logout'
   | 'auth.password_reset';

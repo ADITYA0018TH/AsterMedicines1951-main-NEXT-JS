@@ -6,8 +6,13 @@ const GRAPH = () => `https://graph.facebook.com/${process.env.WHATSAPP_GRAPH_VER
 const MAX_MEDIA_BYTES = 10 * 1024 * 1024;
 const ORDER_MEDIA = new Set(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']);
 
+/** Webhook can be verified. The send/download token comes from the connected number or WHATSAPP_ACCESS_TOKEN. */
 export function isWhatsAppConfigured(): boolean {
-  return Boolean(process.env.WHATSAPP_VERIFY_TOKEN && process.env.WHATSAPP_APP_SECRET && process.env.WHATSAPP_ACCESS_TOKEN);
+  return Boolean(process.env.WHATSAPP_VERIFY_TOKEN && process.env.WHATSAPP_APP_SECRET);
+}
+
+export function metaAppId(): string {
+  return process.env.NEXT_PUBLIC_META_APP_ID || '';
 }
 
 /** Checks Meta's X-Hub-Signature-256 header against the raw request body. */
@@ -70,18 +75,19 @@ export function isOrderMedia(mimeType: string): boolean {
   return ORDER_MEDIA.has(mimeType);
 }
 
-async function graph(path: string, init?: RequestInit) {
+async function graph(token: string, path: string, init?: RequestInit) {
+  if (!token) throw new Error('No WhatsApp access token');
   const res = await fetch(path.startsWith('http') ? path : `${GRAPH()}/${path}`, {
     ...init,
-    headers: { Authorization: `Bearer ${process.env.WHATSAPP_ACCESS_TOKEN}`, ...(init?.headers || {}) },
+    headers: { Authorization: `Bearer ${token}`, ...(init?.headers || {}) },
   });
   if (!res.ok) throw new Error(`WhatsApp API ${res.status}: ${(await res.text()).slice(0, 300)}`);
   return res;
 }
 
 /** Downloads a photo or PDF that a party sent. */
-export async function downloadMedia(mediaId: string): Promise<{ base64: string; mimeType: string }> {
-  const info = (await (await graph(encodeURIComponent(mediaId))).json()) as { url?: string; mime_type?: string; file_size?: number };
+export async function downloadMedia(token: string, mediaId: string): Promise<{ base64: string; mimeType: string }> {
+  const info = (await (await graph(token, encodeURIComponent(mediaId))).json()) as { url?: string; mime_type?: string; file_size?: number };
   if (!info.url) throw new Error('WhatsApp media has no URL');
   if (info.file_size && info.file_size > MAX_MEDIA_BYTES) throw new Error('WhatsApp media too large');
   // The media URL must only ever be Meta's CDN; the bearer token goes with it.
@@ -89,24 +95,51 @@ export async function downloadMedia(mediaId: string): Promise<{ base64: string; 
   if (!host.endsWith('.fbsbx.com') && !host.endsWith('.facebook.com') && !host.endsWith('.whatsapp.net')) {
     throw new Error(`Unexpected media host ${host}`);
   }
-  const bytes = Buffer.from(await (await graph(info.url)).arrayBuffer());
+  const bytes = Buffer.from(await (await graph(token, info.url)).arrayBuffer());
   if (bytes.length > MAX_MEDIA_BYTES) throw new Error('WhatsApp media too large');
   return { base64: bytes.toString('base64'), mimeType: (info.mime_type || 'image/jpeg').split(';')[0].trim() };
 }
 
 /** Sends a plain text reply. Free inside the 24h window after the party's message. */
-export async function sendText(phoneNumberId: string, to: string, body: string): Promise<void> {
-  await graph(`${encodeURIComponent(phoneNumberId)}/messages`, {
+export async function sendText(token: string, phoneNumberId: string, to: string, body: string): Promise<void> {
+  await graph(token, `${encodeURIComponent(phoneNumberId)}/messages`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ messaging_product: 'whatsapp', to, type: 'text', text: { body: body.slice(0, 4000) } }),
   });
 }
 
-export async function markRead(phoneNumberId: string, messageId: string): Promise<void> {
-  await graph(`${encodeURIComponent(phoneNumberId)}/messages`, {
+export async function markRead(token: string, phoneNumberId: string, messageId: string): Promise<void> {
+  await graph(token, `${encodeURIComponent(phoneNumberId)}/messages`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ messaging_product: 'whatsapp', status: 'read', message_id: messageId }),
   });
+}
+
+// ---------- Embedded Signup (connect the business number) ----------
+
+/** Swaps the code from the signup popup for a business integration token. */
+export async function exchangeSignupCode(code: string): Promise<string> {
+  const appId = metaAppId();
+  const secret = process.env.WHATSAPP_APP_SECRET || '';
+  if (!appId || !secret) throw new Error('NEXT_PUBLIC_META_APP_ID and WHATSAPP_APP_SECRET must be set');
+  const url = new URL(`${GRAPH()}/oauth/access_token`);
+  url.searchParams.set('client_id', appId);
+  url.searchParams.set('client_secret', secret);
+  url.searchParams.set('code', code);
+  const res = await fetch(url);
+  const body = (await res.json().catch(() => ({}))) as { access_token?: string; error?: { message?: string } };
+  if (!res.ok || !body.access_token) throw new Error(`Token exchange failed: ${body.error?.message || res.status}`);
+  return body.access_token;
+}
+
+/** Makes Meta send this WhatsApp account's messages to our webhook. */
+export async function subscribeAppToWaba(token: string, wabaId: string): Promise<void> {
+  await graph(token, `${encodeURIComponent(wabaId)}/subscribed_apps`, { method: 'POST' });
+}
+
+export async function getPhoneNumberInfo(token: string, phoneNumberId: string) {
+  const res = await graph(token, `${encodeURIComponent(phoneNumberId)}?fields=display_phone_number,verified_name`);
+  return (await res.json()) as { display_phone_number?: string; verified_name?: string };
 }

@@ -481,6 +481,9 @@ const AdminOrdersContent = () => {
                                 <Button variant="outline" onClick={() => router.push("/admin/dashboard")} className="gap-2">
                                     <ArrowLeft className="h-4 w-4" /> Back
                                 </Button>
+                                <Button variant="outline" onClick={() => router.push("/admin/whatsapp")} className="gap-2">
+                                    WhatsApp number
+                                </Button>
                                 <Button variant="outline" onClick={() => setPartiesOpen(true)} className="gap-2">
                                     <Users className="h-4 w-4" /> Parties ({parties.length})
                                 </Button>

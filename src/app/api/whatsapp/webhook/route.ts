@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import connectDB from '@/lib/db';
 import Order from '@/models/Order';
 import { createOrderFromMessage } from '@/lib/orderProcessing';
+import { tokenForPhoneNumber } from '@/lib/whatsappConnection';
 import {
   downloadMedia,
   isOrderMedia,
@@ -59,9 +60,9 @@ export async function POST(request: Request) {
   return NextResponse.json({ ok: true });
 }
 
-async function reply(msg: IncomingMessage, body: string) {
+async function reply(token: string, msg: IncomingMessage, body: string) {
   try {
-    await sendText(msg.phoneNumberId, msg.from, body);
+    await sendText(token, msg.phoneNumberId, msg.from, body);
   } catch (error) {
     console.error('WhatsApp reply failed:', error);
   }
@@ -70,18 +71,23 @@ async function reply(msg: IncomingMessage, body: string) {
 async function handleMessage(msg: IncomingMessage) {
   // Meta can deliver the same message more than once.
   if (await Order.exists({ whatsappMessageId: msg.id })) return;
-  markRead(msg.phoneNumberId, msg.id).catch(() => {});
+  const token = await tokenForPhoneNumber(msg.phoneNumberId);
+  if (!token) {
+    console.error('No WhatsApp token for phone number', msg.phoneNumberId);
+    return;
+  }
+  markRead(token, msg.phoneNumberId, msg.id).catch(() => {});
 
   const text = msg.text?.trim() || '';
   const hasMedia = Boolean(msg.media && isOrderMedia(msg.media.mimeType));
 
   if (!hasMedia && !text) {
-    await reply(msg, 'Aster Medicines: please send your order as a text message or a clear photo/PDF of the order list.');
+    await reply(token, msg, 'Aster Medicines: please send your order as a text message or a clear photo/PDF of the order list.');
     return;
   }
   // Short greetings are not orders.
   if (!hasMedia && /^(hi|hii+|hello|hey|namaste|ok|okay|thanks?|thank you|👍)[\s!.]*$/i.test(text)) {
-    await reply(msg, 'Namaste from Aster Medicines. Send your order list (text or photo) here and we will confirm it.');
+    await reply(token, msg, 'Namaste from Aster Medicines. Send your order list (text or photo) here and we will confirm it.');
     return;
   }
 
@@ -89,12 +95,12 @@ async function handleMessage(msg: IncomingMessage) {
   let note = '';
   if (hasMedia) {
     try {
-      image = await downloadMedia(msg.media!.id);
+      image = await downloadMedia(token, msg.media!.id);
     } catch (error) {
       console.error('WhatsApp media download failed:', error);
       note = 'Photo could not be downloaded - check the original on WhatsApp';
       if (!text) {
-        await reply(msg, 'Aster Medicines: we could not open your photo. Please send it again or type the order.');
+        await reply(token, msg, 'Aster Medicines: we could not open your photo. Please send it again or type the order.');
         return;
       }
     }
@@ -112,6 +118,7 @@ async function handleMessage(msg: IncomingMessage) {
 
   const lines = order.items.length;
   await reply(
+    token,
     msg,
     lines > 0
       ? `Aster Medicines: order received ✅\nOrder no: ${order.orderNumber}\nItems read: ${lines}\nOur team will check and confirm it shortly.`
