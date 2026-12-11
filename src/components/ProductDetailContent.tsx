@@ -23,10 +23,9 @@ import { useTrackProductView } from "@/hooks/useTrackProductView";
 interface ProductDetailContentProps {
     product: Product;
     relatedProducts: Product[];
-    otherPacks: { size: number; href: string }[];
 }
 
-const ProductDetailContent = ({ product, relatedProducts, otherPacks }: ProductDetailContentProps) => {
+const ProductDetailContent = ({ product, relatedProducts }: ProductDetailContentProps) => {
     const family = manufacturingSections.find(page => page.slug === productFamily(product));
     const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
     const packVariants = useMemo(
@@ -219,20 +218,6 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks }: ProductD
                                         </div>
                                     )}
                                 </div>
-                            )}
-                            {otherPacks.length > 0 && (
-                                <nav aria-label="Other bottle sizes" className="flex flex-wrap items-center gap-2.5 text-sm">
-                                    <span className="font-semibold text-muted-foreground">Other bottle sizes:</span>
-                                    {otherPacks.map(pack => (
-                                        <Link
-                                            key={pack.size}
-                                            href={pack.href}
-                                            className="rounded-full border border-border px-3 py-1 text-xs font-medium hover:border-brand-accent hover:text-brand-accent transition-colors"
-                                        >
-                                            {pack.size} mL
-                                        </Link>
-                                    ))}
-                                </nav>
                             )}
                             <div className="space-y-3">
                                 <Button asChild size="lg" className="w-full sm:w-auto h-12 rounded-xl bg-brand-accent hover:bg-brand-accent/90 text-white font-semibold shadow-lg shadow-brand-accent/20">
