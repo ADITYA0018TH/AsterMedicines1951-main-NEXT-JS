@@ -214,14 +214,33 @@ const AdminProductsContent = () => {
         return list;
     }, [products, debouncedSearch, categoryFilter, stockFilter, sortBy]);
 
+    // Each packing is stored inside its product but listed as its own row.
+    const packRowsFor = (product: Product) => {
+        const parentText = `${product.name} ${product.category} ${product.description}`.toLowerCase();
+        return getPackPages(product.packVariants).filter(({ pack }) => {
+            const stock = pack.stock ?? product.stock;
+            if (stockFilter === "in" && stock <= 0) return false;
+            if (stockFilter === "low" && !(stock > 0 && stock < 10)) return false;
+            if (stockFilter === "out" && stock > 0) return false;
+            if (!debouncedSearch || parentText.includes(debouncedSearch)) return true;
+            return `${pack.name || ""} ${pack.label}`.toLowerCase().includes(debouncedSearch);
+        });
+    };
+
+    // Counts include every packing row, not just the products they belong to.
     const metrics = useMemo(() => {
-        const total = displayedProducts.length;
-        const lowStock = displayedProducts.filter((product) => product.stock > 0 && product.stock < 10).length;
-        const outOfStock = displayedProducts.filter((product) => product.stock <= 0).length;
-        const featured = displayedProducts.filter((product) => product.featured).length;
+        const rows = displayedProducts.flatMap((product) => [
+            { stock: product.stock, featured: product.featured },
+            ...packRowsFor(product).map(({ pack }) => ({ stock: pack.stock ?? product.stock, featured: product.featured })),
+        ]);
+        const total = rows.length;
+        const lowStock = rows.filter((row) => row.stock > 0 && row.stock < 10).length;
+        const outOfStock = rows.filter((row) => row.stock <= 0).length;
+        const featured = rows.filter((row) => row.featured).length;
 
         return { total, lowStock, outOfStock, featured };
-    }, [displayedProducts]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [displayedProducts, debouncedSearch, stockFilter]);
 
     useEffect(() => {
         setSelectedIds((prev) => {
@@ -247,19 +266,6 @@ const AdminProductsContent = () => {
         },
         onError: () => toast.error("Failed to delete product"),
     });
-
-    // Each packing is stored inside its product but listed as its own row.
-    const packRowsFor = (product: Product) => {
-        const parentText = `${product.name} ${product.category} ${product.description}`.toLowerCase();
-        return getPackPages(product.packVariants).filter(({ pack }) => {
-            const stock = pack.stock ?? product.stock;
-            if (stockFilter === "in" && stock <= 0) return false;
-            if (stockFilter === "low" && !(stock > 0 && stock < 10)) return false;
-            if (stockFilter === "out" && stock > 0) return false;
-            if (!debouncedSearch || parentText.includes(debouncedSearch)) return true;
-            return `${pack.name || ""} ${pack.label}`.toLowerCase().includes(debouncedSearch);
-        });
-    };
 
     const deletePackMutation = useMutation({
         mutationFn: async ({ product, index }: { product: Product; index: number }) => {
@@ -342,6 +348,37 @@ const AdminProductsContent = () => {
 
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, "Products");
+
+        // Packings get a sheet of their own so Sync / Import (first sheet only) never treats them as new products.
+        const packRows = items.flatMap((product) =>
+            getPackPages(product.packVariants).map(({ pack }) => [
+                product.name,
+                pack.label,
+                pack.name?.trim() || `${product.name} (${pack.label})`,
+                product.category,
+                Number(pack.price ?? product.price) || 0,
+                Number(pack.stock ?? product.stock) || 0,
+                SITE_ORIGIN + getPackPath(product, pack),
+            ])
+        );
+        if (packRows.length) {
+            const packSheet = XLSX.utils.aoa_to_sheet([
+                ["Main Product", "Pack Size", "Packing Name", "Category", "Price", "Stock", "Page"],
+                ...packRows,
+            ]);
+            packSheet["!cols"] = [{ wch: 36 }, { wch: 12 }, { wch: 40 }, { wch: 24 }, { wch: 10 }, { wch: 10 }, { wch: 60 }];
+            for (let col = 0; col < 7; col += 1) {
+                const addr = XLSX.utils.encode_cell({ r: 0, c: col });
+                if (packSheet[addr]) {
+                    packSheet[addr].s = {
+                        font: { bold: true, color: { rgb: "FFFFFF" } },
+                        fill: { fgColor: { rgb: "0F172A" } },
+                        alignment: { horizontal: "left", vertical: "center" },
+                    };
+                }
+            }
+            XLSX.utils.book_append_sheet(workbook, packSheet, "Packings");
+        }
         XLSX.writeFile(workbook, fileName);
     };
 

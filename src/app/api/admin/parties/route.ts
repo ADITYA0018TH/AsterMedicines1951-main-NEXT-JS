@@ -10,7 +10,7 @@ import { escapeRegex, isValidObjectId, sanitizeSearchTerm, sanitizeTextForStorag
 export const runtime = 'nodejs';
 
 const rateSchema = z.object({
-  productId: z.string().max(50),
+  productId: z.string().max(160),
   rate: z.number().min(0).max(10_000_000),
 });
 

@@ -20,7 +20,7 @@ export const runtime = 'nodejs';
 
 const itemSchema = z.object({
   rawName: z.string().trim().min(1).max(300),
-  productId: z.string().max(50).optional(),
+  productId: z.string().max(160).optional(),
   qty: z.number().min(0).max(10_000_000),
   rate: z.number().min(0).max(10_000_000).optional(),
 });

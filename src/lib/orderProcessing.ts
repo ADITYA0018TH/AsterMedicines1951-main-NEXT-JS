@@ -2,6 +2,8 @@ import connectDB from '@/lib/db';
 import Order, { type IOrderItem, type OrderItemFlag, type OrderSource, type OrderStatus } from '@/models/Order';
 import Party, { type IParty } from '@/models/Party';
 import Product from '@/models/Product';
+import { getPackPages } from '@/lib/productSlug';
+import type { ProductPackVariant } from '@/types/product';
 import { matchProduct, type ExtractedItem, type MatchableProduct } from '@/lib/orderParser';
 import { extractOrderItems, type ExtractionInput } from '@/lib/orderAI';
 import { isImageStorageEnabled, uploadOrderImage } from '@/lib/orderImages';
@@ -21,9 +23,31 @@ export function istDayKey(date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(date).replace(/-/g, '');
 }
 
+type StoredProduct = { _id: unknown; name: string; price?: number; packVariants?: ProductPackVariant[] };
+
+/** Id of one packing of a product in orders, party rates and exports: "<productId>~<pack size slug>". */
+export function packProductId(productId: string, packSlug: string): string {
+  return `${productId}~${packSlug}`;
+}
+
+/** Every product, plus each of its packings as an item of its own. */
+export function toMatchableProducts(products: StoredProduct[]): MatchableProduct[] {
+  return products.flatMap((p) => {
+    const id = String(p._id);
+    return [
+      { id, name: p.name, price: p.price },
+      ...getPackPages(p.packVariants).map(({ pack, slug }) => ({
+        id: packProductId(id, slug),
+        name: pack.name?.trim() || `${p.name} ${pack.label.trim()}`,
+        price: pack.price ?? p.price,
+      })),
+    ];
+  });
+}
+
 export async function loadMatchableProducts(): Promise<MatchableProduct[]> {
-  const products = await Product.find({}, { name: 1, price: 1 }).lean<Array<{ _id: unknown; name: string; price?: number }>>();
-  return products.map((p) => ({ id: String(p._id), name: p.name, price: p.price }));
+  const products = await Product.find({}, { name: 1, price: 1, packVariants: 1 }).lean<StoredProduct[]>();
+  return toMatchableProducts(products);
 }
 
 /** Turn extracted lines into priced, matched and flagged order items. */
