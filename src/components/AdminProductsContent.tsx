@@ -53,10 +53,14 @@ import {
 } from "@/components/ui/morphing-dialog";
 import { generateQrCodeDataUrl, downloadQrCode } from "@/lib/qrCode";
 import { generateQrSheetPDF } from "@/lib/generateQrSheetPDF";
-import { getProductPath } from "@/lib/productSlug";
+import { getPackPages, getPackPath, getProductPath } from "@/lib/productSlug";
+import type { ProductPackVariant } from "@/types/product";
 
 interface Product {
     _id: string;
+    packVariants?: ProductPackVariant[];
+    sizeGroup?: string;
+    packLabel?: string;
     slug?: string;
     name: string;
     description: string;
@@ -164,7 +168,8 @@ const AdminProductsContent = () => {
 
         if (debouncedSearch) {
             list = list.filter((product) => {
-                const haystack = `${product.name} ${product.category} ${product.description}`.toLowerCase();
+                const packs = (product.packVariants || []).map(pack => `${pack.name || ""} ${pack.label}`).join(" ");
+                const haystack = `${product.name} ${packs} ${product.category} ${product.description}`.toLowerCase();
                 return haystack.includes(debouncedSearch);
             });
         }
@@ -804,6 +809,24 @@ const AdminProductsContent = () => {
                                                     <div className="min-w-[100px] max-w-[150px] sm:max-w-none">
                                                         {product.name}
                                                     </div>
+                                                    {getPackPages(product.packVariants).length > 0 && (
+                                                        <div className="mt-1.5 flex flex-wrap gap-1.5" aria-label="Packings">
+                                                            {getPackPages(product.packVariants).map(({ pack, slug }) => (
+                                                                <a
+                                                                    key={slug}
+                                                                    href={getPackPath(product, pack)}
+                                                                    target="_blank"
+                                                                    rel="noopener noreferrer"
+                                                                    title={`${pack.name?.trim() || pack.label}: open its page`}
+                                                                    className="inline-flex items-center gap-1 rounded-full border border-border bg-secondary/60 px-2 py-0.5 text-[11px] font-normal text-muted-foreground hover:border-brand-accent hover:text-brand-accent"
+                                                                >
+                                                                    <span className="font-medium text-foreground">{pack.label}</span>
+                                                                    <span>· ₹{pack.price ?? product.price}</span>
+                                                                    <span>· stock {pack.stock ?? product.stock}</span>
+                                                                </a>
+                                                            ))}
+                                                        </div>
+                                                    )}
                                                     <div className="mt-1 flex items-center gap-2">
                                                         {product.featured && (
                                                             <Badge variant="secondary" className="text-[10px] uppercase">Featured</Badge>
