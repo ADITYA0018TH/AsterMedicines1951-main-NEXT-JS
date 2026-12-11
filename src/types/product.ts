@@ -19,6 +19,8 @@ export interface Product {
     packLabel?: string;
     id: string;
     slug?: string;
+    /** Catalogue card for one packing: link to that packing's own page. */
+    path?: string;
     name: string;
     description: string;
     category: string;

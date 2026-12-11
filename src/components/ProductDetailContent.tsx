@@ -16,7 +16,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Product } from "@/types/product";
-import { getPackPages, getPackPath, getProductPath, getProductSlug } from "@/lib/productSlug";
+import { getPackPages, getPackPath, getProductPath, getProductSlug, sizeFromName } from "@/lib/productSlug";
 import { toast } from "sonner";
 import { useTrackProductView } from "@/hooks/useTrackProductView";
 
@@ -36,6 +36,7 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
     const packPages = useMemo(() => getPackPages(product.packVariants), [product.packVariants]);
     const activePack = packPages.find(page => page.slug === activePackSlug)?.pack;
     const heading = activePack ? packHeading(product, activePack) : productHeading(product);
+    const mainSizeLabel = product.packLabel?.trim() || sizeFromName(product.name) || "Standard pack";
 
     const displayProduct = useMemo<Product>(() => {
         if (!activePack) return product;
@@ -171,6 +172,23 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
                             {packPages.length > 0 && (
                                 <nav aria-label="Pack sizes" className="flex flex-wrap items-center gap-2 text-sm">
                                     <span className="font-semibold text-muted-foreground mr-1">Pack sizes:</span>
+                                    {/* The product's own size, on its main page. */}
+                                    {activePackSlug ? (
+                                        <Link
+                                            href={getProductPath(product)}
+                                            scroll={false}
+                                            className="rounded-full border border-border bg-white dark:bg-white/5 px-3.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-brand-accent hover:text-brand-accent"
+                                        >
+                                            {mainSizeLabel}
+                                        </Link>
+                                    ) : (
+                                        <span
+                                            aria-current="page"
+                                            className="rounded-full border border-brand-accent bg-brand-accent px-3.5 py-1 text-xs font-medium text-white shadow-sm"
+                                        >
+                                            {mainSizeLabel}
+                                        </span>
+                                    )}
                                     {packPages.map(({ pack, slug }) => {
                                         const isActive = slug === activePackSlug;
                                         return (

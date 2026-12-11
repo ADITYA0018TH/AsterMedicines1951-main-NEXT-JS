@@ -6,12 +6,16 @@ import { products as staticProducts } from '@/data/products';
 import type { Product as StaticProduct } from '@/data/products';
 import { escapeHtml, isValidObjectId } from '@/lib/inputSecurity';
 import { decodeProductText } from '@/lib/productText';
+import { packHeading } from '@/lib/manufacturing';
 import {
   extractIdentifierFromProductSegment,
   getLegacyProductSlug,
+  getPackPages,
+  getPackPath,
   getProductPath,
   getProductSlug,
   normalizeProductRouteSegment,
+  sizeFromName,
   slugifyProductName,
 } from '@/lib/productSlug';
 
@@ -496,15 +500,6 @@ export async function getAllProductsFull(): Promise<Product[]> {
   }
 }
 
-/** The pack size written in a product name, e.g. "Aster AD Oil – 500 mL" -> "500 mL". */
-export function sizeFromName(name: string): string | null {
-  const matches = [...name.matchAll(/(\d+(?:\.\d+)?)\s*(ml|l|ltr|g|gm|kg|mg|mcg|tablets?|tabs?|capsules?|caps?|vials?|ampoules?)\b/gi)];
-  const last = matches[matches.length - 1];
-  if (!last) return null;
-  const unit = last[2].toLowerCase() === 'ml' ? 'mL' : last[2].toLowerCase() === 'l' ? 'L' : last[2];
-  return `${last[1]} ${unit}`;
-}
-
 /** Separate products linked as other sizes of this product, this one included, smallest first. */
 export async function getLinkedSizes(product: Product): Promise<{ id: string; label: string; href: string }[]> {
   if (!product.sizeGroup) return [];
@@ -526,4 +521,27 @@ export async function getLinkedSizes(product: Product): Promise<{ id: string; la
     console.error('Error loading linked sizes:', error);
     return [];
   }
+}
+
+/**
+ * Catalogue cards: each product, followed by one card per packing that has its
+ * own page, so every size can be found and opened from the catalogue.
+ */
+export function withPackCards(products: Product[]): Product[] {
+  return products.flatMap(product => [
+    product,
+    ...getPackPages(product.packVariants).map(({ pack, slug }) => ({
+      ...product,
+      id: `${product.id}-${slug}`,
+      path: getPackPath(product, pack),
+      name: packHeading(product, pack),
+      images: pack.images?.length ? pack.images : product.images,
+      ...(pack.carton !== undefined ? { carton: pack.carton } : {}),
+      ...(pack.price !== undefined ? { price: pack.price } : {}),
+      ...(pack.stock !== undefined
+        ? { stock: pack.stock, availability: pack.stock > 0 ? 'In Stock' : 'Out of Stock' }
+        : {}),
+      packVariants: [],
+    })),
+  ]);
 }

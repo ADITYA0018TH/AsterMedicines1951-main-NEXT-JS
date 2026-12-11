@@ -2,6 +2,8 @@ type ProductSlugInput = {
   id?: string | number;
   name: string;
   slug?: string | null;
+  /** Set on a catalogue card for one packing: the packing's own page. */
+  path?: string;
 };
 
 const OBJECT_ID_PATTERN = /^[a-f0-9]{24}$/i;
@@ -69,6 +71,7 @@ export function getLegacyProductSlug(
 }
 
 export function getProductPath(product: ProductSlugInput): string {
+  if (product.path) return product.path;
   return `/products/${getProductSlug(product)}`;
 }
 
@@ -122,3 +125,13 @@ export function getPackPages<T extends PackSlugInput>(packs: T[] | undefined): {
   });
   return pages;
 }
+
+/** The pack size written in a product name, e.g. "Aster AD Oil – 500 mL" -> "500 mL". */
+export function sizeFromName(name: string): string | null {
+  const matches = [...name.matchAll(/(\d+(?:\.\d+)?)\s*(ml|l|ltr|g|gm|kg|mg|mcg|tablets?|tabs?|capsules?|caps?|vials?|ampoules?)\b/gi)];
+  const last = matches[matches.length - 1];
+  if (!last) return null;
+  const unit = last[2].toLowerCase() === "ml" ? "mL" : last[2].toLowerCase() === "l" ? "L" : last[2];
+  return `${last[1]} ${unit}`;
+}
+

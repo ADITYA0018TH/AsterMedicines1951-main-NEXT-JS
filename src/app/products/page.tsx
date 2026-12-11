@@ -1,5 +1,5 @@
 import JsonLd from "@/components/JsonLd";
-import { getCatalogueProducts } from "@/lib/products";
+import { getCatalogueProducts, withPackCards } from "@/lib/products";
 import { pageMetadata } from "@/lib/pageMetadata";
 import type { Metadata } from "next";
 import ProductsContent from "@/components/ProductsContent";
@@ -15,7 +15,7 @@ export const metadata: Metadata = pageMetadata(
 export default async function ProductsPage({ searchParams }: {
   searchParams: Promise<{ q?: string; category?: string }>;
 }) {
-  const [products, filters] = await Promise.all([getCatalogueProducts(), searchParams]);
+  const [products, filters] = await Promise.all([getCatalogueProducts().then(withPackCards), searchParams]);
   return (
     <>
       {!filters.q && !filters.category && <JsonLd data={generateProductCatalogData(products)} />}
