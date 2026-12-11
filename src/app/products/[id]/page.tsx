@@ -1,4 +1,4 @@
-import { oilPackSize, procurementSummary, productHeading } from "@/lib/manufacturing";
+import { procurementSummary, productHeading } from "@/lib/manufacturing";
 import { cache } from "react";
 import { pageMetadata } from "@/lib/pageMetadata";
 import type { Metadata } from "next";
@@ -48,16 +48,7 @@ export default async function ProductDetailPage({ params }: Props) {
   }
 
   // Fetch related products for the section
-  const [relatedProducts, catalogue] = await Promise.all([
-    getRelatedProducts(product.category, product.id),
-    oilPackSize(product.name) ? getAllProducts() : Promise.resolve([]),
-  ]);
-  const packs = new Map<number, string>();
-  for (const item of catalogue) {
-    const size = oilPackSize(item.name);
-    if (size && size !== oilPackSize(product.name) && !packs.has(size)) packs.set(size, getProductPath(item));
-  }
-  const otherPacks = Array.from(packs, ([size, href]) => ({ size, href })).sort((a, b) => a.size - b.size);
+  const relatedProducts = await getRelatedProducts(product.category, product.id);
 
   return (
     <>
@@ -70,7 +61,7 @@ export default async function ProductDetailPage({ params }: Props) {
           { name: product.name, item: getProductPath(product) },
         ]}
       />
-      <ProductDetailContent product={product} relatedProducts={relatedProducts} otherPacks={otherPacks} />
+      <ProductDetailContent product={product} relatedProducts={relatedProducts} />
     </>
   );
 }

@@ -28,7 +28,7 @@ export function oilPackSize(name: string) {
 
 export function procurementSummary(product: Product) {
   const size = oilPackSize(product.name);
-  if (size) return `Aster AD Vitamin Baby Massage Oil in a ${size} mL bottle. Compare catalogue pack sizes and enquire about distributor pricing and bulk supply.`;
+  if (size) return `Aster AD Vitamin Baby Massage Oil in a ${size} mL bottle. Enquire about distributor pricing and bulk supply.`;
   if (isAclavVial(product)) return "A-CLAV 1.2 g is the Aster Medicines vial presentation of Amoxicillin and Potassium Clavulanate Injection I.P. Request product specifications or a bulk quotation.";
 }
 
