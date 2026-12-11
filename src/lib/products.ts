@@ -496,6 +496,15 @@ export async function getAllProductsFull(): Promise<Product[]> {
   }
 }
 
+/** The pack size written in a product name, e.g. "Aster AD Oil – 500 mL" -> "500 mL". */
+export function sizeFromName(name: string): string | null {
+  const matches = [...name.matchAll(/(\d+(?:\.\d+)?)\s*(ml|l|ltr|g|gm|kg|mg|mcg|tablets?|tabs?|capsules?|caps?|vials?|ampoules?)\b/gi)];
+  const last = matches[matches.length - 1];
+  if (!last) return null;
+  const unit = last[2].toLowerCase() === 'ml' ? 'mL' : last[2].toLowerCase() === 'l' ? 'L' : last[2];
+  return `${last[1]} ${unit}`;
+}
+
 /** Separate products linked as other sizes of this product, this one included, smallest first. */
 export async function getLinkedSizes(product: Product): Promise<{ id: string; label: string; href: string }[]> {
   if (!product.sizeGroup) return [];
@@ -508,7 +517,7 @@ export async function getLinkedSizes(product: Product): Promise<{ id: string; la
         const record = toProductRecord(member);
         return {
           id: record._id.toString(),
-          label: record.packLabel?.trim() || record.name,
+          label: record.packLabel?.trim() || sizeFromName(record.name) || record.name,
           href: getProductPath({ name: record.name, slug: record.slug }),
         };
       })

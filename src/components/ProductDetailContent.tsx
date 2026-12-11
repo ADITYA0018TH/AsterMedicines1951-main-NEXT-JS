@@ -160,7 +160,7 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
                                         </Badge>
                                     )}
                                 </div>
-                                <h1 className="text-[1.6rem] sm:text-4xl md:text-5xl font-display font-bold text-slate-900 dark:text-white leading-[1.15] break-words">
+                                <h1 className="text-[1.5rem] sm:text-3xl md:text-[2.5rem] font-sans font-semibold tracking-tight [font-variant-numeric:lining-nums] text-slate-900 dark:text-white leading-[1.2] break-words">
                                     {heading}
                                 </h1>
                                 <p className="border-t border-slate-200/70 dark:border-white/10 pt-4 text-sm sm:text-base text-slate-600 dark:text-zinc-300 leading-[1.65] font-normal">
