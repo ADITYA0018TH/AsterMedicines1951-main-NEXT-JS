@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Image as ImageIcon, Layers, PackagePlus, Trash2 } from "lucide-react";
 import CartonEditor from "@/components/CartonEditor";
 import ImageDropzone from "@/components/ImageDropzone";
@@ -24,6 +24,7 @@ interface Props {
   onChange: (variants: ProductPackVariant[]) => void;
   busy: boolean;
   onUploadChange: (busy: boolean) => void;
+  initialIndex?: number;
 }
 
 const fieldInputClass =
@@ -34,8 +35,16 @@ export default function PackVariantsEditor({
   onChange,
   busy,
   onUploadChange,
+  initialIndex,
 }: Props) {
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [activeIndex, setActiveIndex] = useState(initialIndex ?? 0);
+  const cardRef = useRef<HTMLDivElement>(null);
+  // Opened from a packing's row in the product list: bring that packing into view.
+  useEffect(() => {
+    if (initialIndex === undefined) return;
+    const timer = window.setTimeout(() => cardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 350);
+    return () => window.clearTimeout(timer);
+  }, [initialIndex]);
   const enabled = variants.length > 0;
   const safeIndex = Math.min(activeIndex, Math.max(variants.length - 1, 0));
   const current = variants[safeIndex];
@@ -70,7 +79,7 @@ export default function PackVariantsEditor({
   };
 
   return (
-    <Card className="bg-secondary/50 border-border rounded-xl shadow-none">
+    <Card ref={cardRef} className="bg-secondary/50 border-border rounded-xl shadow-none">
       <CardHeader className="p-4 sm:p-5">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">

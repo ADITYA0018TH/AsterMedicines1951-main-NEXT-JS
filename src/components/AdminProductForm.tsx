@@ -60,6 +60,8 @@ interface AdminProductFormProps {
     trigger: React.ReactNode;
     triggerClassName?: string;
     triggerStyle?: React.CSSProperties;
+    /** Open with this packing selected in Different Packings. */
+    initialPackIndex?: number;
 }
 
 function validationMessage(body: { message?: string; errors?: Record<string, { _errors?: string[] } | string[]> }, fallback: string) {
@@ -69,7 +71,7 @@ function validationMessage(body: { message?: string; errors?: Record<string, { _
     return details.join(" · ") || body.message || fallback;
 }
 
-const ProductFormContent = ({ product }: { product?: Product }) => {
+const ProductFormContent = ({ product, initialPackIndex }: { product?: Product; initialPackIndex?: number }) => {
     const { setIsOpen } = useMorphingDialog();
     const queryClient = useQueryClient();
 
@@ -433,6 +435,7 @@ const ProductFormContent = ({ product }: { product?: Product }) => {
                 </div>
                 <CartonEditor carton={carton} onChange={setCarton} busy={uploadingCarton || isSubmitting} onUploadChange={setUploadingCarton} />
                 <PackVariantsEditor
+                    initialIndex={initialPackIndex}
                     variants={packVariants}
                     onChange={setPackVariants}
                     busy={uploadingCarton || isSubmitting}
@@ -511,7 +514,7 @@ const ProductFormContent = ({ product }: { product?: Product }) => {
     );
 };
 
-export default function AdminProductForm({ product, trigger, triggerClassName, triggerStyle }: AdminProductFormProps) {
+export default function AdminProductForm({ product, trigger, triggerClassName, triggerStyle, initialPackIndex }: AdminProductFormProps) {
     return (
         <MorphingDialog transition={{ type: 'spring', bounce: 0.05, duration: 0.25 }}>
             <MorphingDialogTrigger className={triggerClassName} style={triggerStyle}>
@@ -519,7 +522,7 @@ export default function AdminProductForm({ product, trigger, triggerClassName, t
             </MorphingDialogTrigger>
             <MorphingDialogContainer>
                 <MorphingDialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto overflow-x-hidden w-[95vw] sm:w-full rounded-2xl backdrop-blur-xl bg-background/95 border-brand-accent/20 shadow-2xl p-6 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-track]:my-4 [&::-webkit-scrollbar-thumb]:bg-orange-500 [&::-webkit-scrollbar-thumb]:rounded-full">
-                    <ProductFormContent product={product} />
+                    <ProductFormContent product={product} initialPackIndex={initialPackIndex} />
                 </MorphingDialogContent>
             </MorphingDialogContainer>
         </MorphingDialog>

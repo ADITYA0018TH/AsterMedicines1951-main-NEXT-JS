@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -59,6 +59,8 @@ import type { ProductPackVariant } from "@/types/product";
 interface Product {
     _id: string;
     packVariants?: ProductPackVariant[];
+    /** Set on a packing's QR code: the packing's own page. */
+    path?: string;
     sizeGroup?: string;
     packLabel?: string;
     slug?: string;
@@ -244,6 +246,36 @@ const AdminProductsContent = () => {
             toast.success("Product deleted successfully");
         },
         onError: () => toast.error("Failed to delete product"),
+    });
+
+    // Each packing is stored inside its product but listed as its own row.
+    const packRowsFor = (product: Product) => {
+        const parentText = `${product.name} ${product.category} ${product.description}`.toLowerCase();
+        return getPackPages(product.packVariants).filter(({ pack }) => {
+            const stock = pack.stock ?? product.stock;
+            if (stockFilter === "in" && stock <= 0) return false;
+            if (stockFilter === "low" && !(stock > 0 && stock < 10)) return false;
+            if (stockFilter === "out" && stock > 0) return false;
+            if (!debouncedSearch || parentText.includes(debouncedSearch)) return true;
+            return `${pack.name || ""} ${pack.label}`.toLowerCase().includes(debouncedSearch);
+        });
+    };
+
+    const deletePackMutation = useMutation({
+        mutationFn: async ({ product, index }: { product: Product; index: number }) => {
+            const response = await fetch(`/api/products/${product._id}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ packVariants: (product.packVariants || []).filter((_, i) => i !== index) }),
+            });
+            if (!response.ok) throw new Error("Failed to remove packing");
+            return response.json();
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ["admin-products"] });
+            toast.success("Packing removed");
+        },
+        onError: () => toast.error("Failed to remove packing"),
     });
 
     const handleSelectAll = (checked: boolean | "indeterminate") => {
@@ -785,8 +817,8 @@ const AdminProductsContent = () => {
                                     </TableHeader>
                                     <TableBody>
                                         {displayedProducts.map((product, index) => (
+                                            <Fragment key={product._id}>
                                             <TableRow
-                                                key={product._id}
                                                 className="border-b border-border/40 hover:bg-accent/30 transition-colors animate-row-enter"
                                                 style={{ animationDelay: `${Math.min(index * 35, 350)}ms` }}
                                             >
@@ -809,24 +841,6 @@ const AdminProductsContent = () => {
                                                     <div className="min-w-[100px] max-w-[150px] sm:max-w-none">
                                                         {product.name}
                                                     </div>
-                                                    {getPackPages(product.packVariants).length > 0 && (
-                                                        <div className="mt-1.5 flex flex-wrap gap-1.5" aria-label="Packings">
-                                                            {getPackPages(product.packVariants).map(({ pack, slug }) => (
-                                                                <a
-                                                                    key={slug}
-                                                                    href={getPackPath(product, pack)}
-                                                                    target="_blank"
-                                                                    rel="noopener noreferrer"
-                                                                    title={`${pack.name?.trim() || pack.label}: open its page`}
-                                                                    className="inline-flex items-center gap-1 rounded-full border border-border bg-secondary/60 px-2 py-0.5 text-[11px] font-normal text-muted-foreground hover:border-brand-accent hover:text-brand-accent"
-                                                                >
-                                                                    <span className="font-medium text-foreground">{pack.label}</span>
-                                                                    <span>· ₹{pack.price ?? product.price}</span>
-                                                                    <span>· stock {pack.stock ?? product.stock}</span>
-                                                                </a>
-                                                            ))}
-                                                        </div>
-                                                    )}
                                                     <div className="mt-1 flex items-center gap-2">
                                                         {product.featured && (
                                                             <Badge variant="secondary" className="text-[10px] uppercase">Featured</Badge>
@@ -892,6 +906,95 @@ const AdminProductsContent = () => {
                                                     </div>
                                                 </TableCell>
                                             </TableRow>
+                                            {packRowsFor(product).map(({ pack, index: packIndex, slug }) => {
+                                                const packName = pack.name?.trim() || `${product.name} (${pack.label})`;
+                                                const packPrice = pack.price ?? product.price;
+                                                const packStock = pack.stock ?? product.stock;
+                                                return (
+                                                    <TableRow
+                                                        key={`${product._id}-${slug}`}
+                                                        className="border-b border-border/40 bg-secondary/30 hover:bg-accent/30 transition-colors"
+                                                    >
+                                                        <TableCell />
+                                                        <TableCell>
+                                                            <Image
+                                                                src={pack.images?.[0] || product.images?.[0] || "/placeholder.svg"}
+                                                                alt={packName}
+                                                                width={64}
+                                                                height={64}
+                                                                className="w-12 h-12 sm:w-16 sm:h-16 object-cover rounded"
+                                                            />
+                                                        </TableCell>
+                                                        <TableCell className="text-foreground font-medium">
+                                                            <div className="min-w-[100px] max-w-[150px] sm:max-w-none">{packName}</div>
+                                                            <div className="mt-1 flex flex-wrap items-center gap-2">
+                                                                <Badge variant="outline" className="text-[10px] font-normal">
+                                                                    Packing {pack.label} of {product.name}
+                                                                </Badge>
+                                                            </div>
+                                                            <div className="text-xs text-muted-foreground mt-1 md:hidden">{product.category}</div>
+                                                        </TableCell>
+                                                        <TableCell className="text-foreground hidden md:table-cell">{product.category}</TableCell>
+                                                        <TableCell className="text-foreground whitespace-nowrap">₹{packPrice}</TableCell>
+                                                        <TableCell className="text-foreground hidden lg:table-cell">
+                                                            {packStock <= 0 ? (
+                                                                <Badge variant="destructive" className="inline-flex items-center gap-1">
+                                                                    <AlertTriangle className="h-3 w-3" />
+                                                                    Out
+                                                                </Badge>
+                                                            ) : packStock < 10 ? (
+                                                                <Badge variant="secondary" className="inline-flex items-center gap-1 bg-primary/15 text-primary hover:bg-primary/15">
+                                                                    <AlertTriangle className="h-3 w-3" />
+                                                                    Low ({packStock})
+                                                                </Badge>
+                                                            ) : (
+                                                                <Badge variant="outline" className="inline-flex items-center gap-1">
+                                                                    <PackageCheck className="h-3 w-3" />
+                                                                    {packStock}
+                                                                </Badge>
+                                                            )}
+                                                        </TableCell>
+                                                        <TableCell className="text-right">
+                                                            <div className="flex justify-end gap-1 sm:gap-2">
+                                                                <Button
+                                                                    variant="ghost"
+                                                                    size="icon"
+                                                                    title="Print Carton QR Code"
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        setQrProduct({ ...product, name: packName, path: getPackPath(product, pack) });
+                                                                    }}
+                                                                    className="text-muted-foreground hover:text-foreground min-w-[44px] min-h-[44px]"
+                                                                >
+                                                                    <QrCode className="h-4 w-4" />
+                                                                </Button>
+                                                                <AdminProductForm
+                                                                    product={product}
+                                                                    initialPackIndex={packIndex}
+                                                                    triggerClassName="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground text-primary hover:text-primary min-w-[44px] min-h-[44px] h-10 w-10"
+                                                                    trigger={<Pencil className="h-4 w-4" />}
+                                                                />
+                                                                <Button
+                                                                    variant="ghost"
+                                                                    size="icon"
+                                                                    title="Remove this packing"
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        if (window.confirm(`Remove the ${pack.label} packing from "${product.name}"? The product itself stays.`)) {
+                                                                            deletePackMutation.mutate({ product, index: packIndex });
+                                                                        }
+                                                                    }}
+                                                                    disabled={deletePackMutation.isPending}
+                                                                    className="text-destructive hover:text-destructive hover:bg-destructive/10 min-w-[44px] min-h-[44px]"
+                                                                >
+                                                                    <Trash2 className="h-4 w-4" />
+                                                                </Button>
+                                                            </div>
+                                                        </TableCell>
+                                                    </TableRow>
+                                                );
+                                            })}
+                                            </Fragment>
                                         ))}
                                     </TableBody>
                                 </Table>

@@ -105,6 +105,10 @@ export async function PUT(
     }
 
     const unset: Record<string, 1> = {};
+    // Fields the request left out stay as they are.
+    for (const [field, value] of Object.entries(updatePayload)) {
+      if (value === undefined && !Object.hasOwn(body, field)) delete updatePayload[field];
+    }
     for (const field of ["storageConditions", "shelfLife"]) {
       if (Object.hasOwn(body, field) && updatePayload[field] === undefined) {
         delete updatePayload[field];
