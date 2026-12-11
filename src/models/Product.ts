@@ -43,6 +43,7 @@ const cartonSubSchema = new Schema({
 }, { _id: false });
 
 const packVariantSubSchema = new Schema({
+  name: { type: String, trim: true },
   label: { type: String, required: true, trim: true },
   price: { type: Number, min: 0 },
   stock: { type: Number, min: 0 },

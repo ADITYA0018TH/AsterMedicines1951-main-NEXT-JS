@@ -89,7 +89,7 @@ export default function PackVariantsEditor({
                 )}
               </div>
               <CardDescription className="text-xs text-muted-foreground">
-                Upload different pack sizes (e.g. 100 mL, 170 mL, 1 g) for a single product page
+                Add each pack size (e.g. 100 mL, 170 mL, 1 g). Every packing gets its own product page
               </CardDescription>
             </div>
           </div>
@@ -159,6 +159,27 @@ export default function PackVariantsEditor({
           </div>
 
           {/* Active Packing Fields */}
+          <div>
+            <Label
+              htmlFor={`pack-name-${safeIndex}`}
+              className="block mb-2 text-sm font-medium text-muted-foreground"
+            >
+              Product name for this packing (optional)
+            </Label>
+            <Input
+              id={`pack-name-${safeIndex}`}
+              maxLength={200}
+              disabled={busy}
+              value={current.name ?? ""}
+              placeholder="e.g. Astone TX Syrup 200 mL"
+              className={fieldInputClass}
+              onChange={e => updateCurrent({ name: e.target.value })}
+            />
+            <p className="mt-1.5 text-xs text-muted-foreground">
+              Shown as the heading of this packing&apos;s page. Leave empty to use the product name with the pack size.
+            </p>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <Label

@@ -1,6 +1,8 @@
 import type { ProductCarton } from "@/data/productCartons";
 
 export interface ProductPackVariant {
+    /** Product name shown on this packing's own page, e.g. "Astone TX Syrup 200 mL" */
+    name?: string;
     label: string;
     price?: number;
     stock?: number;

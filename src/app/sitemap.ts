@@ -1,7 +1,7 @@
 import { manufacturingSections, manufacturingPath } from "@/lib/manufacturing";
 import type { MetadataRoute } from "next";
 import { getAllProducts } from "@/lib/products";
-import { getProductPath } from "@/lib/productSlug";
+import { getPackPages, getPackPath, getProductPath } from "@/lib/productSlug";
 import { siteUrl } from "@/lib/pageMetadata";
 import connectDB from "@/lib/db";
 import BlogPost from "@/models/BlogPost";
@@ -14,6 +14,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   for (const product of await getAllProducts()) {
     pages.push({ url: siteUrl + getProductPath(product), lastModified: product.updatedAt });
+    for (const { pack } of getPackPages((product.packLabels || []).map(label => ({ label })))) {
+      pages.push({ url: siteUrl + getPackPath(product, pack), lastModified: product.updatedAt });
+    }
   }
 
   try {

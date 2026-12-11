@@ -22,6 +22,7 @@ import ImageDropzone from "@/components/ImageDropzone";
 
 import CartonEditor from "@/components/CartonEditor";
 import PackVariantsEditor from "@/components/PackVariantsEditor";
+import { getPackSlug } from "@/lib/productSlug";
 import { getProductCarton, type ProductCarton } from "@/data/productCartons";
 import type { ProductPackVariant } from "@/types/product";
 
@@ -155,18 +156,27 @@ const ProductFormContent = ({ product }: { product?: Product }) => {
             toast.error("Upload the front panel artwork before saving the 360° carton.");
             return;
         }
+        const seenPackSlugs = new Set<string>();
         for (let i = 0; i < packVariants.length; i++) {
             const variant = packVariants[i];
             if (!variant.label.trim()) {
                 toast.error(`Enter a pack size label for packing ${i + 1}.`);
                 return;
             }
+            // Each packing gets its own page at /products/<product>/<pack size>, so sizes must differ.
+            const packSlug = getPackSlug(variant);
+            if (seenPackSlugs.has(packSlug)) {
+                toast.error(`Two packings share the pack size "${variant.label.trim()}". Give each packing a different pack size.`);
+                return;
+            }
+            seenPackSlugs.add(packSlug);
             if (variant.carton && !variant.carton.faces.front) {
                 toast.error(`Upload the front panel artwork for "${variant.label.trim()}".`);
                 return;
             }
         }
         const cleanedVariants = packVariants.map(variant => ({
+            ...(variant.name?.trim() ? { name: variant.name.trim() } : {}),
             label: variant.label.trim(),
             ...(variant.price !== undefined && !Number.isNaN(variant.price) ? { price: variant.price } : {}),
             ...(variant.stock !== undefined && !Number.isNaN(variant.stock) ? { stock: variant.stock } : {}),

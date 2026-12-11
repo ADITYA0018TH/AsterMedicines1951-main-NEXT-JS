@@ -58,6 +58,7 @@ function buildProduct(product: ProductRecord, slug: string): Product {
     carton: product.carton,
     packVariants: Array.isArray(product.packVariants)
       ? product.packVariants.map(variant => ({
+          ...(variant.name ? { name: variant.name } : {}),
           label: variant.label,
           ...(variant.price !== undefined ? { price: variant.price } : {}),
           ...(variant.stock !== undefined ? { stock: variant.stock } : {}),
@@ -426,7 +427,7 @@ export async function getRelatedProducts(category: string, currentProductId: str
   }
 }
 
-export async function getAllProducts(): Promise<{ id: string; name: string; slug: string; updatedAt?: Date }[]> {
+export async function getAllProducts(): Promise<{ id: string; name: string; slug: string; updatedAt?: Date; packLabels?: string[] }[]> {
   const staticIds = staticProducts.map(p => ({
     id: p.id.toString(),
     name: p.name,
@@ -435,7 +436,7 @@ export async function getAllProducts(): Promise<{ id: string; name: string; slug
 
   try {
     await connectDB();
-    const products = await ProductModel.find({}, '_id name slug updatedAt');
+    const products = await ProductModel.find({}, '_id name slug updatedAt packVariants.label');
     const dbIds = await Promise.all(
       products.map(async (product) => {
         const record = toProductRecord(product);
@@ -446,6 +447,7 @@ export async function getAllProducts(): Promise<{ id: string; name: string; slug
           name: record.name,
           slug,
           updatedAt: record.updatedAt ? new Date(record.updatedAt) : undefined,
+          packLabels: (record.packVariants || []).map(pack => pack.label).filter(Boolean),
         };
       })
     );

@@ -96,3 +96,29 @@ export function extractIdentifierFromProductSegment(
 
   return null;
 }
+
+type PackSlugInput = { label: string };
+
+/** URL segment for one packing, taken from its pack size, e.g. "200 mL" -> "200-ml". */
+export function getPackSlug(pack: PackSlugInput): string {
+  return slugifyProductName(pack.label.replace(/(\d)\.(\d)/g, "$1-$2"));
+}
+
+/** Path of a packing's own page, e.g. /products/astone-tx/200-ml. */
+export function getPackPath(product: ProductSlugInput, pack: PackSlugInput): string {
+  return `${getProductPath(product)}/${getPackSlug(pack)}`;
+}
+
+/** Packings that can have a page: a pack size is set and no earlier packing used the same URL. */
+export function getPackPages<T extends PackSlugInput>(packs: T[] | undefined): { pack: T; index: number; slug: string }[] {
+  const seen = new Set<string>();
+  const pages: { pack: T; index: number; slug: string }[] = [];
+  (packs || []).forEach((pack, index) => {
+    if (!pack.label?.trim()) return;
+    const slug = getPackSlug(pack);
+    if (seen.has(slug)) return;
+    seen.add(slug);
+    pages.push({ pack, index, slug });
+  });
+  return pages;
+}

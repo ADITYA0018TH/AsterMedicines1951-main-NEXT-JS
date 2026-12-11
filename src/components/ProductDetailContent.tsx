@@ -1,6 +1,6 @@
 "use client";
 
-import { procurementSummary, oilPackSize, productHeading, productFamily, productPresentation, manufacturingPath, manufacturingSections } from "@/lib/manufacturing";
+import { procurementSummary, oilPackSize, packHeading, productHeading, productFamily, productPresentation, manufacturingPath, manufacturingSections } from "@/lib/manufacturing";
 import React, { useState, useCallback, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -16,7 +16,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Product } from "@/types/product";
-import { getProductPath, getProductSlug } from "@/lib/productSlug";
+import { getPackPages, getPackPath, getProductPath, getProductSlug } from "@/lib/productSlug";
 import { toast } from "sonner";
 import { useTrackProductView } from "@/hooks/useTrackProductView";
 
@@ -24,22 +24,22 @@ interface ProductDetailContentProps {
     product: Product;
     relatedProducts: Product[];
     otherPacks: { size: number; href: string }[];
+    /** Set on a packing's own page (/products/<product>/<pack>). */
+    activePackSlug?: string;
 }
 
-const ProductDetailContent = ({ product, relatedProducts, otherPacks }: ProductDetailContentProps) => {
+const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePackSlug }: ProductDetailContentProps) => {
     const family = manufacturingSections.find(page => page.slug === productFamily(product));
     const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
-    const packVariants = useMemo(
-        () => (product.packVariants || []).filter(variant => variant.label?.trim()),
-        [product.packVariants]
-    );
-    const [selectedPackIndex, setSelectedPackIndex] = useState(0);
-    const activePack = packVariants[selectedPackIndex];
+    const packPages = useMemo(() => getPackPages(product.packVariants), [product.packVariants]);
+    const activePack = packPages.find(page => page.slug === activePackSlug)?.pack;
+    const heading = activePack ? packHeading(product, activePack) : productHeading(product);
 
     const displayProduct = useMemo<Product>(() => {
         if (!activePack) return product;
         return {
             ...product,
+            name: heading,
             images: activePack.images?.length ? activePack.images : product.images,
             carton: activePack.carton !== undefined ? activePack.carton : product.carton,
             ...(activePack.price !== undefined ? { price: activePack.price } : {}),
@@ -50,11 +50,11 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks }: ProductD
                 }
                 : {}),
         };
-    }, [product, activePack]);
+    }, [product, activePack, heading]);
 
-    const enquiryProductLabel = activePack
+    const enquiryProductLabel = activePack && !activePack.name?.trim()
         ? `${productHeading(product)} (${activePack.label})`
-        : productHeading(product);
+        : heading;
 
     const activeBadges = [
         { label: "Quality Assured", icon: ShieldCheck, active: product.isQualityAssured, color: "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10" },
@@ -127,7 +127,7 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks }: ProductD
 
                         {/* LEFT COLUMN: Sticky Product Imagery */}
                         <div className="lg:col-span-5 min-w-0 w-full lg:sticky lg:top-32 gsap-fade-in">
-                            <ProductGallery key={`${product.id}-pack-${selectedPackIndex}`} product={displayProduct} />
+                            <ProductGallery key={`${product.id}-pack-${activePackSlug ?? "all"}`} product={displayProduct} />
 
                             {/* Verification Badges */}
                             {activeBadges.length > 0 && (
@@ -159,24 +159,24 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks }: ProductD
                                     )}
                                 </div>
                                 <h1 className="text-[1.6rem] sm:text-4xl md:text-5xl font-display font-bold text-slate-900 dark:text-white leading-[1.15] break-words">
-                                    {productHeading(product)}
+                                    {heading}
                                 </h1>
                                 <p className="border-t border-slate-200/70 dark:border-white/10 pt-4 text-sm sm:text-base text-slate-600 dark:text-zinc-300 leading-[1.65] font-normal">
                                     {procurementSummary(product) || product.description}
                                 </p>
                             </div>
 
-                            {packVariants.length > 0 && (
-                                <div aria-label="Pack sizes" className="flex flex-wrap items-center gap-2 text-sm">
+                            {packPages.length > 0 && (
+                                <nav aria-label="Pack sizes" className="flex flex-wrap items-center gap-2 text-sm">
                                     <span className="font-semibold text-muted-foreground mr-1">Pack sizes:</span>
-                                    {packVariants.map((pack, idx) => {
-                                        const isActive = idx === selectedPackIndex;
+                                    {packPages.map(({ pack, slug }) => {
+                                        const isActive = slug === activePackSlug;
                                         return (
-                                            <button
-                                                key={`${pack.label}-${idx}`}
-                                                type="button"
-                                                aria-pressed={isActive}
-                                                onClick={() => setSelectedPackIndex(idx)}
+                                            <Link
+                                                key={slug}
+                                                href={getPackPath(product, pack)}
+                                                aria-current={isActive ? "page" : undefined}
+                                                scroll={false}
                                                 className={`rounded-full border px-3.5 py-1 text-xs font-medium transition-colors ${
                                                     isActive
                                                         ? "border-brand-accent bg-brand-accent text-white shadow-sm"
@@ -184,10 +184,10 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks }: ProductD
                                                 }`}
                                             >
                                                 {pack.label}
-                                            </button>
+                                            </Link>
                                         );
                                     })}
-                                </div>
+                                </nav>
                             )}
 
                             {(productPresentation(product) || activePack || family) && (

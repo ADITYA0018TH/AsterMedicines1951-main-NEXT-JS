@@ -36,6 +36,7 @@ const variantImageSchema = z.string().min(1).max(2048).transform((value) => {
 
 export const packVariantsSchema = z.array(
   z.object({
+    name: z.string().trim().max(200).optional(),
     label: z.string().trim().min(1, 'Pack size label is required').max(100),
     price: z.preprocess(
       (value) => (value === '' || value === null || value === undefined ? undefined : Number(value)),
