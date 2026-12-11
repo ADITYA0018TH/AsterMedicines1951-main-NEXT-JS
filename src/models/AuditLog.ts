@@ -6,6 +6,7 @@ export type AuditAction =
   | 'product.delete'
   | 'product.bulk_delete'
   | 'product.bulk_import'
+  | 'product.size_links'
   | 'settings.update'
   | 'message.delete'
   | 'message.status_update'

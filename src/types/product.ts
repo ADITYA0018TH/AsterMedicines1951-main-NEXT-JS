@@ -13,6 +13,10 @@ export interface ProductPackVariant {
 export interface Product {
     carton?: ProductCarton | null;
     packVariants?: ProductPackVariant[];
+    /** Separate products that are other sizes of this one share the same group id. */
+    sizeGroup?: string;
+    /** This product's own size, shown on the size links, e.g. "200 mL". */
+    packLabel?: string;
     id: string;
     slug?: string;
     name: string;

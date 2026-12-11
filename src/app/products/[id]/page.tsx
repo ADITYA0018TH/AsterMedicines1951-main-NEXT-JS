@@ -4,7 +4,7 @@ import { pageMetadata } from "@/lib/pageMetadata";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import ProductDetailContent from "@/components/ProductDetailContent";
-import { getProduct, getRelatedProducts, getAllProducts } from "@/lib/products";
+import { getProduct, getRelatedProducts, getAllProducts, getLinkedSizes } from "@/lib/products";
 import ProductJsonLd from "@/components/ProductJsonLd";
 import BreadcrumbJsonLd from "@/components/BreadcrumbJsonLd";
 import { getProductPath, getProductSlug, normalizeProductRouteSegment } from "@/lib/productSlug";
@@ -48,9 +48,10 @@ export default async function ProductDetailPage({ params }: Props) {
   }
 
   // Fetch related products for the section
-  const [relatedProducts, catalogue] = await Promise.all([
+  const [relatedProducts, catalogue, linkedSizes] = await Promise.all([
     getRelatedProducts(product.category, product.id),
     oilPackSize(product.name) ? getAllProducts() : Promise.resolve([]),
+    getLinkedSizes(product),
   ]);
   const packs = new Map<number, string>();
   for (const item of catalogue) {
@@ -70,7 +71,7 @@ export default async function ProductDetailPage({ params }: Props) {
           { name: product.name, item: getProductPath(product) },
         ]}
       />
-      <ProductDetailContent product={product} relatedProducts={relatedProducts} otherPacks={otherPacks} />
+      <ProductDetailContent product={product} relatedProducts={relatedProducts} otherPacks={otherPacks} linkedSizes={linkedSizes} />
     </>
   );
 }

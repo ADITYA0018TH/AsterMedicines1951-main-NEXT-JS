@@ -81,6 +81,8 @@ export async function GET(request: Request) {
       _id: product._id,
       carton: product.carton,
       packVariants: product.packVariants || [],
+      sizeGroup: product.sizeGroup,
+      packLabel: product.packLabel,
       id: product._id.toString(),
       slug: getProductSlug({ name: product.name, slug: product.slug }),
       name: product.name,

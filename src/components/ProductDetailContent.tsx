@@ -26,9 +26,11 @@ interface ProductDetailContentProps {
     otherPacks: { size: number; href: string }[];
     /** Set on a packing's own page (/products/<product>/<pack>). */
     activePackSlug?: string;
+    /** Separate products linked as other sizes, this one included. */
+    linkedSizes?: { id: string; label: string; href: string }[];
 }
 
-const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePackSlug }: ProductDetailContentProps) => {
+const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePackSlug, linkedSizes = [] }: ProductDetailContentProps) => {
     const family = manufacturingSections.find(page => page.slug === productFamily(product));
     const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
     const packPages = useMemo(() => getPackPages(product.packVariants), [product.packVariants]);
@@ -220,7 +222,32 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
                                     )}
                                 </div>
                             )}
-                            {otherPacks.length > 0 && (
+                            {linkedSizes.length > 1 && (
+                                <nav aria-label="Other sizes" className="flex flex-wrap items-center gap-2 text-sm">
+                                    <span className="font-semibold text-muted-foreground mr-1">Other sizes:</span>
+                                    {linkedSizes.map(size => {
+                                        const isActive = size.id === product.id && !activePackSlug;
+                                        return isActive ? (
+                                            <span
+                                                key={size.id}
+                                                aria-current="page"
+                                                className="rounded-full border border-brand-accent bg-brand-accent px-3.5 py-1 text-xs font-medium text-white shadow-sm"
+                                            >
+                                                {size.label}
+                                            </span>
+                                        ) : (
+                                            <Link
+                                                key={size.id}
+                                                href={size.href}
+                                                className="rounded-full border border-border bg-white dark:bg-white/5 px-3.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-brand-accent hover:text-brand-accent"
+                                            >
+                                                {size.label}
+                                            </Link>
+                                        );
+                                    })}
+                                </nav>
+                            )}
+                            {otherPacks.length > 0 && linkedSizes.length < 2 && (
                                 <nav aria-label="Other bottle sizes" className="flex flex-wrap items-center gap-2.5 text-sm">
                                     <span className="font-semibold text-muted-foreground">Other bottle sizes:</span>
                                     {otherPacks.map(pack => (

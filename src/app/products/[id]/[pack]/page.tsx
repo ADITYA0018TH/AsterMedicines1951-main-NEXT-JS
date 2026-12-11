@@ -4,7 +4,7 @@ import { pageMetadata } from "@/lib/pageMetadata";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import ProductDetailContent from "@/components/ProductDetailContent";
-import { getProduct, getRelatedProducts, getAllProducts } from "@/lib/products";
+import { getProduct, getRelatedProducts, getAllProducts, getLinkedSizes } from "@/lib/products";
 import ProductJsonLd from "@/components/ProductJsonLd";
 import BreadcrumbJsonLd from "@/components/BreadcrumbJsonLd";
 import {
@@ -65,7 +65,10 @@ export default async function ProductPackPage({ params }: Props) {
     permanentRedirect(canonicalPath);
   }
 
-  const relatedProducts = await getRelatedProducts(product.category, product.id);
+  const [relatedProducts, linkedSizes] = await Promise.all([
+    getRelatedProducts(product.category, product.id),
+    getLinkedSizes(product),
+  ]);
 
   return (
     <>
@@ -79,7 +82,7 @@ export default async function ProductPackPage({ params }: Props) {
           { name: pack.label, item: canonicalPath },
         ]}
       />
-      <ProductDetailContent product={product} relatedProducts={relatedProducts} otherPacks={[]} activePackSlug={slug} />
+      <ProductDetailContent product={product} relatedProducts={relatedProducts} otherPacks={[]} activePackSlug={slug} linkedSizes={linkedSizes} />
     </>
   );
 }

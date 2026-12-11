@@ -6,6 +6,8 @@ import { decodeProductText } from '@/lib/productText';
 export interface IProduct extends Document {
   carton?: ProductCarton | null;
   packVariants?: ProductPackVariant[];
+  sizeGroup?: string;
+  packLabel?: string;
   slug?: string;
   name: string;
   description: string;
@@ -60,6 +62,8 @@ const ProductSchema: Schema = new Schema({
     type: [packVariantSubSchema],
     default: [],
   },
+  sizeGroup: { type: String, index: true },
+  packLabel: { type: String, trim: true },
   slug: {
     type: String,
     required: false,

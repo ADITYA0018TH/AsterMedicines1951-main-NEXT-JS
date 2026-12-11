@@ -9,6 +9,7 @@ import { decodeProductText } from '@/lib/productText';
 import {
   extractIdentifierFromProductSegment,
   getLegacyProductSlug,
+  getProductPath,
   getProductSlug,
   normalizeProductRouteSegment,
   slugifyProductName,
@@ -17,6 +18,8 @@ import {
 type ProductRecord = {
   carton?: Product['carton'];
   packVariants?: Product['packVariants'];
+  sizeGroup?: string;
+  packLabel?: string;
   _id: { toString(): string };
   slug?: string;
   name: string;
@@ -66,6 +69,8 @@ function buildProduct(product: ProductRecord, slug: string): Product {
           ...(variant.carton !== undefined ? { carton: variant.carton } : {}),
         }))
       : [],
+    ...(product.sizeGroup ? { sizeGroup: product.sizeGroup } : {}),
+    ...(product.packLabel ? { packLabel: product.packLabel } : {}),
     slug,
     name: product.name,
     description: product.description,
@@ -488,5 +493,28 @@ export async function getAllProductsFull(): Promise<Product[]> {
   } catch (error) {
     console.error('Error in getAllProductsFull:', error);
     return staticFull;
+  }
+}
+
+/** Separate products linked as other sizes of this product, this one included, smallest first. */
+export async function getLinkedSizes(product: Product): Promise<{ id: string; label: string; href: string }[]> {
+  if (!product.sizeGroup) return [];
+  try {
+    await connectDB();
+    const members = await ProductModel.find({ sizeGroup: product.sizeGroup }, '_id name slug packLabel');
+    if (members.length < 2) return [];
+    return members
+      .map(member => {
+        const record = toProductRecord(member);
+        return {
+          id: record._id.toString(),
+          label: record.packLabel?.trim() || record.name,
+          href: getProductPath({ name: record.name, slug: record.slug }),
+        };
+      })
+      .sort((a, b) => (parseFloat(a.label) || Infinity) - (parseFloat(b.label) || Infinity) || a.label.localeCompare(b.label));
+  } catch (error) {
+    console.error('Error loading linked sizes:', error);
+    return [];
   }
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useQueryClient, useMutation } from "@tanstack/react-query";
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,6 +22,7 @@ import ImageDropzone from "@/components/ImageDropzone";
 
 import CartonEditor from "@/components/CartonEditor";
 import PackVariantsEditor from "@/components/PackVariantsEditor";
+import LinkedSizesEditor, { type LinkableProduct, type SizeLink } from "@/components/LinkedSizesEditor";
 import { getPackSlug } from "@/lib/productSlug";
 import { getProductCarton, type ProductCarton } from "@/data/productCartons";
 import type { ProductPackVariant } from "@/types/product";
@@ -30,6 +31,8 @@ interface Product {
     slug?: string;
     carton?: ProductCarton | null;
     packVariants?: ProductPackVariant[];
+    sizeGroup?: string;
+    packLabel?: string;
     _id: string;
     name: string;
     description: string;
@@ -75,6 +78,45 @@ const ProductFormContent = ({ product }: { product?: Product }) => {
     const [packVariants, setPackVariants] = useState<ProductPackVariant[]>(product?.packVariants || []);
     const [uploadingCarton, setUploadingCarton] = useState(false);
 
+    // Separate products that are other sizes of this one.
+    const { data: linkableProducts = [], isLoading: loadingLinkable, isSuccess: linkableLoaded } = useQuery({
+        queryKey: ["admin-products-linkable"],
+        queryFn: async (): Promise<LinkableProduct[]> => {
+            const response = await fetch("/api/products");
+            if (!response.ok) throw new Error("Failed to load products");
+            const items: LinkableProduct[] = await response.json();
+            return items.map(item => ({ id: item.id, name: item.name, slug: item.slug, sizeGroup: item.sizeGroup, packLabel: item.packLabel }));
+        },
+    });
+    const [packLabel, setPackLabel] = useState(product?.packLabel || "");
+    // Until the admin edits the links, show the products already in this product's size group.
+    const [editedSizeLinks, setSizeLinks] = useState<SizeLink[] | null>(null);
+    const sizeLinksReady = !product?.sizeGroup || !loadingLinkable;
+    const sizeLinks: SizeLink[] = editedSizeLinks ?? (product?.sizeGroup
+        ? linkableProducts
+            .filter(item => item.sizeGroup === product.sizeGroup && item.id !== product._id)
+            .map(item => ({ productId: item.id, label: item.packLabel || "" }))
+        : []);
+
+    const saveSizeLinks = async (productId: string) => {
+        const changed = editedSizeLinks !== null || packLabel.trim() !== (product?.packLabel || "");
+        // Never save links that were not loaded: that would unlink the existing sizes.
+        if (!changed || (product?.sizeGroup && !linkableLoaded)) return;
+        const response = await fetch("/api/admin/products/size-links", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                productId,
+                packLabel: packLabel.trim(),
+                links: sizeLinks.map(link => ({ productId: link.productId, label: link.label.trim() })),
+            }),
+        });
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error("Product saved, but linking the other sizes failed: " + validationMessage(errorData, "please try again"));
+        }
+    };
+
     // Initial state based on product prop (if editing)
     const [formData, setFormData] = useState({
         name: product?.name || "",
@@ -109,11 +151,14 @@ const ProductFormContent = ({ product }: { product?: Product }) => {
                 const errorData = await response.json();
                 throw new Error(validationMessage(errorData, "Failed to create product"));
             }
-            return response.json();
+            const body = await response.json();
+            await saveSizeLinks(String(body.product._id));
+            return body;
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["admin-products"] });
             queryClient.invalidateQueries({ queryKey: ["products"] });
+            queryClient.invalidateQueries({ queryKey: ["admin-products-linkable"] });
             toast.success("Product created successfully");
             setIsOpen(false);
         },
@@ -131,11 +176,14 @@ const ProductFormContent = ({ product }: { product?: Product }) => {
                 const errorData = await response.json();
                 throw new Error(validationMessage(errorData, "Failed to update product"));
             }
-            return response.json();
+            const body = await response.json();
+            await saveSizeLinks(id);
+            return body;
         },
         onSuccess: (data, variables) => {
             queryClient.invalidateQueries({ queryKey: ["admin-products"] });
             queryClient.invalidateQueries({ queryKey: ["products"] });
+            queryClient.invalidateQueries({ queryKey: ["admin-products-linkable"] });
             queryClient.invalidateQueries({ queryKey: ["product", variables.id] });
             toast.success("Product updated successfully");
             setIsOpen(false);
@@ -389,6 +437,17 @@ const ProductFormContent = ({ product }: { product?: Product }) => {
                     onChange={setPackVariants}
                     busy={uploadingCarton || isSubmitting}
                     onUploadChange={setUploadingCarton}
+                />
+                <LinkedSizesEditor
+                    productId={product?._id}
+                    sizeGroup={product?.sizeGroup}
+                    products={linkableProducts}
+                    loading={loadingLinkable || !sizeLinksReady}
+                    packLabel={packLabel}
+                    onPackLabelChange={setPackLabel}
+                    links={sizeLinks}
+                    onChange={setSizeLinks}
+                    busy={uploadingCarton || isSubmitting}
                 />
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4">
                     <div className="flex items-center space-x-2 bg-secondary/50 p-4 rounded-xl border border-border">
