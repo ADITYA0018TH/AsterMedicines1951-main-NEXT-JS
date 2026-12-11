@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import connectDB from '@/lib/db';
+import { requireAdmin } from '@/lib/adminAuth';
 import Contact from '@/models/Contact';
 import { isValidObjectId } from '@/lib/inputSecurity';
 
@@ -7,6 +8,9 @@ export async function DELETE(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const auth = await requireAdmin();
+  if (auth.response) return auth.response;
+
   try {
     await connectDB();
     const { id } = await params;

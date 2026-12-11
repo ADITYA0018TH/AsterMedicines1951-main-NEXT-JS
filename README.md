@@ -225,6 +225,23 @@ npm run lint
 | `NEXT_PUBLIC_APP_URL` | Optional | Public base URL helper |
 | `PRODUCT_SLUG_BACKFILL_SECRET` | Optional (recommended) | Secret key required for slug backfill maintenance endpoint |
 | `VERCEL_URL` | Auto | Runtime host on Vercel |
+| `ANTHROPIC_API_KEY` | Optional | Claude API key (console.anthropic.com). When set, WhatsApp orders, photos and PDFs are read by Claude; takes priority over Gemini. Billed per request |
+| `ANTHROPIC_ORDER_MODEL` | Optional | Claude model for order reading (default `claude-opus-5-5`) |
+| `MD_EMAILS` | Optional | Comma-separated logins allowed to approve orders below the approved rate. Unset: any admin can |
+| `GEMINI_API_KEY` | Optional | Google AI Studio key. Lets WhatsApp orders be read by Gemini, including photos. Without it, text orders use the rule-based parser and photo orders need manual items |
+| `GEMINI_MODEL` | Optional | Gemini model for order reading (default `gemini-2.5-flash`) |
+| `CRON_SECRET` | ✅ (order summary) | Secret Vercel Cron sends as `Authorization: Bearer …`. The daily order summary refuses to run without it |
+| `ORDER_SUMMARY_TO` | Optional | Comma-separated emails for the daily order summary (default `ADMIN_EMAIL`) |
+| `ORDER_AUTO_APPROVE` | Optional | `true` auto-approves clean text orders from known parties. Default: every order waits for review |
+| `WHATSAPP_VERIFY_TOKEN` | ✅ (WhatsApp) | Any long random string you choose; paste the same value as the Verify token when saving the webhook in Meta |
+| `WHATSAPP_APP_SECRET` | ✅ (WhatsApp) | Meta app → App settings → Basic → App secret. Every webhook call is checked against it |
+| `WHATSAPP_ACCESS_TOKEN` | Recommended | Permanent system-user token with `whatsapp_business_messaging`. Used to download photos and send replies |
+| `WHATSAPP_GRAPH_VERSION` | Optional | Graph API version (default `v21.0`) |
+| `NEXT_PUBLIC_META_APP_ID` | ✅ (connect number) | Meta app ID, used by the "Connect WhatsApp number" button on `/admin/whatsapp` |
+| `NEXT_PUBLIC_WHATSAPP_CONFIG_ID` | ✅ (connect number) | Facebook Login for Business configuration ID (WhatsApp Embedded Signup) |
+| `WHATSAPP_TOKEN_KEY` | Optional | Key for encrypting the stored WhatsApp token (default: derived from `NEXTAUTH_SECRET`; changing it means reconnecting the number) |
+
+**WhatsApp webhook:** `https://<your-domain>/api/whatsapp/webhook`, subscribe to the `messages` field. Text, photo (JPEG/PNG/WebP) and PDF orders become orders with source `whatsapp`; the party gets an acknowledgement with the order number. Repeated deliveries of the same message are ignored. To use the existing business number (it keeps working in the WhatsApp Business app — "coexistence"), open `/admin/whatsapp` and click **Connect WhatsApp number**; the token Meta returns is stored encrypted in MongoDB. The signup token expires after 60 days, so after connecting, set `WHATSAPP_ACCESS_TOKEN` to a never-expiring system-user token (Business settings → System users) with the connected WhatsApp account assigned; it takes priority over the stored token.
 
 ### Example `.env.local`
 
@@ -250,6 +267,15 @@ CLOUDINARY_API_SECRET=your_secret
 
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 PRODUCT_SLUG_BACKFILL_SECRET=replace_with_long_random_secret
+
+# WhatsApp orders (optional)
+ANTHROPIC_API_KEY=
+MD_EMAILS=md@example.com
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-2.5-flash
+ORDER_AUTO_APPROVE=false
+CRON_SECRET=replace_with_long_random_secret
+ORDER_SUMMARY_TO=owner@example.com,md@example.com
 ```
 
 ---
@@ -262,6 +288,8 @@ PRODUCT_SLUG_BACKFILL_SECRET=replace_with_long_random_secret
 | `npm run build` | Build production bundle |
 | `npm run start` | Start production server |
 | `npm run lint` | Run ESLint checks |
+| `npm test` | Run unit tests (Vitest) |
+| `node --env-file=.env.local scripts/create-admin-user.mjs <email>` | Create an admin login (e.g. for the MD) or reset its password |
 
 ---
 
@@ -280,6 +308,7 @@ PRODUCT_SLUG_BACKFILL_SECRET=replace_with_long_random_secret
 | `/admin/dashboard` | Admin overview |
 | `/admin/products` | Product management |
 | `/admin/messages` | Inquiry/message management |
+| `/admin/orders` | WhatsApp order entry, review, approval, party rates and Excel export |
 | `/admin/visitors` | Visitor analytics |
 | `/admin/settings` | Site settings |
 | `/forgot-password` | Reset request |
@@ -296,7 +325,15 @@ PRODUCT_SLUG_BACKFILL_SECRET=replace_with_long_random_secret
 | `PUT` | `/api/products/[id]` | Update product |
 | `DELETE` | `/api/products/[id]` | Delete product |
 | `GET` | `/api/categories` | List categories |
-| `POST` | `/api/contact` | Save inquiry payload |
+| `POST` | `/api/contact` | Save inquiry payload (public) |
+| `GET / PATCH` | `/api/contact` | List / update inquiries (admin) |
+| `DELETE` | `/api/contact/[id]` | Delete inquiry (admin) |
+| `POST` | `/api/contact/bulk` | Bulk delete / status update (admin) |
+| `GET / POST` | `/api/admin/orders` | List orders (`status`, `search`, `from`, `to`, `page`) / create from text or photo |
+| `GET / PATCH / DELETE` | `/api/admin/orders/[id]` | Fetch, edit items or party, `approve` / `reject` / `dispatch` / `reopen`, delete |
+| `GET` | `/api/admin/orders/meta` | Products, active parties and AI status for the orders screen |
+| `GET / POST / PATCH` | `/api/admin/parties` | List, add and update parties with approved rates |
+| `GET` | `/api/cron/order-summary` | Daily order summary email (Vercel Cron, 19:00 IST; needs `CRON_SECRET`; optional `?day=YYYY-MM-DD`) |
 | `POST` | `/api/track-visit` | Save visitor tracking event |
 | `POST` | `/api/upload` | Upload image assets |
 | `GET / PUT` | `/api/settings` | Fetch/update settings |

@@ -51,6 +51,7 @@ export default function Footer({ setCursorVariant = () => { } }: FooterProps) {
     { label: "Blog", href: "/blog" },
     { label: "Batch & Quality Check", href: "/product-issues", translate: false },
     { label: "Contact", href: "/contact" },
+    { label: "Privacy Policy", href: "/privacy-policy", translate: false },
   ]
 
   const { scrollYProgress } = useScroll({

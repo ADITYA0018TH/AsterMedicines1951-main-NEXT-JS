@@ -11,6 +11,11 @@ export type AuditAction =
   | 'message.status_update'
   | 'message.bulk_action'
   | 'visitor.delete'
+  | 'order.update'
+  | 'order.delete'
+  | 'party.create'
+  | 'party.update'
+  | 'whatsapp.connect'
   | 'auth.login'
   | 'auth.logout'
   | 'auth.password_reset';

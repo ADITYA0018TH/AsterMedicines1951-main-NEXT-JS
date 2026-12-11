@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { getProductPath } from '@/lib/productSlug';
 import connectDB from '@/lib/db';
+import { requireAdmin } from '@/lib/adminAuth';
 import Product from '@/models/Product';
 import { generateUniqueProductSlug, getProduct } from '@/lib/products';
 import { logAudit } from '@/lib/audit';
@@ -74,6 +75,9 @@ export async function PUT(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const auth = await requireAdmin();
+  if (auth.response) return auth.response;
+
   try {
     await connectDB();
     const { id } = await params;
@@ -141,6 +145,9 @@ export async function DELETE(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const auth = await requireAdmin();
+  if (auth.response) return auth.response;
+
   try {
     await connectDB();
     const { id } = await params;

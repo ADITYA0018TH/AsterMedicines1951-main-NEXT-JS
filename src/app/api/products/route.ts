@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import connectDB from '@/lib/db';
+import { requireAdmin } from '@/lib/adminAuth';
 import Product from '@/models/Product';
 import { generateUniqueProductSlug, getProductCategoryFilter } from '@/lib/products';
 import { getProductSlug } from '@/lib/productSlug';
@@ -134,6 +135,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const auth = await requireAdmin();
+  if (auth.response) return auth.response;
+
   try {
     await connectDB();
     const body = await request.json();
