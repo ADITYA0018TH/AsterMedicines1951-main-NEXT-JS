@@ -449,7 +449,45 @@ function productRef(product: Product): string {
 // ==========================================================================
 // SINGLE PRODUCT SPECIFICATION SHEET (content poora flow hota hai, kuch cut nahi)
 // ==========================================================================
-async function drawProductSheet(doc: jsPDF, product: Product) {
+/** One pack size listed on the spec sheet. */
+export interface SpecPackSize {
+  /** e.g. "200 mL" or "10 x 2 mL" */
+  label: string;
+  /** Product name for this size, e.g. "Astone TX Syrup 200 mL" */
+  name?: string;
+  /** Site path of this size's page, e.g. "/products/astone-tx/200-ml" */
+  href?: string;
+  /** The size this sheet was downloaded from. */
+  current?: boolean;
+}
+
+export interface ProductSheetOptions {
+  packSizes?: SpecPackSize[];
+}
+
+/** This product's name with its pack size swapped for another size's. */
+function nameForSize(name: string, label: string): string {
+  const sizeAtEnd = /\s*\d+(?:\.\d+)?\s*(ml|l|ltr|g|gm|kg|mg|mcg|tablets?|tabs?|capsules?|caps?|vials?|ampoules?)\.?\s*$/i;
+  return sizeAtEnd.test(name) ? `${name.replace(sizeAtEnd, "")} ${label}` : `${name} (${label})`;
+}
+
+/** Pack sizes for the sheet: the ones passed in, else the product's own pack variants. */
+function sheetPackSizes(product: Product, given?: SpecPackSize[]): SpecPackSize[] {
+  const source: SpecPackSize[] = given?.length
+    ? given
+    : (product.packVariants || []).map((v) => ({ label: v.label, name: v.name }));
+  const seen = new Set<string>();
+  return source
+    .map((s) => ({ ...s, label: decodeHtmlEntities(s.label).trim(), name: decodeHtmlEntities(s.name).trim() }))
+    .filter((s) => {
+      const key = s.label.toLowerCase();
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+}
+
+async function drawProductSheet(doc: jsPDF, product: Product, options: ProductSheetOptions = {}) {
   const firstPage = doc.getNumberOfPages();
   const accent = C.indigo;
   const BOTTOM = 275;
@@ -583,6 +621,72 @@ async function drawProductSheet(doc: jsPDF, product: Product) {
     if (i < facts.length - 1) hline(doc, factX + 6, factX + factW - 6, fy - 0.5, [40, 72, 156]);
   });
   y = heroY + heroH + 8;
+
+  // ---- Pack sizes & storage ----
+  const packSizes = sheetPackSizes(product, options.packSizes);
+  const packing = (product.packagingOptions || []).map((p) => decodeHtmlEntities(p)).filter(Boolean);
+  const strengths = (product.strengthVariants || []).map((p) => decodeHtmlEntities(p)).filter(Boolean);
+  if (packSizes.length > 1 || packing.length || strengths.length) {
+    ensure(30);
+    y = heading(doc, "Pack Sizes & Packing", M, y, accent);
+
+    if (packSizes.length > 1) {
+      const sizeW = 42;
+      const linkW = 30;
+      const nameW = CW - sizeW - linkW;
+      // Table header
+      box(doc, M, y - 1, CW, 7, C.navy, 1.5);
+      type(doc, 6.4, C.gold, "bold");
+      tracked(doc, "PACK SIZE", M + 4, y + 3.6, 0.4);
+      tracked(doc, "PRODUCT", M + sizeW + 2, y + 3.6, 0.4);
+      tracked(doc, "PRODUCT PAGE", RIGHT - 4, y + 3.6, 0.4, "right");
+      y += 7;
+      packSizes.forEach((size, i) => {
+        type(doc, 8.2, C.ink, size.current ? "bold" : "normal");
+        const nameLines: string[] = doc.splitTextToSize(size.name || nameForSize(name, size.label), nameW - 4);
+        const sizeLines: string[] = doc.splitTextToSize(size.label, sizeW - 6);
+        const rowH = Math.max(nameLines.length, sizeLines.length) * 4 + 3.4;
+        if (y + rowH > BOTTOM) newPage();
+        if (size.current) box(doc, M, y, CW, rowH, C.goldSoft);
+        else if (i % 2 === 1) box(doc, M, y, CW, rowH, C.paper);
+        type(doc, 8.2, C.navy, "bold");
+        doc.text(sizeLines, M + 4, y + 4.6, { lineHeightFactor: 1.35 });
+        type(doc, 8.2, C.ink, size.current ? "bold" : "normal");
+        doc.text(nameLines, M + sizeW + 2, y + 4.6, { lineHeightFactor: 1.35 });
+        if (size.current) {
+          type(doc, 6.6, C.amberInk, "bold");
+          doc.text("THIS SHEET", RIGHT - 4, y + 4.6, { align: "right" });
+        } else if (size.href) {
+          const url = /^https?:/i.test(size.href) ? size.href : `${SITE_ORIGIN}${size.href}`;
+          type(doc, 7.4, accent, "bold");
+          doc.text("View online", RIGHT - 4, y + 4.6, { align: "right" });
+          const w = doc.getTextWidth("View online");
+          doc.link(RIGHT - 4 - w, y + 1.4, w, 4.4, { url });
+        }
+        y += rowH;
+        hline(doc, M, RIGHT, y);
+      });
+      y += 5;
+    }
+
+    const rows = [
+      { label: "PACKING", val: packing.join("  |  ") },
+      { label: "STRENGTHS", val: strengths.join("  |  ") },
+    ].filter((r) => r.val);
+    const labelW = 34;
+    for (const r of rows) {
+      type(doc, 8.2, C.ink);
+      const lines: string[] = doc.splitTextToSize(r.val, CW - labelW - 4);
+      const rowH = lines.length * 4.2 + 2.6;
+      ensure(rowH);
+      type(doc, 6.4, accent, "bold");
+      tracked(doc, r.label, M, y + 3.4, 0.4);
+      type(doc, 8.2, C.ink);
+      doc.text(lines, M + labelW, y + 3.4, { lineHeightFactor: 1.4 });
+      y += rowH;
+    }
+    y += 5;
+  }
 
   // ---- Flowing content ----
   const section = (title: string, text: string) => {
@@ -1777,9 +1881,9 @@ async function drawCatalogueProductPage(
   doc.link(smpBtn.x, smpBtn.y, smpBtn.w, smpBtn.h, { url: sampleUrl });
 }
 
-export async function generateProductPDF(product: Product): Promise<void> {
+export async function generateProductPDF(product: Product, options: ProductSheetOptions = {}): Promise<void> {
   const doc = new jsPDF({ compress: true });
-  await drawProductSheet(doc, product);
+  await drawProductSheet(doc, product, options);
   const cleanFileName = `${(product.slug || product.name)
     .replace(/[^a-zA-Z0-9]/g, "-")
     .toLowerCase()}-specification.pdf`;

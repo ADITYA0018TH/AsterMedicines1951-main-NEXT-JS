@@ -16,13 +16,14 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Product } from "@/types/product";
+import type { RelatedProduct } from "@/lib/products";
 import { getPackPages, getPackPath, getProductPath, getProductSlug, sizeFromName } from "@/lib/productSlug";
 import { toast } from "sonner";
 import { useTrackProductView } from "@/hooks/useTrackProductView";
 
 interface ProductDetailContentProps {
     product: Product;
-    relatedProducts: Product[];
+    relatedProducts: RelatedProduct[];
     otherPacks: { size: number; href: string }[];
     /** Set on a packing's own page (/products/<product>/<pack>). */
     activePackSlug?: string;
@@ -77,11 +78,34 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
     
     useTrackProductView(productViewData);
 
+    // Every size of this product, for the spec sheet's pack size table.
+    const specPackSizes = useMemo(() => {
+        const sizes: { label: string; name?: string; href?: string; current?: boolean }[] = [];
+        if (packPages.length) {
+            sizes.push({ label: mainSizeLabel, name: productHeading(product), href: getProductPath(product), current: !activePack });
+            for (const { pack, slug } of packPages) {
+                sizes.push({ label: pack.label, name: packHeading(product, pack), href: getPackPath(product, pack), current: slug === activePackSlug });
+            }
+        }
+        if (linkedSizes.length > 1) {
+            for (const size of linkedSizes) {
+                const isThis = size.id === product.id;
+                sizes.push({ label: size.label, href: size.href, name: isThis ? productHeading(product) : undefined, current: isThis && !activePack });
+            }
+        } else {
+            for (const pack of otherPacks) sizes.push({ label: `${pack.size} mL`, href: pack.href });
+        }
+        if (sizes.length && !sizes.some(size => size.current)) {
+            sizes.unshift({ label: activePack?.label || mainSizeLabel, name: heading, current: true });
+        }
+        return sizes;
+    }, [packPages, linkedSizes, otherPacks, product, activePack, activePackSlug, mainSizeLabel, heading]);
+
     const handleDownloadPDF = useCallback(async () => {
         setIsGeneratingPDF(true);
         try {
             const { generateProductPDF } = await import("@/lib/generateProductPDF");
-            await generateProductPDF(displayProduct);
+            await generateProductPDF(displayProduct, { packSizes: specPackSizes });
             toast.success("PDF Downloaded", {
                 description: "Product specification sheet has been generated.",
             });
@@ -93,7 +117,7 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
         } finally {
             setIsGeneratingPDF(false);
         }
-    }, [displayProduct]);
+    }, [displayProduct, specPackSizes]);
 
     useGSAP(() => {
         gsap.registerPlugin(ScrollTrigger);
@@ -499,7 +523,7 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
                                 Related Products
                             </h2>
                             <p className="text-slate-600 dark:text-slate-400">
-                                More {product.category} solutions from our catalog
+                                Medicines with the same molecule, or more from {product.category}
                             </p>
                         </div>
                         <Link href="/products" className="hidden md:flex items-center text-brand-accent font-semibold hover:underline">
@@ -529,6 +553,11 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
                                     </div>
                                 </div>
                                 <div className="p-5">
+                                    {relatedProduct.relatedBy && (
+                                        <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-accent mb-2 line-clamp-1">
+                                            {relatedProduct.relatedBy}
+                                        </p>
+                                    )}
                                     <h3 className="font-bold text-slate-900 dark:text-white mb-2 line-clamp-2 group-hover:text-brand-accent transition-colors">
                                         {relatedProduct.name}
                                     </h3>
