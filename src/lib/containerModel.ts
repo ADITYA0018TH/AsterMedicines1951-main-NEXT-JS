@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { containerSize, defaultAccentColor, type ProductContainer } from "@/data/productContainers";
+import { createFluid, type Fluid } from "@/lib/containerFluid";
 
 /**
  * Builds a 3D ampoule or vial in millimetres, standing on y = 0, with the
@@ -33,21 +34,6 @@ function insideOf(outside: Profile, wall: number, base: number, maxRadius = Infi
   return [v(0, base), v((inside[0]?.x ?? 0) * 0.85, base), ...inside];
 }
 
-/** Liquid filling the inside up to a level, with a meniscus climbing the wall. */
-function liquidProfile(inside: Profile, level: number): Profile {
-  const below = inside.filter(point => point.y < level);
-  if (below.length < 2) return [];
-  const edge = below[below.length - 1].x - 0.03;
-  const climb = Math.min(0.9, edge * 0.12);
-  return [
-    ...below.map(point => v(point.x - 0.03, point.y)),
-    v(edge, level + climb),
-    v(edge - climb * 0.6, level + climb * 0.35),
-    v(edge - climb * 1.6, level + climb * 0.08),
-    v(0, level),
-  ];
-}
-
 function ampouleShape(radius: number, height: number) {
   const r = radius;
   const h = height;
@@ -67,7 +53,9 @@ function ampouleShape(radius: number, height: number) {
     inside,
     labelFrom: h * 0.05,
     labelTo: h * 0.56,
-    level: h * 0.6,
+    level: h * 0.62,
+    floor: 0.7,
+    ceiling: h - 0.9,
     neck: h * 0.685,
     top: h,
   };
@@ -103,8 +91,10 @@ function vialShape(radius: number, height: number) {
   path.lineTo(bore + 0.3, h);
   const outside = path.getSpacedPoints(300).map(point => v(point.x, point.y));
   // Glass meets the bore at the top; the inside runs down from there.
-  const inside = insideOf(outside, 1, 1.6, bore, 1.6, h - 0.05);
-  inside.push(v(bore, h - 0.05));
+  // Inside: 1 mm walls over a thicker base, narrowing to the bore through the neck.
+  const inside = insideOf(outside, 1, 1.6, Infinity, 1.6, neckBottom - 0.5)
+    .map(point => (point.y > bodyTop ? v(Math.max(point.x, bore), point.y) : point));
+  inside.push(v(bore, neckBottom), v(bore, h - 0.05));
 
   return {
     kind: "vial" as const,
@@ -118,7 +108,9 @@ function vialShape(radius: number, height: number) {
     labelFrom: 2.4,
     labelTo: bodyTop - 2.2,
     bodyTop,
-    level: bodyTop - 1,
+    level: bodyTop + shoulder * 0.25,
+    floor: 1.6,
+    ceiling: neckBottom + 0.4,
     top: h,
   };
 }
@@ -178,6 +170,9 @@ export interface ContainerModel {
   labelCentre: number;
   /** Studio backdrop, so the glass refracts what is behind it. */
   background: THREE.Texture;
+  /** Soft contact shadow texture for the floor under the container. */
+  shadow: THREE.Texture;
+  fluid: Fluid | null;
   dispose(): void;
 }
 
@@ -219,31 +214,21 @@ export function buildContainerModel(container: ProductContainer, label: THREE.Te
   });
   add(lathe(solidGlass(shape.outside, shape.inside)), glass, 2);
 
-  // Contents.
+  // Contents that stay level with gravity and slosh when the container turns.
   const fill = container.fill ?? "liquid";
-  if (fill === "powder") {
-    const cakeTop = shape.labelFrom + (shape.labelTo - shape.labelFrom) * 0.32;
-    const cake = shape.inside.filter(point => point.y <= cakeTop).map(point => v(point.x - 0.05, point.y));
-    if (cake.length > 1) {
-      const edge = cake[cake.length - 1].x;
-      cake.push(v(edge * 0.9, cakeTop + 0.25), v(0, cakeTop + 0.35));
-      add(lathe(cake), new THREE.MeshStandardMaterial({ color: "#f7f4ec", roughness: 0.95 }), 1);
-    }
-  } else if (fill === "liquid") {
-    const liquid = liquidProfile(shape.inside, shape.level);
-    if (liquid.length) {
-      add(lathe(liquid), new THREE.MeshPhysicalMaterial({
-        color: amber ? "#b8743a" : "#f4fbff",
-        roughness: 0.02,
-        transparent: true,
-        opacity: amber ? 0.1 : 0.1,
-        ior: 1.33,
-        specularIntensity: 1,
-        envMapIntensity: 1.4,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      }), 3);
-    }
+  let fluid: Fluid | null = null;
+  if (fill !== "empty") {
+    fluid = createFluid({
+      inside: shape.inside,
+      floor: shape.floor,
+      ceiling: shape.ceiling,
+      level: fill === "powder" ? shape.labelFrom + (shape.labelTo - shape.labelFrom) * 0.3 : shape.level,
+      powder: fill === "powder",
+      amber,
+      segments,
+    });
+    group.add(fluid.mesh);
+    disposables.push(fluid);
   }
 
   if (shape.kind === "vial") {
@@ -311,9 +296,11 @@ export function buildContainerModel(container: ProductContainer, label: THREE.Te
     const circumference = 2 * Math.PI * radius;
     // Labels cover most of the body. A label too wide to wrap at that height is
     // allowed to shrink to three quarters of it, then squeezed to fit round once.
-    const fullWrap = Math.PI * 2 * 0.97;
-    const labelHeight = Math.max(room * 0.75, Math.min(room, (circumference * 0.97) / aspect));
-    const arc = Math.min(fullWrap, (labelHeight * aspect) / radius);
+    const fullWrap = Math.PI * 2;
+    const labelHeight = Math.max(room * 0.75, Math.min(room, circumference / aspect));
+    const wanted = (labelHeight * aspect) / radius;
+    // Close a small gap rather than show a strip of bare glass at the seam.
+    const arc = wanted >= fullWrap * 0.8 ? Math.PI * 2 : Math.min(fullWrap, wanted);
     const labelGeometry = new THREE.CylinderGeometry(radius + 0.05, radius + 0.05, labelHeight, segments * 2, 1, true, -arc / 2, arc);
     // Matte printed paper, so the print reads clearly at every angle.
     const labelMesh = add(labelGeometry, new THREE.MeshStandardMaterial({
@@ -324,22 +311,14 @@ export function buildContainerModel(container: ProductContainer, label: THREE.Te
     }));
     labelMesh.position.y = labelCentre;
     // The paper side, seen through the glass from behind.
-    const paper = new THREE.MeshStandardMaterial({ color: "#efede7", roughness: 0.9, side: THREE.BackSide });
+    const paper = new THREE.MeshStandardMaterial({ color: "#f8f7f3", roughness: 0.9, side: THREE.BackSide });
     labelMesh.add(new THREE.Mesh(labelGeometry, paper));
     disposables.push(paper);
   }
 
-  // Soft contact shadow on the floor.
-  const shadowMap = shadowTexture();
-  const shadow = add(new THREE.PlaneGeometry(radius * 4.6, radius * 4.6), new THREE.MeshBasicMaterial({
-    map: shadowMap, transparent: true, depthWrite: false,
-  }), -1);
-  shadow.rotation.x = -Math.PI / 2;
-  shadow.position.y = -0.02;
-  disposables.push(shadowMap);
-
   const background = backdrop();
-  disposables.push(background);
+  const shadow = shadowTexture();
+  disposables.push(background, shadow);
 
   return {
     group,
@@ -347,6 +326,8 @@ export function buildContainerModel(container: ProductContainer, label: THREE.Te
     radius,
     labelCentre,
     background,
+    shadow,
+    fluid,
     dispose: () => disposables.forEach(item => item.dispose()),
   };
 }
