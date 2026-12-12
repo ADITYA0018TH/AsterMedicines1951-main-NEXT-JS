@@ -379,7 +379,7 @@ export function buildContainerModel(
       // Close a small gap rather than show a strip of bare glass at the seam.
       arc = wanted >= fullWrap * 0.8 ? fullWrap : Math.min(fullWrap, wanted);
     }
-w    const labelGeometry = new THREE.CylinderGeometry(radius + 0.05, radius + 0.05, labelHeight, segments * 2, 1, true, -arc / 2, arc);
+    const labelGeometry = new THREE.CylinderGeometry(radius + 0.05, radius + 0.05, labelHeight, segments * 2, 1, true, -arc / 2, arc);
     // Matte printed paper, so the print reads clearly at every angle.
     const labelMesh = add(labelGeometry, new THREE.MeshStandardMaterial({
       map: label,
