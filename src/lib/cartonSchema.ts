@@ -38,6 +38,8 @@ export const containerSchema = z.object({
   fill: z.enum(containerFills).optional(),
   accentColor: z.string().regex(/^#[0-9a-f]{6}$/i, 'Use a colour like #1f6fd1.').optional(),
   label: artwork,
+  labelWidthMm: z.number().finite().min(1).max(1000).optional(),
+  labelHeightMm: z.number().finite().min(1).max(400).optional(),
   packLabel: z.string().trim().max(100).optional(),
 }).strict().nullable().optional();
 

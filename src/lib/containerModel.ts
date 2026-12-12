@@ -6,13 +6,14 @@ import { createFluid, type Fluid } from "@/lib/containerFluid";
  * Builds a 3D ampoule or vial in millimetres, standing on y = 0, with the
  * label texture wrapped around the body. The flat label's aspect ratio sets
  * how far it wraps: a label as wide as the circumference wraps all the way.
+ * When the real printed size is known, that is used instead.
  *
  * Proportions follow ISO 8362-1 tubular vials (20 mm or 13 mm crimp finish)
  * and ISO 9187-1 one-point-cut ampoules.
  */
 
 type Profile = THREE.Vector2[];
-const segments = 128;
+const defaultSegments = 128;
 const v = (r: number, y: number) => new THREE.Vector2(Math.max(0, r), y);
 
 function smooth(points: [number, number][], samples = 260): Profile {
@@ -214,7 +215,17 @@ export interface ContainerModel {
   dispose(): void;
 }
 
-export function buildContainerModel(container: ProductContainer, label: THREE.Texture | null): ContainerModel {
+/**
+ * detail lowers the mesh density for export (AR): segments round the axis, and
+ * profileStep keeps every nth point of each profile.
+ */
+export function buildContainerModel(
+  container: ProductContainer,
+  label: THREE.Texture | null,
+  detail: { segments?: number; profileStep?: number } = {}
+): ContainerModel {
+  const segments = detail.segments ?? defaultSegments;
+  const step = Math.max(1, Math.round(detail.profileStep ?? 1));
   const { diameterMm, heightMm } = containerSize(container);
   const radius = diameterMm / 2;
   const amber = container.glass === "amber";
@@ -228,7 +239,10 @@ export function buildContainerModel(container: ProductContainer, label: THREE.Te
     disposables.push(geometry, material);
     return mesh;
   };
-  const lathe = (profile: Profile) => new THREE.LatheGeometry(profile, segments);
+  const lathe = (profile: Profile) => new THREE.LatheGeometry(
+    step === 1 ? profile : profile.filter((_, i) => i % step === 0 || i === profile.length - 1),
+    segments
+  );
 
   const shape = container.kind === "ampoule" ? ampouleShape(radius, heightMm) : vialShape(radius, heightMm);
   let height = shape.top;
@@ -342,15 +356,30 @@ export function buildContainerModel(container: ProductContainer, label: THREE.Te
   if (label?.image) {
     const image = label.image as { width: number; height: number };
     const aspect = image.width / image.height || 1;
-    const circumference = 2 * Math.PI * radius;
-    // Labels cover most of the body. A label too wide to wrap at that height is
-    // allowed to shrink to three quarters of it, then squeezed to fit round once.
+    const circumference = 2 * Math.PI * (radius + 0.05);
     const fullWrap = Math.PI * 2;
-    const labelHeight = Math.max(room * 0.75, Math.min(room, circumference / aspect));
-    const wanted = (labelHeight * aspect) / radius;
-    // Close a small gap rather than show a strip of bare glass at the seam.
-    const arc = wanted >= fullWrap * 0.8 ? Math.PI * 2 : Math.min(fullWrap, wanted);
-    const labelGeometry = new THREE.CylinderGeometry(radius + 0.05, radius + 0.05, labelHeight, segments * 2, 1, true, -arc / 2, arc);
+    let labelHeight: number;
+    let arc: number;
+    const printedWidth = container.labelWidthMm ?? (container.labelHeightMm ? container.labelHeightMm * aspect : undefined);
+    const printedHeight = container.labelHeightMm ?? (container.labelWidthMm ? container.labelWidthMm / aspect : undefined);
+    if (printedWidth && printedHeight) {
+      // The real printed size: wrap exactly that far round and that tall. Any
+      // part that would overlap itself or run off the body is cut off evenly,
+      // so the artwork keeps its true scale.
+      labelHeight = Math.min(printedHeight, room);
+      arc = Math.min(fullWrap, printedWidth / (radius + 0.05));
+      label.repeat.set(Math.min(1, circumference / printedWidth), labelHeight / printedHeight);
+      label.offset.set((1 - label.repeat.x) / 2, (1 - label.repeat.y) / 2);
+    } else {
+      // No printed size: labels cover most of the body. A label too wide to wrap
+      // at that height may shrink to three quarters of it, then is squeezed to
+      // fit round once.
+      labelHeight = Math.max(room * 0.75, Math.min(room, circumference / aspect));
+      const wanted = (labelHeight * aspect) / radius;
+      // Close a small gap rather than show a strip of bare glass at the seam.
+      arc = wanted >= fullWrap * 0.8 ? fullWrap : Math.min(fullWrap, wanted);
+    }
+w    const labelGeometry = new THREE.CylinderGeometry(radius + 0.05, radius + 0.05, labelHeight, segments * 2, 1, true, -arc / 2, arc);
     // Matte printed paper, so the print reads clearly at every angle.
     const labelMesh = add(labelGeometry, new THREE.MeshStandardMaterial({
       map: label,

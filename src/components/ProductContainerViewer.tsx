@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import Image from "next/image";
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Pause, Play, RotateCcw, Ruler } from "lucide-react";
+import { Box, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Loader2, Pause, Play, RotateCcw, Ruler } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -18,6 +18,7 @@ import {
   type ContainerSceneController,
   type ContainerView,
 } from "@/lib/containerScene";
+import type { ARMode } from "@/lib/containerAR";
 import styles from "./ProductCartonViewer.module.css";
 
 const motionQuery = "(prefers-reduced-motion: no-preference)";
@@ -62,6 +63,8 @@ export default function ProductContainerViewer({ container, name }: { container:
   const rotating = rotationChoice ?? allowAutoplay;
   const [view, setView] = useState<ContainerView | "free">("free");
   const [status, setStatus] = useState<"loading" | "ready" | "label-error">("loading");
+  const [arMode, setArMode] = useState<ARMode | null>(null);
+  const [arState, setArState] = useState<"idle" | "opening" | "error">("idle");
   const stage = useRef<HTMLDivElement>(null);
   const scene = useRef<ContainerSceneController | null>(null);
   const rotatingRef = useRef(rotating);
@@ -102,6 +105,28 @@ export default function ProductContainerViewer({ container, name }: { container:
       if (ready) setStatus("loading");
     };
   }, [specKey, canRender]);
+
+  useEffect(() => {
+    let live = true;
+    import("@/lib/containerAR")
+      .then(({ detectAR }) => detectAR())
+      .then(mode => { if (live) setArMode(mode); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, []);
+
+  async function openAR() {
+    if (!arMode || arState === "opening") return;
+    setArState("opening");
+    setRotationChoice(false);
+    try {
+      const { launchAR } = await import("@/lib/containerAR");
+      await launchAR(JSON.parse(specKey) as ProductContainer, arMode);
+      setArState("idle");
+    } catch {
+      setArState("error");
+    }
+  }
 
   function turn(azimuth: number, polar: number) {
     setRotationChoice(false);
@@ -151,6 +176,14 @@ export default function ProductContainerViewer({ container, name }: { container:
             Loading 3D {kindName}…
           </div>
         )}
+        {arMode && (
+          <button type="button" onClick={openAR} disabled={arState === "opening"}
+            className="absolute right-3 top-3 z-10 flex items-center gap-1.5 rounded-full border border-border bg-background/90 px-3.5 py-2 text-xs font-semibold text-foreground shadow-sm backdrop-blur transition-colors hover:bg-background disabled:opacity-70"
+            aria-label={`See the ${kindName} in AR, at real size, through your camera`}>
+            {arState === "opening" ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Box size={15} aria-hidden="true" />}
+            AR view
+          </button>
+        )}
       </div>
 
       <div className="space-y-2.5 border-t border-border bg-background px-3 py-3.5 sm:px-6 sm:py-4">
@@ -163,6 +196,9 @@ export default function ProductContainerViewer({ container, name }: { container:
             <span aria-label={`Diameter ${diameterMm}, height ${heightMm} millimetres`}>⌀ {diameterMm} × {heightMm} mm</span>
           </span>
         </div>
+        {arState === "error" && (
+          <p className="text-xs text-muted-foreground">AR could not start on this device. Check that camera access is allowed.</p>
+        )}
         {status === "label-error" && (
           <p className="text-xs text-muted-foreground">The label artwork could not be loaded.</p>
         )}

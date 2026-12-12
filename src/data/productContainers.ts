@@ -23,6 +23,9 @@ export interface ProductContainer {
   accentColor?: string;
   /** Flat label artwork. Its width is wrapped around the body, its height runs up the body. */
   label: string;
+  /** The label's real printed size. When set, the label wraps exactly this far round and this tall. */
+  labelWidthMm?: number;
+  labelHeightMm?: number;
   packLabel?: string;
 }
 

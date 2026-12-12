@@ -55,6 +55,8 @@ const containerSubSchema = new Schema({
   fill: { type: String, enum: containerFills },
   accentColor: String,
   label: { type: String, required: true },
+  labelWidthMm: { type: Number, min: 1 },
+  labelHeightMm: { type: Number, min: 1 },
   packLabel: String,
 }, { _id: false });
 

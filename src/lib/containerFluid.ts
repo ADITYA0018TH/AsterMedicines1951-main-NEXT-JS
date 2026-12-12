@@ -14,6 +14,8 @@ export interface Fluid {
   mesh: THREE.Mesh;
   /** upLocal: world up in the container's own frame. spin: turning speed round the container's axis, rad/s. */
   update(dt: number, upLocal: THREE.Vector3, spin: number): void;
+  /** A plain mesh of the contents standing upright, for export to AR, where custom shaders don't carry over. */
+  staticMesh(): THREE.Mesh;
   dispose(): void;
 }
 
@@ -186,6 +188,27 @@ export function createFluid(options: {
       const offset = THREE.MathUtils.lerp(table[low], table[high], index - low);
       uniforms.uPlaneNormal.value.copy(normal);
       uniforms.uPlaneOffset.value = offset;
+    },
+    staticMesh() {
+      const top = table[0] ?? level;
+      const cut: THREE.Vector2[] = [];
+      for (let i = 0; i < profile.length; i++) {
+        const point = profile[i];
+        if (point.y <= top) {
+          cut.push(point.clone());
+          continue;
+        }
+        const below = profile[i - 1];
+        if (below) cut.push(new THREE.Vector2(below.x + ((point.x - below.x) * (top - below.y)) / (point.y - below.y), top));
+        break;
+      }
+      cut.push(new THREE.Vector2(0, top));
+      return new THREE.Mesh(
+        new THREE.LatheGeometry(cut, options.segments),
+        new THREE.MeshStandardMaterial(powder
+          ? { color: "#f1ece0", roughness: 0.95 }
+          : { color: amber ? "#d39352" : "#cfe8f7", roughness: 0.05, transparent: true, opacity: 0.4, depthWrite: false })
+      );
     },
     dispose() {
       geometry.dispose();

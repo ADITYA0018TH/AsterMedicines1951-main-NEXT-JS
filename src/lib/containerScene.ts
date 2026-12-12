@@ -29,7 +29,7 @@ export interface ContainerSceneController {
 const degrees = THREE.MathUtils.DEG2RAD;
 
 /** Serve label artwork from Cloudinary at a texture-friendly size. */
-function labelUrl(src: string) {
+export function labelUrl(src: string) {
   return src.includes("res.cloudinary.com") && src.includes("/upload/") && !src.includes("/upload/c_limit")
     ? src.replace("/upload/", "/upload/c_limit,w_2048,q_auto,f_auto/")
     : src;
@@ -40,7 +40,7 @@ function labelUrl(src: string) {
  * overhead, a strip light behind, and dark flags at the sides so glass edges
  * pick up the crisp dark outlines seen in product photos.
  */
-function studioEnvironment() {
+export function studioEnvironment() {
   const studio = new THREE.Scene();
   const walls = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), new THREE.MeshBasicMaterial({ color: "#9aa0a8", side: THREE.BackSide }));
   studio.add(walls);

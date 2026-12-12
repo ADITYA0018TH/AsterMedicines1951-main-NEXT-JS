@@ -1,7 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import dynamic from "next/dynamic";
-import { Check, FlaskConical, Palette, Ruler, Tag } from "lucide-react";
+import { Check, FlaskConical, Palette, Ruler, ScanLine, Tag } from "lucide-react";
 import {
   Card,
   CardContent,
@@ -30,6 +31,7 @@ import {
   type ContainerKind,
   type ProductContainer,
 } from "@/data/productContainers";
+import { readPrintSize } from "@/lib/labelPrintSize";
 
 const ProductContainerViewer = dynamic(() => import("@/components/ProductContainerViewer"), { ssr: false });
 
@@ -57,6 +59,9 @@ export default function ContainerEditor({ container, onChange, busy, onUploadCha
   const id = (name: string) => `${idPrefix}-${name}`;
   const standard = container ? standardContainerSize(container.kind, container.sizeMl || 1) : null;
   const accent = container ? container.accentColor || defaultAccentColor[container.kind] : "";
+  const [sizeNote, setSizeNote] = useState("");
+  const diameter = container ? container.diameterMm ?? standard?.diameterMm ?? 0 : 0;
+  const circumference = Math.round(Math.PI * diameter * 10) / 10;
   const update = (changes: Partial<ProductContainer>) => {
     if (!container) return;
     const next = { ...container, ...changes };
@@ -194,8 +199,44 @@ export default function ContainerEditor({ container, onChange, busy, onUploadCha
               folder="aster-medicines/products"
               disabled={busy}
               onUploadingChange={onUploadChange}
-              onChange={url => update({ label: url })}
+              onChange={async (url, file) => {
+                if (!file) {
+                  update({ label: url });
+                  setSizeNote("");
+                  return;
+                }
+                // Design software stores the print resolution in the file; the
+                // server re-encodes uploads, so read it from the original.
+                const size = readPrintSize(await file.arrayBuffer());
+                update({ label: url, labelWidthMm: size?.widthMm, labelHeightMm: size?.heightMm });
+                setSizeNote(size
+                  ? `Read from the file: ${size.widthMm} × ${size.heightMm} mm at ${size.dpi} dpi.`
+                  : "The file doesn't say its print size. Type it in below for an exact wrap.");
+              }}
             />
+          </div>
+
+          <div className="space-y-3">
+            <span className={labelClass}><ScanLine className="w-4 h-4" />Label printed size (optional)</span>
+            <p className="text-xs text-muted-foreground">
+              The real size of the printed label, so it wraps exactly as far round and as tall as on the
+              glass. The glass is {circumference} mm round. Leave blank to fit the label to the body.
+              {sizeNote && <span className="block mt-1 text-foreground">{sizeNote}</span>}
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor={id("label-width")} className={labelClass}>Width (mm, round the glass)</Label>
+                <Input id={id("label-width")} type="number" min="1" max="1000" step="any" disabled={busy}
+                  placeholder={`e.g. ${Math.round(circumference * 0.9)}`} value={container.labelWidthMm ?? ""}
+                  className={fieldInputClass} onChange={event => update({ labelWidthMm: optionalNumber(event.target.value) })} />
+              </div>
+              <div>
+                <Label htmlFor={id("label-height")} className={labelClass}>Height (mm)</Label>
+                <Input id={id("label-height")} type="number" min="1" max="400" step="any" disabled={busy}
+                  placeholder="e.g. 20" value={container.labelHeightMm ?? ""}
+                  className={fieldInputClass} onChange={event => update({ labelHeightMm: optionalNumber(event.target.value) })} />
+              </div>
+            </div>
           </div>
 
           {container.label && container.sizeMl > 0 && (
