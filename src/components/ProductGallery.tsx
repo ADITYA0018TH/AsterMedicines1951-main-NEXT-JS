@@ -4,7 +4,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import dynamic from "next/dynamic";
-import { Box, Images, ZoomIn } from "lucide-react";
+import { Box, FlaskConical, Images, ZoomIn } from "lucide-react";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { dexamethasoneCarton, getProductCarton } from "@/data/productCartons";
@@ -12,9 +12,11 @@ import type { Product } from "@/types/product";
 
 const ImageLightbox = dynamic(() => import("@/components/ImageLightbox"), { ssr: false });
 const ProductCartonViewer = dynamic(() => import("@/components/ProductCartonViewer"));
+const ProductContainerViewer = dynamic(() => import("@/components/ProductContainerViewer"), { ssr: false });
 
 export default function ProductGallery({ product }: { product: Product }) {
   const carton = getProductCarton(product);
+  const container = product.container?.label ? product.container : null;
   const [lightbox, setLightbox] = useState<number | null>(null);
   const photos = product.images || [];
   const images = carton?.faces.front === dexamethasoneCarton.faces.front
@@ -60,15 +62,17 @@ export default function ProductGallery({ product }: { product: Product }) {
 
   return (
     <div className="w-full min-w-0 bg-white dark:bg-neutral-900 rounded-2xl sm:rounded-[2rem] border border-slate-200 dark:border-white/10 shadow-xl sm:shadow-2xl overflow-hidden relative group">
-      {carton ? (
-        <Tabs defaultValue="carton" className="gap-0">
+      {carton || container ? (
+        <Tabs defaultValue={carton ? "carton" : "container"} className="gap-0">
           <div className="flex justify-center border-b border-border py-3">
             <TabsList aria-label="Product gallery" className="h-10">
-              <TabsTrigger value="carton" className="px-4 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"><Box />360° carton</TabsTrigger>
+              {carton && <TabsTrigger value="carton" className="px-3 sm:px-4 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"><Box />360° carton</TabsTrigger>}
+              {container && <TabsTrigger value="container" className="px-3 sm:px-4 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"><FlaskConical />3D {container.kind}</TabsTrigger>}
               <TabsTrigger value="photos" className="px-4 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"><Images />Photos</TabsTrigger>
             </TabsList>
           </div>
-          <TabsContent value="carton" className="mt-0"><ProductCartonViewer carton={carton} name={product.name} /></TabsContent>
+          {carton && <TabsContent value="carton" className="mt-0"><ProductCartonViewer carton={carton} name={product.name} /></TabsContent>}
+          {container && <TabsContent value="container" className="mt-0"><ProductContainerViewer container={container} name={product.name} /></TabsContent>}
           <TabsContent value="photos" className="mt-0">{carousel}</TabsContent>
         </Tabs>
       ) : carousel}

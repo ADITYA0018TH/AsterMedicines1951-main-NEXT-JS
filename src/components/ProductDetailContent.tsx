@@ -45,6 +45,7 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
             name: heading,
             images: activePack.images?.length ? activePack.images : product.images,
             carton: activePack.carton !== undefined ? activePack.carton : product.carton,
+            container: activePack.container !== undefined ? activePack.container : product.container,
             ...(activePack.price !== undefined ? { price: activePack.price } : {}),
             ...(activePack.stock !== undefined
                 ? {

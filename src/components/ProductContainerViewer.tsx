@@ -1,0 +1,199 @@
+"use client";
+
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import Image from "next/image";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Pause, Play, RotateCcw, Ruler } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { containerSize, type ProductContainer } from "@/data/productContainers";
+import {
+  containerViews,
+  createContainerScene,
+  initialContainerView,
+  type ContainerSceneController,
+  type ContainerView,
+} from "@/lib/containerScene";
+import styles from "./ProductCartonViewer.module.css";
+
+const motionQuery = "(prefers-reduced-motion: no-preference)";
+const viewNames: Record<ContainerView, string> = {
+  front: "Front",
+  back: "Back",
+  left: "Left side",
+  right: "Right side",
+  top: "Top",
+};
+const turnButtons = [
+  { label: "Rotate left", icon: ChevronLeft, azimuth: -45, polar: 0 },
+  { label: "Rotate right", icon: ChevronRight, azimuth: 45, polar: 0 },
+  { label: "Tilt up", icon: ChevronUp, azimuth: 0, polar: -30 },
+  { label: "Tilt down", icon: ChevronDown, azimuth: 0, polar: 30 },
+];
+
+function subscribeToMotionPreference(onChange: () => void) {
+  const query = window.matchMedia(motionQuery);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+let webglSupport: boolean | undefined;
+function webglAvailable() {
+  if (webglSupport === undefined) {
+    try {
+      const canvas = document.createElement("canvas");
+      webglSupport = Boolean(canvas.getContext("webgl2") || canvas.getContext("webgl"));
+    } catch {
+      webglSupport = false;
+    }
+  }
+  return webglSupport;
+}
+const noSubscription = () => () => {};
+
+export default function ProductContainerViewer({ container, name }: { container: ProductContainer; name: string }) {
+  const allowAutoplay = useSyncExternalStore(subscribeToMotionPreference, () => window.matchMedia(motionQuery).matches, () => false);
+  const canRender = useSyncExternalStore(noSubscription, webglAvailable, () => true);
+  const [rotationChoice, setRotationChoice] = useState<boolean | null>(null);
+  const rotating = rotationChoice ?? allowAutoplay;
+  const [view, setView] = useState<ContainerView | "free">("free");
+  const [status, setStatus] = useState<"loading" | "ready" | "label-error">("loading");
+  const stage = useRef<HTMLDivElement>(null);
+  const scene = useRef<ContainerSceneController | null>(null);
+  const rotatingRef = useRef(rotating);
+  const instructions = useId();
+  const specKey = JSON.stringify(container);
+  const { diameterMm, heightMm } = containerSize(container);
+  const kindName = container.kind === "ampoule" ? "ampoule" : "vial";
+
+  useEffect(() => {
+    rotatingRef.current = rotating;
+    scene.current?.setAutoRotate(rotating);
+  }, [rotating]);
+
+  useEffect(() => {
+    const host = stage.current;
+    if (!host || !canRender) return;
+    const spec = JSON.parse(specKey) as ProductContainer;
+    let ready = false;
+    let labelFailed = false;
+    const controller = createContainerScene(host, spec, {
+      autoRotate: rotatingRef.current,
+      onUserTurn: () => {
+        setRotationChoice(false);
+        setView("free");
+      },
+      onLabelError: () => {
+        labelFailed = true;
+      },
+      onReady: () => {
+        ready = true;
+        setStatus(labelFailed ? "label-error" : "ready");
+      },
+    });
+    scene.current = controller;
+    return () => {
+      controller.dispose();
+      scene.current = null;
+      if (ready) setStatus("loading");
+    };
+  }, [specKey, canRender]);
+
+  function turn(azimuth: number, polar: number) {
+    setRotationChoice(false);
+    setView("free");
+    scene.current?.turn(azimuth, polar);
+  }
+
+  function choose(next: ContainerView | "free") {
+    setRotationChoice(false);
+    setView(next);
+    scene.current?.goTo(next === "free" ? initialContainerView : containerViews[next]);
+  }
+
+  function handleKey(event: KeyboardEvent<HTMLDivElement>) {
+    switch (event.key) {
+      case "ArrowLeft": turn(-15, 0); break;
+      case "ArrowRight": turn(15, 0); break;
+      case "ArrowUp": turn(0, -10); break;
+      case "ArrowDown": turn(0, 10); break;
+      case "Home": choose("free"); break;
+      default: return;
+    }
+    event.preventDefault();
+  }
+
+  if (!canRender) {
+    return (
+      <div>
+        <div className={`${styles.stage} grid place-items-center p-6`} style={{ cursor: "default" }}>
+          <div className="relative h-full w-full">
+            <Image src={container.label} alt={`${name} label`} fill unoptimized className="object-contain" />
+          </div>
+        </div>
+        <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
+          Your browser cannot show the 3D {kindName}, so the flat label is shown instead.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div ref={stage} className={styles.stage} role="group" tabIndex={0}
+        aria-label={`Interactive 3D ${kindName} of ${name}`} aria-describedby={instructions} onKeyDown={handleKey}>
+        {status === "loading" && (
+          <div className="absolute inset-0 grid place-items-center text-xs text-muted-foreground" aria-hidden="true">
+            Loading 3D {kindName}…
+          </div>
+        )}
+      </div>
+
+      <div className="space-y-2.5 border-t border-border bg-background px-3 py-3.5 sm:px-6 sm:py-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <span className="text-xs sm:text-sm font-semibold">
+            {container.packLabel || `${container.sizeMl} mL ${container.glass === "amber" ? "amber " : ""}${kindName}`}
+          </span>
+          <span className="flex items-center gap-1.5 text-xs sm:text-sm tabular-nums text-muted-foreground">
+            <Ruler size={15} aria-hidden="true" />
+            <span aria-label={`Diameter ${diameterMm}, height ${heightMm} millimetres`}>⌀ {diameterMm} × {heightMm} mm</span>
+          </span>
+        </div>
+        {status === "label-error" && (
+          <p className="text-xs text-muted-foreground">The label artwork could not be loaded.</p>
+        )}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <Select value={view} onValueChange={value => choose(value as ContainerView | "free")}>
+              <SelectTrigger aria-label={`${kindName} view`} className="h-9 w-[116px] sm:w-[124px] border-border text-xs sm:text-sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="free">Free view</SelectItem>
+                {(Object.keys(containerViews) as ContainerView[]).map(key => (
+                  <SelectItem key={key} value={key}>{viewNames[key]}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p id={instructions} className="text-xs sm:text-sm text-muted-foreground">Drag to rotate<span className="sr-only">, or use the arrow keys. Press Home to reset.</span></p>
+          </div>
+          <div className="flex items-center" role="group" aria-label={`${kindName} view controls`}>
+            <button className={styles.control} type="button" aria-label="Auto-rotate" aria-pressed={rotating}
+              title={rotating ? "Pause auto-rotation" : "Start auto-rotation"}
+              onClick={() => setRotationChoice(!rotating)}>
+              {rotating ? <Pause size={16} /> : <Play size={16} />}
+            </button>
+            {turnButtons.map(({ label, icon: Icon, azimuth, polar }) => (
+              <button className={styles.control} type="button" key={label} aria-label={label} title={label} onClick={() => turn(azimuth, polar)}><Icon size={18} /></button>
+            ))}
+            <button className={styles.control} type="button" aria-label="Reset view" title="Reset view" onClick={() => choose("free")}><RotateCcw size={16} /></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

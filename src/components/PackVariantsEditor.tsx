@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Image as ImageIcon, Layers, PackagePlus, Trash2 } from "lucide-react";
 import CartonEditor from "@/components/CartonEditor";
+import ContainerEditor from "@/components/ContainerEditor";
 import ImageDropzone from "@/components/ImageDropzone";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -274,6 +275,15 @@ export default function PackVariantsEditor({
             key={`pack-carton-${safeIndex}`}
             carton={current.carton ?? null}
             onChange={carton => updateCurrent({ carton })}
+            busy={busy}
+            onUploadChange={onUploadChange}
+          />
+
+          <ContainerEditor
+            key={`pack-container-${safeIndex}`}
+            idPrefix={`pack-container-${safeIndex}`}
+            container={current.container ?? null}
+            onChange={container => updateCurrent({ container })}
             busy={busy}
             onUploadChange={onUploadChange}
           />

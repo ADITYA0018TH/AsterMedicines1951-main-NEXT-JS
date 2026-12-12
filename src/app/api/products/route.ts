@@ -8,7 +8,7 @@ import { logAudit } from '@/lib/audit';
 import { getClientIp } from '@/lib/rateLimit';
 import { z } from 'zod';
 import { requiredProductText, optionalProductText } from '@/lib/productText';
-import { cartonSchema, packVariantsSchema } from '@/lib/cartonSchema';
+import { cartonSchema, containerSchema, packVariantsSchema } from '@/lib/cartonSchema';
 import {
   sanitizeAssetPath,
   sanitizeSearchTerm,
@@ -29,6 +29,7 @@ const productImageSchema = z.string().min(1).max(2048).transform((value) => {
 
 const productCreateSchema = z.object({
   carton: cartonSchema,
+  container: containerSchema,
   packVariants: packVariantsSchema.optional().default([]),
   name: requiredProductText(200),
   description: requiredProductText(5000),
@@ -80,6 +81,7 @@ export async function GET(request: Request) {
     const transformedProducts = products.map(product => ({
       _id: product._id,
       carton: product.carton,
+      container: product.container,
       packVariants: product.packVariants || [],
       sizeGroup: product.sizeGroup,
       packLabel: product.packLabel,
@@ -187,6 +189,7 @@ export async function POST(request: Request) {
 
     const newProduct = await Product.create({
       carton: parsedProduct.data.carton,
+      container: parsedProduct.data.container,
       packVariants: packVariants || [],
       slug,
       name,

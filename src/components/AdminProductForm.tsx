@@ -21,15 +21,18 @@ import { toast } from "sonner";
 import ImageDropzone from "@/components/ImageDropzone";
 
 import CartonEditor from "@/components/CartonEditor";
+import ContainerEditor from "@/components/ContainerEditor";
 import PackVariantsEditor from "@/components/PackVariantsEditor";
 import LinkedSizesEditor, { type LinkableProduct, type SizeLink } from "@/components/LinkedSizesEditor";
 import { getPackSlug } from "@/lib/productSlug";
 import { getProductCarton, type ProductCarton } from "@/data/productCartons";
+import type { ProductContainer } from "@/data/productContainers";
 import type { ProductPackVariant } from "@/types/product";
 
 interface Product {
     slug?: string;
     carton?: ProductCarton | null;
+    container?: ProductContainer | null;
     packVariants?: ProductPackVariant[];
     sizeGroup?: string;
     packLabel?: string;
@@ -77,6 +80,8 @@ const ProductFormContent = ({ product, initialPackIndex }: { product?: Product; 
 
     const initialCarton = product ? getProductCarton(product) : null;
     const [carton, setCarton] = useState(initialCarton);
+    const initialContainer = product?.container ?? null;
+    const [container, setContainer] = useState(initialContainer);
     const [packVariants, setPackVariants] = useState<ProductPackVariant[]>(product?.packVariants || []);
     const [uploadingCarton, setUploadingCarton] = useState(false);
 
@@ -206,6 +211,10 @@ const ProductFormContent = ({ product, initialPackIndex }: { product?: Product; 
             toast.error("Upload the front panel artwork before saving the 360° carton.");
             return;
         }
+        if (container && (!container.label || !(container.sizeMl > 0))) {
+            toast.error("Enter the fill volume and upload the label artwork before saving the 3D ampoule or vial.");
+            return;
+        }
         const seenPackSlugs = new Set<string>();
         for (let i = 0; i < packVariants.length; i++) {
             const variant = packVariants[i];
@@ -224,6 +233,10 @@ const ProductFormContent = ({ product, initialPackIndex }: { product?: Product; 
                 toast.error(`Upload the front panel artwork for "${variant.label.trim()}".`);
                 return;
             }
+            if (variant.container && (!variant.container.label || !(variant.container.sizeMl > 0))) {
+                toast.error(`Enter the fill volume and upload the label artwork for the 3D ${variant.container.kind} of "${variant.label.trim()}".`);
+                return;
+            }
         }
         const cleanedVariants = packVariants.map(variant => ({
             ...(variant.name?.trim() ? { name: variant.name.trim() } : {}),
@@ -232,6 +245,7 @@ const ProductFormContent = ({ product, initialPackIndex }: { product?: Product; 
             ...(variant.stock !== undefined && !Number.isNaN(variant.stock) ? { stock: variant.stock } : {}),
             images: variant.images || [],
             ...(variant.carton !== undefined ? { carton: variant.carton } : {}),
+            ...(variant.container !== undefined ? { container: variant.container } : {}),
         }));
         const data = {
             ...formData,
@@ -239,6 +253,7 @@ const ProductFormContent = ({ product, initialPackIndex }: { product?: Product; 
             strengthVariants: formData.strengthVariants.split("\n").map(value => value.trim()).filter(Boolean),
             packagingOptions: formData.packagingOptions.split("\n").map(value => value.trim()).filter(Boolean),
             carton: carton === initialCarton ? undefined : carton,
+            container: container === initialContainer ? undefined : container,
             packVariants: cleanedVariants,
             price: parseFloat(formData.price),
             stock: parseInt(formData.stock),
@@ -434,6 +449,7 @@ const ProductFormContent = ({ product, initialPackIndex }: { product?: Product; 
                     />
                 </div>
                 <CartonEditor carton={carton} onChange={setCarton} busy={uploadingCarton || isSubmitting} onUploadChange={setUploadingCarton} />
+                <ContainerEditor container={container} onChange={setContainer} busy={uploadingCarton || isSubmitting} onUploadChange={setUploadingCarton} />
                 <PackVariantsEditor
                     initialIndex={initialPackIndex}
                     variants={packVariants}

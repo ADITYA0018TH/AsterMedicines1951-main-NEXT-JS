@@ -21,6 +21,7 @@ import {
 
 type ProductRecord = {
   carton?: Product['carton'];
+  container?: Product['container'];
   packVariants?: Product['packVariants'];
   sizeGroup?: string;
   packLabel?: string;
@@ -63,6 +64,7 @@ function buildProduct(product: ProductRecord, slug: string): Product {
   return {
     id: product._id.toString(),
     carton: product.carton,
+    container: product.container,
     packVariants: Array.isArray(product.packVariants)
       ? product.packVariants.map(variant => ({
           ...(variant.name ? { name: variant.name } : {}),
@@ -71,6 +73,7 @@ function buildProduct(product: ProductRecord, slug: string): Product {
           ...(variant.stock !== undefined ? { stock: variant.stock } : {}),
           images: Array.isArray(variant.images) ? variant.images : [],
           ...(variant.carton !== undefined ? { carton: variant.carton } : {}),
+          ...(variant.container !== undefined ? { container: variant.container } : {}),
         }))
       : [],
     ...(product.sizeGroup ? { sizeGroup: product.sizeGroup } : {}),
@@ -537,6 +540,7 @@ export function withPackCards(products: Product[]): Product[] {
       name: packHeading(product, pack),
       images: pack.images?.length ? pack.images : product.images,
       ...(pack.carton !== undefined ? { carton: pack.carton } : {}),
+      ...(pack.container !== undefined ? { container: pack.container } : {}),
       ...(pack.price !== undefined ? { price: pack.price } : {}),
       ...(pack.stock !== undefined
         ? { stock: pack.stock, availability: pack.stock > 0 ? 'In Stock' : 'Out of Stock' }
