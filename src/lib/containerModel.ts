@@ -145,6 +145,44 @@ function shadowTexture() {
   return new THREE.CanvasTexture(canvas);
 }
 
+/**
+ * Height map for the top of a flip-off cap: "FLIP OFF" moulded along the far
+ * edge and a ring in the middle, raised in the same plastic.
+ */
+function capTopTexture() {
+  const size = 1024;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const context = canvas.getContext("2d")!;
+  context.fillStyle = "#000";
+  context.fillRect(0, 0, size, size);
+  const centre = size / 2;
+  // Soft edges, like moulded plastic (shadowBlur works in every browser).
+  context.shadowColor = "#fff";
+  context.shadowBlur = size * 0.006;
+  context.fillStyle = "#fff";
+  context.strokeStyle = "#fff";
+  context.lineWidth = size * 0.022;
+  context.beginPath();
+  context.arc(centre, centre, size * 0.16, 0, Math.PI * 2);
+  context.stroke();
+  const text = "FLIP OFF";
+  const radius = size * 0.325;
+  const spread = 1.95; // radians the lettering spans
+  context.font = `700 ${Math.round(size * 0.125)}px Arial, Helvetica, sans-serif`;
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  [...text].forEach((letter, index) => {
+    const angle = -Math.PI / 2 - spread / 2 + (spread * (index + 0.5)) / text.length;
+    context.save();
+    context.translate(centre + Math.cos(angle) * radius, centre + Math.sin(angle) * radius);
+    context.rotate(angle + Math.PI / 2);
+    context.fillText(letter, 0, 0);
+    context.restore();
+  });
+  return new THREE.CanvasTexture(canvas);
+}
+
 /** Fine machining rings on the aluminium seal and grain on the flip-off cap. */
 function bumpTexture(lines: number, strength: number) {
   const canvas = document.createElement("canvas");
@@ -259,23 +297,34 @@ export function buildContainerModel(container: ProductContainer, label: THREE.Te
     }), 1);
     disposables.push(rings);
 
-    // Plastic flip-off button: a little narrower than the seal, gently domed, matte.
-    const capRadius = skirt - 0.45;
-    const capBottom = sealTop + 0.12;
-    const capTop = capBottom + (big ? 2.5 : 2.1);
+    // Plastic flip-off button: wider than the aluminium seal so it overhangs
+    // it slightly all round, as on real vials. Flat top inside a raised,
+    // rounded rim, with "FLIP OFF" and a centre ring moulded in.
+    const capRadius = skirt + (big ? 0.9 : 0.6);
+    const capBottom = sealTop + 0.03;
+    const capTop = capBottom + (big ? 2.9 : 2.4);
+    const rim = big ? 0.9 : 0.65;
+    const recess = 0.12;
     const capPath = new THREE.Path();
     capPath.moveTo(hole + 0.4, capBottom);
     capPath.lineTo(capRadius - 0.35, capBottom);
     capPath.quadraticCurveTo(capRadius, capBottom, capRadius, capBottom + 0.35);
-    capPath.lineTo(capRadius, capTop - 0.55);
-    capPath.quadraticCurveTo(capRadius, capTop - 0.05, capRadius - 0.6, capTop);
-    capPath.quadraticCurveTo(capRadius * 0.45, capTop + 0.32, 0, capTop + 0.34);
+    capPath.lineTo(capRadius, capTop - 0.45);
+    capPath.quadraticCurveTo(capRadius, capTop, capRadius - 0.45, capTop);
+    capPath.quadraticCurveTo(capRadius - rim + 0.1, capTop, capRadius - rim, capTop - recess);
+    const plastic = { color: accent, roughness: 0.5, sheen: 0.3, sheenRoughness: 0.6 };
     const grain = bumpTexture(90, 5);
     add(lathe(capPath.getSpacedPoints(100).map(point => v(point.x, point.y))), new THREE.MeshPhysicalMaterial({
-      color: accent, roughness: 0.55, sheen: 0.3, sheenRoughness: 0.6, bumpMap: grain, bumpScale: 0.05,
+      ...plastic, bumpMap: grain, bumpScale: 0.05,
     }), 1);
-    disposables.push(grain);
-    height = capTop + 0.34;
+    const moulding = capTopTexture();
+    const capFace = add(new THREE.CircleGeometry(capRadius - rim + 0.02, segments), new THREE.MeshPhysicalMaterial({
+      ...plastic, bumpMap: moulding, bumpScale: big ? 4 : 3,
+    }), 1);
+    capFace.rotation.x = -Math.PI / 2;
+    capFace.position.y = capTop - recess;
+    disposables.push(grain, moulding);
+    height = capTop;
   }
 
   if (shape.kind === "ampoule") {
