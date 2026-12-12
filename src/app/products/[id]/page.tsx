@@ -49,7 +49,7 @@ export default async function ProductDetailPage({ params }: Props) {
 
   // Fetch related products for the section
   const [relatedProducts, catalogue, linkedSizes] = await Promise.all([
-    getRelatedProducts(product.category, product.id),
+    getRelatedProducts(product),
     oilPackSize(product.name) ? getAllProducts() : Promise.resolve([]),
     getLinkedSizes(product),
   ]);

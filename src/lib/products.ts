@@ -7,6 +7,7 @@ import type { Product as StaticProduct } from '@/data/products';
 import { escapeHtml, isValidObjectId } from '@/lib/inputSecurity';
 import { decodeProductText } from '@/lib/productText';
 import { packHeading } from '@/lib/manufacturing';
+import { rankRelatedProducts, relatedReason } from '@/lib/relatedProducts';
 import {
   extractIdentifierFromProductSegment,
   getLegacyProductSlug,
@@ -390,52 +391,70 @@ export async function getProductCategoryFilter(category: string) {
   return { $in: [label, ...stored.filter(value => value !== label && decodeProductText(value) === label)] };
 }
 
-export async function getRelatedProducts(category: string, currentProductId: string, limit: number = 4): Promise<Product[]> {
-  // Get related from static data
-  const staticRelated = staticProducts
-    .filter(p => p.category === category && p.id.toString() !== currentProductId)
-    .slice(0, limit)
-    .map(transformStaticProduct);
+export type RelatedProduct = Product & {
+  /** Why it is listed, e.g. "Also contains Ondansetron". */
+  relatedBy: string;
+};
+
+/**
+ * Up to `limit` other products that share a molecule with `product` (ranked
+ * first) or its category. Its own linked sizes are left out, as the page lists them.
+ */
+export async function getRelatedProducts(product: Product, limit: number = 4): Promise<RelatedProduct[]> {
+  const current = {
+    id: product.id,
+    name: product.name,
+    category: product.category,
+    composition: product.composition,
+    sizeGroup: product.sizeGroup,
+  };
+  const staticCandidates = staticProducts.map(item => ({
+    id: item.id.toString(),
+    name: item.name,
+    category: item.category,
+    composition: item.composition,
+    load: async () => transformStaticProduct(item),
+  }));
+  const pick = async (candidates: typeof staticCandidates) =>
+    Promise.all(rankRelatedProducts(current, candidates, limit).map(async match => ({
+      ...(await match.product.load()),
+      relatedBy: relatedReason(match, product.category),
+    })));
 
   try {
     await connectDB();
-    const query: Record<string, unknown> = { category: await getProductCategoryFilter(category) };
-    if (isValidObjectId(currentProductId)) {
-      query._id = { $ne: new mongoose.Types.ObjectId(currentProductId) };
-    }
+    const records = await ProductModel.find(
+      {},
+      '_id name slug description category composition sizeGroup images price stock strengthVariants isQualityAssured isGmpCertified isWhoApproved',
+    ).sort({ createdAt: -1 });
 
-    const products = await ProductModel.find({
-      ...query,
-    }).limit(limit);
+    const dbCandidates = records.map(toProductRecord).map(record => ({
+      id: record._id.toString(),
+      name: record.name,
+      category: record.category,
+      composition: record.composition,
+      sizeGroup: record.sizeGroup,
+      load: async (): Promise<Product> => ({
+        id: record._id.toString(),
+        slug: await ensureDbProductSlug(record),
+        name: record.name,
+        description: record.description,
+        category: record.category,
+        dosage: record.strengthVariants?.join(', ') || '',
+        features: [], // Minimal data for card
+        images: record.images,
+        price: record.price,
+        availability: record.stock && record.stock > 0 ? 'In Stock' : 'Out of Stock',
+        isQualityAssured: record.isQualityAssured,
+        isGmpCertified: record.isGmpCertified,
+        isWhoApproved: record.isWhoApproved,
+      }),
+    }));
 
-    const dbRelated = await Promise.all(
-      products.map(async (product) => {
-        const record = toProductRecord(product);
-        const slug = await ensureDbProductSlug(record);
-
-        return {
-          id: record._id.toString(),
-          slug,
-          name: record.name,
-          description: record.description,
-          category: record.category,
-          dosage: product.strengthVariants?.join(', ') || '',
-          features: [], // Minimal data for card
-          images: record.images,
-          price: record.price,
-          availability: record.stock && record.stock > 0 ? 'In Stock' : 'Out of Stock',
-          isQualityAssured: record.isQualityAssured,
-          isGmpCertified: record.isGmpCertified,
-          isWhoApproved: record.isWhoApproved,
-        } as Product;
-      })
-    );
-
-    // Combine and limit
-    return [...staticRelated, ...dbRelated].slice(0, limit);
+    return await pick([...staticCandidates, ...dbCandidates]);
   } catch (error) {
     console.error('Error in getRelatedProducts:', error);
-    return staticRelated;
+    return pick(staticCandidates);
   }
 }
 

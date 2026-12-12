@@ -66,7 +66,7 @@ export default async function ProductPackPage({ params }: Props) {
   }
 
   const [relatedProducts, linkedSizes] = await Promise.all([
-    getRelatedProducts(product.category, product.id),
+    getRelatedProducts(product),
     getLinkedSizes(product),
   ]);
 
