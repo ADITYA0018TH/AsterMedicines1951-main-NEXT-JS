@@ -112,8 +112,9 @@ export function createFluid(options: {
     uPlaneOffset: { value: level },
     uSurface: { value: new THREE.Color(powder ? "#e9e4d6" : amber ? "#e0a466" : "#eaf6ff") },
     uSurfaceAlpha: { value: powder ? 1 : amber ? 0.6 : 0.55 },
-    // The meniscus line where the surface meets the glass.
-    uLine: { value: new THREE.Color(powder ? "#d8d2c2" : amber ? "#6e3b10" : "#6f8fa6") },
+    // A soft bright meniscus where the surface meets the glass, as light catches it.
+    uLine: { value: new THREE.Color(amber ? "#f6d2a2" : "#ffffff") },
+    uLineAlpha: { value: powder ? 0 : 0.35 },
   };
   const material = powder
     ? new THREE.MeshStandardMaterial({ color: "#f6f2e8", roughness: 0.95, side: THREE.DoubleSide })
@@ -139,13 +140,17 @@ export function createFluid(options: {
         uniform float uPlaneOffset;
         uniform vec3 uSurface;
         uniform float uSurfaceAlpha;
-        uniform vec3 uLine;`)
+        uniform vec3 uLine;
+        uniform float uLineAlpha;`)
       .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
         if (dot(vFluidLocal, uPlaneNormal) > uPlaneOffset) discard;`)
       // Inside faces seen through the cut are drawn as the flat top surface.
       .replace("#include <color_fragment>", `#include <color_fragment>
         if (!gl_FrontFacing) diffuseColor = vec4(uSurface, uSurfaceAlpha);
-        else if (uPlaneOffset - dot(vFluidLocal, uPlaneNormal) < 0.4) diffuseColor = vec4(uLine, 0.8);`);
+        else if (uLineAlpha > 0.0) {
+          float meniscus = 1.0 - smoothstep(0.0, 0.3, uPlaneOffset - dot(vFluidLocal, uPlaneNormal));
+          diffuseColor = mix(diffuseColor, vec4(uLine, diffuseColor.a + uLineAlpha), meniscus * uLineAlpha);
+        }`);
   };
   const mesh = new THREE.Mesh(geometry, material);
   mesh.renderOrder = 3;
