@@ -51,23 +51,24 @@ function liquidProfile(inside: Profile, level: number): Profile {
 function ampouleShape(radius: number, height: number) {
   const r = radius;
   const h = height;
+  // Wide body for most of the height, short shoulder, break ring, then a
+  // short round-topped head, like a real one-point-cut ampoule.
   const outside = smooth([
-    [0, 0], [r * 0.6, 0], [r * 0.9, h * 0.003], [r, h * 0.02], [r, h * 0.3], [r, h * 0.55],
-    [r * 0.985, h * 0.57], [r * 0.82, h * 0.605], [r * 0.55, h * 0.64], [r * 0.43, h * 0.66],
-    [r * 0.5, h * 0.685], [r * 0.6, h * 0.715], [r * 0.61, h * 0.74], [r * 0.52, h * 0.765],
-    [r * 0.38, h * 0.788], [r * 0.4, h * 0.81], [r * 0.38, h * 0.87], [r * 0.3, h * 0.94],
-    [r * 0.17, h * 0.985], [0, h],
-  ]);
+    [0, 0], [r * 0.7, 0], [r * 0.93, h * 0.004], [r, h * 0.022], [r, h * 0.3], [r, h * 0.575],
+    [r * 0.97, h * 0.6], [r * 0.78, h * 0.632], [r * 0.6, h * 0.66], [r * 0.52, h * 0.685],
+    [r * 0.58, h * 0.71], [r * 0.64, h * 0.75], [r * 0.63, h * 0.8], [r * 0.58, h * 0.87],
+    [r * 0.5, h * 0.935], [r * 0.32, h * 0.98], [0, h],
+  ], 300);
   const wall = Math.max(0.42, r * 0.07);
-  const inside = insideOf(outside, wall, 0.7, Infinity, 0.7, h - 1.2);
+  const inside = insideOf(outside, wall, 0.7, Infinity, 0.7, h - 0.9);
   return {
     kind: "ampoule" as const,
     outside,
     inside,
-    labelFrom: h * 0.07,
-    labelTo: h * 0.5,
-    level: h * 0.555,
-    neck: h * 0.66,
+    labelFrom: h * 0.05,
+    labelTo: h * 0.56,
+    level: h * 0.6,
+    neck: h * 0.685,
     top: h,
   };
 }
@@ -205,16 +206,15 @@ export function buildContainerModel(container: ProductContainer, label: THREE.Te
     metalness: 0,
     roughness: container.kind === "vial" ? 0.03 : 0,
     transmission: 1,
-    thickness: container.kind === "vial" ? 1.2 : 1.6,
+    thickness: container.kind === "vial" ? 1.2 : 1,
     ior: 1.5,
     attenuationColor: amber ? new THREE.Color("#9a4a0c") : new THREE.Color("#c6ddd8"),
     // Edges, where light crosses more glass, read slightly green-grey like real borosilicate.
-    attenuationDistance: amber ? 3 : container.kind === "vial" ? 25 : 5,
-    specularIntensity: 1,
-    envMapIntensity: container.kind === "vial" ? 1.2 : 0.9,
+    attenuationDistance: amber ? 3 : 14,
+    specularIntensity: 0.8,
+    envMapIntensity: 1,
     clearcoat: container.kind === "vial" ? 0.5 : 0,
     clearcoatRoughness: 0.05,
-    side: THREE.DoubleSide,
     depthWrite: false,
   });
   add(lathe(solidGlass(shape.outside, shape.inside)), glass, 2);
@@ -309,14 +309,18 @@ export function buildContainerModel(container: ProductContainer, label: THREE.Te
     const image = label.image as { width: number; height: number };
     const aspect = image.width / image.height || 1;
     const circumference = 2 * Math.PI * radius;
-    const labelHeight = Math.min(room, (circumference * 0.97) / aspect);
-    const arc = Math.min(Math.PI * 2 * 0.97, (labelHeight * aspect) / radius);
+    // Labels cover most of the body. A label too wide to wrap at that height is
+    // allowed to shrink to three quarters of it, then squeezed to fit round once.
+    const fullWrap = Math.PI * 2 * 0.97;
+    const labelHeight = Math.max(room * 0.75, Math.min(room, (circumference * 0.97) / aspect));
+    const arc = Math.min(fullWrap, (labelHeight * aspect) / radius);
     const labelGeometry = new THREE.CylinderGeometry(radius + 0.05, radius + 0.05, labelHeight, segments * 2, 1, true, -arc / 2, arc);
-    const labelMesh = add(labelGeometry, new THREE.MeshPhysicalMaterial({
+    // Matte printed paper, so the print reads clearly at every angle.
+    const labelMesh = add(labelGeometry, new THREE.MeshStandardMaterial({
       map: label,
-      roughness: 0.42,
-      clearcoat: 0.25,
-      clearcoatRoughness: 0.35,
+      roughness: 0.92,
+      metalness: 0,
+      envMapIntensity: 0.55,
     }));
     labelMesh.position.y = labelCentre;
     // The paper side, seen through the glass from behind.

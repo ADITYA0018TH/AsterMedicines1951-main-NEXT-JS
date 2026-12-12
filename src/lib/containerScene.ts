@@ -1,6 +1,5 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { ProductContainer } from "@/data/productContainers";
 import { buildContainerModel, type ContainerModel } from "@/lib/containerModel";
 
@@ -31,6 +30,31 @@ function labelUrl(src: string) {
     : src;
 }
 
+/**
+ * A photo studio for reflections: grey walls with soft boxes front left and
+ * overhead, a strip light behind, and dark flags at the sides so glass edges
+ * pick up the crisp dark outlines seen in product photos.
+ */
+function studioEnvironment() {
+  const studio = new THREE.Scene();
+  const walls = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), new THREE.MeshBasicMaterial({ color: "#9aa0a8", side: THREE.BackSide }));
+  studio.add(walls);
+  const panel = (width: number, height: number, brightness: number, position: [number, number, number]) => {
+    const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+    material.color.setScalar(brightness);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
+    mesh.position.set(...position);
+    mesh.lookAt(0, 0, 0);
+    studio.add(mesh);
+  };
+  panel(70, 90, 2.6, [-55, 30, 60]);
+  panel(90, 90, 1.8, [0, 85, 10]);
+  panel(16, 110, 2.2, [70, 20, -55]);
+  panel(40, 140, 0.04, [-90, 10, -10]);
+  panel(40, 140, 0.04, [90, 10, 25]);
+  return studio;
+}
+
 export function createContainerScene(
   host: HTMLElement,
   container: ProductContainer,
@@ -39,8 +63,9 @@ export function createContainerScene(
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  // Neutral tone mapping keeps label colours and whites true.
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 0.95;
   renderer.domElement.style.display = "block";
   renderer.domElement.style.width = "100%";
   renderer.domElement.style.height = "100%";
@@ -48,15 +73,15 @@ export function createContainerScene(
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const room = new RoomEnvironment();
-  const environment = pmrem.fromScene(room, 0.03).texture;
+  const room = studioEnvironment();
+  const environment = pmrem.fromScene(room, 0.02).texture;
   scene.environment = environment;
   // Soft key from the upper left and a cool rim from behind for glass edges.
-  const key = new THREE.DirectionalLight("#ffffff", 1.4);
-  key.position.set(-50, 90, 70);
-  const rim = new THREE.DirectionalLight("#dfe8ff", 1.1);
+  const key = new THREE.DirectionalLight("#ffffff", 0.75);
+  key.position.set(-50, 70, 90);
+  const rim = new THREE.DirectionalLight("#e6edff", 0.6);
   rim.position.set(60, 40, -80);
-  scene.add(key, rim, new THREE.HemisphereLight("#ffffff", "#c9ced8", 0.45));
+  scene.add(key, rim, new THREE.HemisphereLight("#ffffff", "#c3c8d2", 0.55));
 
   const camera = new THREE.PerspectiveCamera(28, 1.24, 1, 2000);
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -193,7 +218,12 @@ export function createContainerScene(
       model?.dispose();
       label?.dispose();
       environment.dispose();
-      room.dispose();
+      room.traverse(object => {
+        if (object instanceof THREE.Mesh) {
+          object.geometry.dispose();
+          (object.material as THREE.Material).dispose();
+        }
+      });
       pmrem.dispose();
       renderer.dispose();
       renderer.domElement.remove();
