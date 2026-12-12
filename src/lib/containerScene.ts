@@ -51,9 +51,12 @@ export function createContainerScene(
   const room = new RoomEnvironment();
   const environment = pmrem.fromScene(room, 0.03).texture;
   scene.environment = environment;
-  const key = new THREE.DirectionalLight("#ffffff", 1.1);
-  key.position.set(-40, 80, 60);
-  scene.add(key, new THREE.AmbientLight("#ffffff", 0.35));
+  // Soft key from the upper left and a cool rim from behind for glass edges.
+  const key = new THREE.DirectionalLight("#ffffff", 1.4);
+  key.position.set(-50, 90, 70);
+  const rim = new THREE.DirectionalLight("#dfe8ff", 1.1);
+  rim.position.set(60, 40, -80);
+  scene.add(key, rim, new THREE.HemisphereLight("#ffffff", "#c9ced8", 0.45));
 
   const camera = new THREE.PerspectiveCamera(28, 1.24, 1, 2000);
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -100,6 +103,7 @@ export function createContainerScene(
     if (disposed) return;
     model = buildContainerModel(container, texture);
     scene.add(model.group);
+    scene.background = model.background;
     controls.target.set(0, model.height * 0.48, 0);
     place(initialContainerView);
     fit();
