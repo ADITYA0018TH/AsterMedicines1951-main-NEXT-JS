@@ -391,16 +391,28 @@ const ProductFormContent = ({ product, initialPackIndex }: { product?: Product; 
                     <p className="text-sm text-muted-foreground">Copy the wording from the approved label for this presentation. Enter each strength and pack size on a separate line.</p>
                     <div className="grid gap-4 sm:grid-cols-2">
                         {([
-                            ["strengthVariants", "Strengths"],
-                            ["packagingOptions", "Pack sizes"],
-                            ["storageConditions", "Storage conditions"],
-                            ["shelfLife", "Shelf life"],
-                        ] as const).map(([field, label]) => (
+                            ["strengthVariants", "Strengths", "e.g. 1g Vial\n500mg Vial"],
+                            ["packagingOptions", "Pack sizes", "e.g. 10 vials/box\n1 vial/box"],
+                            ["storageConditions", "Storage conditions", "Enter storage conditions..."],
+                            ["shelfLife", "Shelf life", "Enter shelf life (e.g. 24 months)..."],
+                        ] as const).map(([field, label, placeholder]) => (
                             <div key={field}>
-                                <Label htmlFor={field}>{label}</Label>
-                                <Textarea id={field} value={formData[field]} rows={2}
+                                <Label
+                                    htmlFor={field}
+                                    className="flex items-center gap-2 mb-2 text-sm font-medium text-muted-foreground"
+                                >
+                                    <FileText className="w-4 h-4" />
+                                    {label}
+                                </Label>
+                                <Textarea
+                                    id={field}
+                                    value={formData[field]}
+                                    rows={2}
                                     maxLength={field === "storageConditions" ? 500 : field === "shelfLife" ? 100 : undefined}
-                                    onChange={e => setFormData({ ...formData, [field]: e.target.value })} />
+                                    onChange={e => setFormData({ ...formData, [field]: e.target.value })}
+                                    className="w-full px-4 py-3 rounded-lg bg-secondary border border-border text-foreground focus:border-brand-accent focus:ring-1 focus:ring-brand-accent transition-all outline-none placeholder:text-muted-foreground resize-none"
+                                    placeholder={placeholder}
+                                />
                             </div>
                         ))}
                     </div>
