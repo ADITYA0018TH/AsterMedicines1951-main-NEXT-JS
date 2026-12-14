@@ -38,15 +38,23 @@ function insideOf(outside: Profile, wall: number, base: number, maxRadius = Infi
 function ampouleShape(radius: number, height: number) {
   const r = radius;
   const h = height;
-  // Classic one-point-cut ampoule: a straight body, a rounded shoulder into
-  // the break constriction, a small bulb, a waist, then a pear-shaped head
-  // with a round tip.
+  // Classic one-point-cut ampoule: a straight body, a soft rounded shoulder
+  // that curves in to the break constriction, a small bulb, a waist, then a
+  // pear-shaped head with a round tip. The shoulder is an S-curve, domed off
+  // the body and flaring into the neck, so it has no corners.
+  const bodyTop = h * 0.53;
+  const neckY = h * 0.645;
+  const neckR = r * 0.47;
+  const rise = neckY - bodyTop;
+  const shoulder = new THREE.CubicBezierCurve(
+    v(r, bodyTop), v(r, bodyTop + rise * 0.55), v(neckR, neckY - rise * 0.5), v(neckR, neckY)
+  ).getPoints(14).map(point => [point.x, point.y] as [number, number]);
   const outside = smooth([
-    [0, 0], [r * 0.7, 0], [r * 0.93, h * 0.004], [r, h * 0.022], [r, h * 0.3], [r, h * 0.55],
-    [r * 0.96, h * 0.572], [r * 0.76, h * 0.6], [r * 0.56, h * 0.625], [r * 0.47, h * 0.645],
-    [r * 0.55, h * 0.668], [r * 0.5, h * 0.695], [r * 0.45, h * 0.72], [r * 0.5, h * 0.77],
+    [0, 0], [r * 0.7, 0], [r * 0.93, h * 0.004], [r, h * 0.022], [r, h * 0.3], [r, h * 0.5],
+    ...shoulder,
+    [r * 0.5, h * 0.655], [r * 0.55, h * 0.672], [r * 0.5, h * 0.697], [r * 0.45, h * 0.722], [r * 0.5, h * 0.77],
     [r * 0.57, h * 0.83], [r * 0.57, h * 0.88], [r * 0.49, h * 0.94], [r * 0.3, h * 0.985], [0, h],
-  ], 320);
+  ], 420);
   const wall = Math.max(0.42, r * 0.07);
   const inside = insideOf(outside, wall, 0.7, Infinity, 0.7, h - 0.9);
   return {
@@ -54,11 +62,11 @@ function ampouleShape(radius: number, height: number) {
     outside,
     inside,
     labelFrom: h * 0.05,
-    labelTo: h * 0.5,
-    level: h * 0.545,
+    labelTo: h * 0.49,
+    level: h * 0.525,
     floor: 0.7,
     ceiling: h - 0.9,
-    neck: h * 0.645,
+    neck: neckY,
     top: h,
   };
 }
