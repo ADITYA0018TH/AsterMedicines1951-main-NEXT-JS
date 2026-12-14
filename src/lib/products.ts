@@ -327,9 +327,6 @@ export async function getProduct(id: string): Promise<Product | null> {
   }
 
   const staticMatch = findStaticProduct(routeSegment);
-  if (staticMatch) {
-    return staticMatch;
-  }
 
   try {
     await connectDB();
@@ -337,6 +334,19 @@ export async function getProduct(id: string): Promise<Product | null> {
     const slugProduct = await ProductModel.findOne({ slug: routeSegment });
     if (slugProduct) {
       return transformProduct(toProductRecord(slugProduct));
+    }
+
+    // The built-in catalogue is a fallback for when the database is down. Its old
+    // URLs (e.g. /products/aster-ad-vitamin-baby-massage-oil-340ml) took the plain
+    // slugs, so the database copies were saved with "-2". When the database has the
+    // same product, serve that one: the page then redirects to its own URL.
+    if (staticMatch) {
+      const dbCopy = await ProductModel.findOne({ name: staticMatch.name });
+      if (dbCopy) {
+        const record = toProductRecord(dbCopy);
+        return buildProduct(record, await ensureDbProductSlug(record));
+      }
+      return staticMatch;
     }
 
     const directObjectId = isValidObjectId(routeSegment) ? routeSegment : null;
@@ -378,6 +388,7 @@ export async function getProduct(id: string): Promise<Product | null> {
     return buildProduct(slugMatchedRecord, slug);
   } catch (error) {
     console.error('Error in getProduct:', error);
+    if (staticMatch) return staticMatch;
     throw error;
   }
 }
@@ -451,7 +462,7 @@ export async function getRelatedProducts(product: Product, limit: number = 4): P
       }),
     }));
 
-    return await pick([...staticCandidates, ...dbCandidates]);
+    return await pick(dbCandidates.length ? dbCandidates : staticCandidates);
   } catch (error) {
     console.error('Error in getRelatedProducts:', error);
     return pick(staticCandidates);
@@ -483,7 +494,7 @@ export async function getAllProducts(): Promise<{ id: string; name: string; slug
       })
     );
 
-    return [...staticIds, ...dbIds];
+    return dbIds.length ? dbIds : staticIds;
   } catch (error) {
     console.error('Error in getAllProducts:', error);
     return staticIds;
@@ -515,7 +526,7 @@ export async function getAllProductsFull(): Promise<Product[]> {
       })
     );
 
-    return [...staticFull, ...dbFull];
+    return dbFull.length ? dbFull : staticFull;
   } catch (error) {
     console.error('Error in getAllProductsFull:', error);
     return staticFull;
