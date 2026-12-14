@@ -98,7 +98,7 @@ const Hero = () => {
                   asChild
                   variant="ghost"
                   size="lg"
-                  className="h-12 rounded-full px-4 font-semibold hover:text-brand-accent"
+                  className="h-12 rounded-full px-4 font-semibold hover:text-white"
                 >
                   <Link href="/products" className="gap-1.5">
                     Catalogue
