@@ -396,6 +396,11 @@ export function buildContainerModel(
       roughness: 0.92,
       metalness: 0,
       envMapIntensity: 0.55,
+      // A little of the print's own colour, so the sides turning away from
+      // the lights don't fall into grey shadow.
+      emissive: "#ffffff",
+      emissiveMap: label,
+      emissiveIntensity: 0.3,
     }));
     labelMesh.position.y = labelCentre;
     // The paper side, seen through the glass from behind.

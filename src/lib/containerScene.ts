@@ -61,14 +61,13 @@ export function studioEnvironment() {
 }
 
 /**
- * What glass reflects in a product shot: a dark room with tall, narrow strip
- * lights either side of the camera and a small one overhead. The strips give
- * the crisp vertical highlights and the dark room keeps the glass clear
- * instead of hazy.
+ * What glass reflects: a light grey studio, close to the backdrop, so the
+ * glass edges stay light instead of picking up dark shadows, with a soft
+ * strip light beside the camera and a small one overhead for highlights.
  */
 export function glassEnvironment() {
   const studio = new THREE.Scene();
-  studio.add(new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), new THREE.MeshBasicMaterial({ color: "#050607", side: THREE.BackSide })));
+  studio.add(new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), new THREE.MeshBasicMaterial({ color: "#b4b9c1", side: THREE.BackSide })));
   const strip = (width: number, height: number, brightness: number, position: [number, number, number]) => {
     const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
     material.color.setScalar(brightness);
@@ -77,10 +76,10 @@ export function glassEnvironment() {
     mesh.lookAt(0, 0, 0);
     studio.add(mesh);
   };
-  // Lights only in front: lights behind or at the sides catch the inner
-  // walls and the shoulder and trace a second outline inside the glass.
-  strip(14, 150, 1.6, [-48, 5, 55]);
-  strip(40, 20, 1, [0, 90, 20]);
+  // Lights only in front: lights behind or at the sides trace bright lines
+  // round the shoulder.
+  strip(14, 150, 2.2, [-48, 5, 55]);
+  strip(40, 20, 1.6, [0, 90, 20]);
   return studio;
 }
 
