@@ -77,11 +77,10 @@ export function glassEnvironment() {
     mesh.lookAt(0, 0, 0);
     studio.add(mesh);
   };
-  strip(9, 150, 3, [-48, 5, 55]);
-  strip(6, 150, 2.2, [55, 5, 42]);
-  strip(5, 150, 1.2, [-70, 5, -30]);
-  strip(5, 150, 1.2, [72, 5, -25]);
-  strip(40, 20, 1.5, [0, 90, 20]);
+  // Lights only in front: lights behind or at the sides catch the inner
+  // walls and the shoulder and trace a second outline inside the glass.
+  strip(14, 150, 1.6, [-48, 5, 55]);
+  strip(40, 20, 1, [0, 90, 20]);
   return studio;
 }
 

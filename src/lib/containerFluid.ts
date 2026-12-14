@@ -141,9 +141,6 @@ export function createFluid(options: {
     // The meniscus: liquid creeping up the glass shows as a thin darker line.
     uLine: { value: new THREE.Color(amber ? "#7a3d08" : "#8d9aa3") },
     uLineAlpha: { value: powder ? 0 : 0.55 },
-    // Through a liquid-filled tube the edges look darker, like a lens.
-    uEdge: { value: new THREE.Color(amber ? "#6b3006" : "#55636c") },
-    uEdgeStrength: { value: powder ? 0 : amber ? 0.75 : 0.7 },
   };
   const material = powder
     ? new THREE.MeshStandardMaterial({ color: "#f6f2e8", roughness: 0.95, side: THREE.DoubleSide })
@@ -175,8 +172,6 @@ export function createFluid(options: {
         uniform float uSurfaceAlpha;
         uniform vec3 uLine;
         uniform float uLineAlpha;
-        uniform vec3 uEdge;
-        uniform float uEdgeStrength;
         float cavityRadius(float y) {
           float t = (y - uSpan.x) / (uSpan.y - uSpan.x);
           if (t <= 0.0 || t >= 1.0) return 0.0;
@@ -211,12 +206,6 @@ export function createFluid(options: {
           // Where the surface meets the glass, seen from the side.
           float line = 1.0 - smoothstep(0.0, 0.25, uPlaneOffset - height);
           diffuseColor = mix(diffuseColor, vec4(uLine, uLineAlpha), line * uLineAlpha);
-        }`)
-      .replace("#include <dithering_fragment>", `#include <dithering_fragment>
-        if (!throughSurface && uEdgeStrength > 0.0) {
-          float facing = abs(dot(normalize(vNormal), normalize(vViewPosition)));
-          float edge = pow(1.0 - facing, 2.0);
-          gl_FragColor = mix(gl_FragColor, vec4(uEdge, 1.0), edge * uEdgeStrength);
         }`);
   };
   const mesh = new THREE.Mesh(geometry, material);

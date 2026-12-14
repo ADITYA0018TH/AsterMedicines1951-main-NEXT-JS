@@ -21,11 +21,6 @@ function smooth(points: [number, number][], samples = 260): Profile {
   return curve.getSpacedPoints(samples).map(point => v(point.x, point.y));
 }
 
-/** Glass with thickness: the outside going up, then the inside coming back down. */
-function solidGlass(outside: Profile, inside: Profile): Profile {
-  return [...outside, ...[...inside].reverse()];
-}
-
 /** The inside surface: the outside pushed in by the wall, over a thicker base. */
 function insideOf(outside: Profile, wall: number, base: number, maxRadius = Infinity, from = base, to = Infinity): Profile {
   const inside = outside
@@ -122,24 +117,6 @@ function vialShape(radius: number, height: number) {
     floor: 1.6,
     ceiling: neckBottom + 0.4,
     top: h,
-  };
-}
-
-/** Darkens a transparent surface where it turns edge-on to the viewer. */
-function darkenEdges(material: THREE.Material, color: THREE.ColorRepresentation, strength: number) {
-  const edge = { uEdge: { value: new THREE.Color(color) }, uEdgeStrength: { value: strength } };
-  material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, edge);
-    shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying float vUpright;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvUpright = abs(normal.y);");
-    shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform vec3 uEdge;\nuniform float uEdgeStrength;\nvarying float vUpright;")
-      .replace("#include <dithering_fragment>", `#include <dithering_fragment>
-        float facing = abs(dot(normalize(vNormal), normalize(vViewPosition)));
-        // Only the walls: the flat base and floor seen edge-on stay clear.
-        float edge = smoothstep(0.45, 0.0, facing) * (1.0 - smoothstep(0.6, 0.95, vUpright));
-        gl_FragColor.rgb = mix(gl_FragColor.rgb, uEdge, edge * edge * uEdgeStrength);`);
   };
 }
 
@@ -276,9 +253,7 @@ export function buildContainerModel(
   const shape = container.kind === "ampoule" ? ampouleShape(radius, heightMm) : vialShape(radius, heightMm);
   let height = shape.top;
 
-  // Real glass: refracts and tints what is behind it, with a thick base and
-  // walls. Where the walls turn away from view, light runs along the glass
-  // and picks up the dark studio, so the outlines read dark as in product photos.
+  // Real glass: refracts and tints what is behind it, with a thick base and walls.
   const glass = new THREE.MeshPhysicalMaterial({
     color: "#ffffff",
     metalness: 0,
@@ -297,8 +272,9 @@ export function buildContainerModel(
   // What shows through glass is already the finished picture, so tone mapping
   // it again would grey the white background seen through it, like frosting.
   glass.toneMapped = false;
-  darkenEdges(glass, amber ? "#3b1a04" : "#1f272c", amber ? 0.85 : 0.9);
-  add(lathe(solidGlass(shape.outside, shape.inside)), glass, 2);
+  // Only the outer surface is drawn. Drawing the inside wall too shows its
+  // outline through the front, which reads as a second container inside.
+  add(lathe(shape.outside), glass, 2);
 
   // Contents that stay level with gravity and slosh when the container turns.
   const fill = container.fill ?? "liquid";
