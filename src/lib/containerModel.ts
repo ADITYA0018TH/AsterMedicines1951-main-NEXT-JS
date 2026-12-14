@@ -33,22 +33,25 @@ function insideOf(outside: Profile, wall: number, base: number, maxRadius = Infi
 function ampouleShape(radius: number, height: number) {
   const r = radius;
   const h = height;
-  // Classic one-point-cut ampoule: a straight body, a soft rounded shoulder
-  // that curves in to the break constriction, a small bulb, a waist, then a
-  // pear-shaped head with a round tip. The shoulder is an S-curve, domed off
-  // the body and flaring into the neck, so it has no corners.
-  const bodyTop = h * 0.53;
-  const neckY = h * 0.645;
-  const neckR = r * 0.47;
-  const rise = neckY - bodyTop;
+  // One-point-cut ampoule with a short, wide head: a straight body, a soft
+  // rounded shoulder into a slight waist, the break ring, then a bullet-shaped
+  // head about two thirds the body's width that tapers gently to a round tip.
+  // The head and shoulder are sized from the body's width, as on real
+  // ampoules, so a taller ampoule gets a longer body, not a longer head.
+  const neckY = h - r * 2.5;
+  const waistY = neckY - r * 0.32;
+  const bodyTop = waistY - r * 0.9;
+  const neckR = r * 0.6;
+  const rise = waistY - bodyTop;
+  const at = (fraction: number) => neckY + (h - neckY) * fraction;
   const shoulder = new THREE.CubicBezierCurve(
-    v(r, bodyTop), v(r, bodyTop + rise * 0.55), v(neckR, neckY - rise * 0.5), v(neckR, neckY)
+    v(r, bodyTop), v(r, bodyTop + rise * 0.55), v(r * 0.55, waistY - rise * 0.5), v(r * 0.55, waistY)
   ).getPoints(14).map(point => [point.x, point.y] as [number, number]);
   const outside = smooth([
-    [0, 0], [r * 0.7, 0], [r * 0.93, h * 0.004], [r, h * 0.022], [r, h * 0.3], [r, h * 0.5],
+    [0, 0], [r * 0.7, 0], [r * 0.93, h * 0.004], [r, h * 0.022], [r, bodyTop * 0.5], [r, bodyTop - r * 0.3],
     ...shoulder,
-    [r * 0.5, h * 0.655], [r * 0.55, h * 0.672], [r * 0.5, h * 0.697], [r * 0.45, h * 0.722], [r * 0.5, h * 0.77],
-    [r * 0.57, h * 0.83], [r * 0.57, h * 0.88], [r * 0.49, h * 0.94], [r * 0.3, h * 0.985], [0, h],
+    [r * 0.56, waistY + r * 0.12], [neckR, neckY - r * 0.04], [r * 0.67, at(0.06)], [r * 0.65, at(0.25)], [r * 0.61, at(0.5)],
+    [r * 0.56, at(0.72)], [r * 0.47, at(0.88)], [r * 0.28, at(0.975)], [0, h],
   ], 420);
   const wall = Math.max(0.42, r * 0.07);
   const inside = insideOf(outside, wall, 0.7, Infinity, 0.7, h - 0.9);
@@ -57,8 +60,8 @@ function ampouleShape(radius: number, height: number) {
     outside,
     inside,
     labelFrom: h * 0.05,
-    labelTo: h * 0.49,
-    level: h * 0.525,
+    labelTo: bodyTop - r * 0.15,
+    level: bodyTop + rise * 0.2,
     floor: 0.7,
     ceiling: h - 0.9,
     neck: neckY,
@@ -232,7 +235,12 @@ export function buildContainerModel(
 ): ContainerModel {
   const segments = detail.segments ?? defaultSegments;
   const step = Math.max(1, Math.round(detail.profileStep ?? 1));
-  const { diameterMm, heightMm } = containerSize(container);
+  const size = containerSize(container);
+  const { diameterMm } = size;
+  // Real ampoules can be over six times as tall as they are wide, which looks
+  // like a thin stick on screen; draw them no taller than the stout product
+  // photos customers know. The caption still shows the real size.
+  const heightMm = container.kind === "ampoule" ? Math.min(size.heightMm, diameterMm * 4.7) : size.heightMm;
   const radius = diameterMm / 2;
   const amber = container.glass === "amber";
   const accent = new THREE.Color(container.accentColor || defaultAccentColor[container.kind]);
@@ -255,7 +263,9 @@ export function buildContainerModel(
 
   // Real glass: refracts and tints what is behind it, with a thick base and walls.
   const glass = new THREE.MeshPhysicalMaterial({
-    color: "#ffffff",
+    // Clear ampoule glass seen against a white page reads as a faint cool grey,
+    // as in product photos; untinted it disappears into the background.
+    color: container.kind === "ampoule" && !amber ? "#eceef2" : "#ffffff",
     metalness: 0,
     roughness: 0,
     transmission: 1,
@@ -272,9 +282,22 @@ export function buildContainerModel(
   // What shows through glass is already the finished picture, so tone mapping
   // it again would grey the white background seen through it, like frosting.
   glass.toneMapped = false;
-  // Only the outer surface is drawn. Drawing the inside wall too shows its
-  // outline through the front, which reads as a second container inside.
-  add(lathe(shape.outside), glass, 2);
+  if (shape.kind === "ampoule") {
+    // Thin ampoule glass looks clear face-on and greyer where it turns away,
+    // which outlines the head and neck the way photographed ampoules look.
+    glass.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `float edgeFacing = 1.0 - abs(dot(normalize(normal), normalize(vViewPosition)));
+        outgoingLight *= mix(1.0, 0.72, smoothstep(0.25, 0.95, edgeFacing));
+        #include <opaque_fragment>`
+      );
+    };
+  }
+  // A vial shows only its outer surface: its inside wall, seen through the
+  // front, reads as a second bottle. An ampoule's thin walls show as the fine
+  // double lines along its edges that make it read as glass.
+  add(lathe(shape.kind === "ampoule" ? [...shape.outside, ...[...shape.inside].reverse()] : shape.outside), glass, 2);
 
   // Contents that stay level with gravity and slosh when the container turns.
   const fill = container.fill ?? "liquid";

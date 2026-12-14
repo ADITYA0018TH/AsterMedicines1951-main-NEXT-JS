@@ -61,13 +61,14 @@ export function studioEnvironment() {
 }
 
 /**
- * What glass reflects: a light grey studio, close to the backdrop, so the
- * glass edges stay light instead of picking up dark shadows, with a soft
- * strip light beside the camera and a small one overhead for highlights.
+ * What glass reflects: a grey studio with a soft strip light beside the camera
+ * and a small one overhead for highlights. The walls' shade sets how dark the
+ * glass edges look: light for vials, so their wide shoulders stay clean, and a
+ * mid grey for the slim ampoule, whose glass otherwise vanishes into the page.
  */
-export function glassEnvironment() {
+export function glassEnvironment(walls = "#9ea3ab") {
   const studio = new THREE.Scene();
-  studio.add(new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), new THREE.MeshBasicMaterial({ color: "#b4b9c1", side: THREE.BackSide })));
+  studio.add(new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), new THREE.MeshBasicMaterial({ color: walls, side: THREE.BackSide })));
   const strip = (width: number, height: number, brightness: number, position: [number, number, number]) => {
     const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
     material.color.setScalar(brightness);
@@ -106,7 +107,7 @@ export function createContainerScene(
   const room = studioEnvironment();
   const environment = pmrem.fromScene(room, 0.02).texture;
   scene.environment = environment;
-  const glassRoom = glassEnvironment();
+  const glassRoom = glassEnvironment(container.kind === "ampoule" ? "#2a2d31" : "#9ea3ab");
   const glassReflections = pmrem.fromScene(glassRoom, 0.01).texture;
   const key = new THREE.DirectionalLight("#ffffff", 0.75);
   key.position.set(-50, 70, 90);
