@@ -60,6 +60,31 @@ export function studioEnvironment() {
   return studio;
 }
 
+/**
+ * What glass reflects in a product shot: a dark room with tall, narrow strip
+ * lights either side of the camera and a small one overhead. The strips give
+ * the crisp vertical highlights and the dark room keeps the glass clear
+ * instead of hazy.
+ */
+export function glassEnvironment() {
+  const studio = new THREE.Scene();
+  studio.add(new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), new THREE.MeshBasicMaterial({ color: "#050607", side: THREE.BackSide })));
+  const strip = (width: number, height: number, brightness: number, position: [number, number, number]) => {
+    const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+    material.color.setScalar(brightness);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
+    mesh.position.set(...position);
+    mesh.lookAt(0, 0, 0);
+    studio.add(mesh);
+  };
+  strip(9, 150, 3, [-48, 5, 55]);
+  strip(6, 150, 2.2, [55, 5, 42]);
+  strip(5, 150, 1.2, [-70, 5, -30]);
+  strip(5, 150, 1.2, [72, 5, -25]);
+  strip(40, 20, 1.5, [0, 90, 20]);
+  return studio;
+}
+
 export function createContainerScene(
   host: HTMLElement,
   container: ProductContainer,
@@ -83,6 +108,8 @@ export function createContainerScene(
   const room = studioEnvironment();
   const environment = pmrem.fromScene(room, 0.02).texture;
   scene.environment = environment;
+  const glassRoom = glassEnvironment();
+  const glassReflections = pmrem.fromScene(glassRoom, 0.01).texture;
   const key = new THREE.DirectionalLight("#ffffff", 0.75);
   key.position.set(-50, 70, 90);
   const rim = new THREE.DirectionalLight("#e6edff", 0.6);
@@ -135,6 +162,7 @@ export function createContainerScene(
   function show(texture: THREE.Texture | null) {
     if (disposed) return;
     model = buildContainerModel(container, texture);
+    model.glass.envMap = glassReflections;
     model.group.position.y = -model.height / 2;
     pivot.add(model.group);
     pivot.quaternion.copy(orientation(initialContainerView));
@@ -217,6 +245,7 @@ export function createContainerScene(
   const inverse = new THREE.Quaternion();
   const delta = new THREE.Quaternion();
   const upLocal = new THREE.Vector3();
+  const eyeLocal = new THREE.Vector3();
   const axisWorld = new THREE.Vector3();
   const turnAxis = new THREE.Vector3();
 
@@ -247,7 +276,7 @@ export function createContainerScene(
       const spin = angle > 1e-6 ? (turnAxis.dot(axisWorld) * angle) / dt : 0;
       previous.copy(pivot.quaternion);
       upLocal.set(0, 1, 0).applyQuaternion(inverse.copy(pivot.quaternion).invert());
-      model.fluid?.update(dt, upLocal, spin);
+      model.fluid?.update(dt, upLocal, spin, model.group.worldToLocal(eyeLocal.copy(camera.position)));
 
       if (shadow) {
         // Keep the soft shadow under the lowest point, sized to the footprint.
@@ -298,12 +327,15 @@ export function createContainerScene(
       }
       label?.dispose();
       environment.dispose();
-      room.traverse(object => {
-        if (object instanceof THREE.Mesh) {
-          object.geometry.dispose();
-          (object.material as THREE.Material).dispose();
-        }
-      });
+      glassReflections.dispose();
+      for (const studio of [room, glassRoom]) {
+        studio.traverse(object => {
+          if (object instanceof THREE.Mesh) {
+            object.geometry.dispose();
+            (object.material as THREE.Material).dispose();
+          }
+        });
+      }
       pmrem.dispose();
       renderer.dispose();
       canvas.remove();

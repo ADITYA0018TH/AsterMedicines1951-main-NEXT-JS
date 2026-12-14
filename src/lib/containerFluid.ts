@@ -12,8 +12,11 @@ type Profile = THREE.Vector2[];
 
 export interface Fluid {
   mesh: THREE.Mesh;
-  /** upLocal: world up in the container's own frame. spin: turning speed round the container's axis, rad/s. */
-  update(dt: number, upLocal: THREE.Vector3, spin: number): void;
+  /**
+   * upLocal: world up in the container's own frame. spin: turning speed round
+   * the container's axis, rad/s. eyeLocal: the camera in the container's frame.
+   */
+  update(dt: number, upLocal: THREE.Vector3, spin: number, eyeLocal?: THREE.Vector3): void;
   /** A plain mesh of the contents standing upright, for export to AR, where custom shaders don't carry over. */
   staticMesh(): THREE.Mesh;
   dispose(): void;
@@ -109,24 +112,48 @@ export function createFluid(options: {
   const { table } = levelTable(profile, floor, ceiling, fraction);
 
   const geometry = new THREE.LatheGeometry(profile, options.segments);
+
+  // The cavity's radius up its height, so the shader can tell where the cut
+  // surface lies inside the glass.
+  const samples = 256;
+  const maxRadius = Math.max(...profile.map(point => point.x)) || 1;
+  const radii = new Uint8Array(samples * 4);
+  for (let i = 0; i < samples; i++) {
+    const y = floor + ((i + 0.5) / samples) * (ceiling - floor);
+    radii[i * 4] = Math.round((radiusAt(cavity, y) / maxRadius) * 255);
+    radii[i * 4 + 3] = 255;
+  }
+  const radiusTexture = new THREE.DataTexture(radii, samples, 1);
+  radiusTexture.magFilter = THREE.LinearFilter;
+  radiusTexture.minFilter = THREE.LinearFilter;
+  radiusTexture.needsUpdate = true;
+
   const uniforms = {
     uPlaneNormal: { value: new THREE.Vector3(0, 1, 0) },
     uPlaneOffset: { value: level },
-    uSurface: { value: new THREE.Color(powder ? "#e9e4d6" : amber ? "#e0a466" : "#eaf6ff") },
-    uSurfaceAlpha: { value: powder ? 1 : amber ? 0.6 : 0.55 },
-    // A soft bright meniscus where the surface meets the glass, as light catches it.
-    uLine: { value: new THREE.Color(amber ? "#f6d2a2" : "#ffffff") },
-    uLineAlpha: { value: powder ? 0 : 0.35 },
+    uEye: { value: new THREE.Vector3(0, level + 200, 1000) },
+    uRadius: { value: radiusTexture },
+    uRadiusScale: { value: maxRadius },
+    uSpan: { value: new THREE.Vector2(floor, ceiling) },
+    // The free surface, seen from above: it mirrors the bright studio.
+    uSurface: { value: new THREE.Color(powder ? "#ece7da" : amber ? "#f0b26a" : "#f7fbfd") },
+    uSurfaceAlpha: { value: powder ? 1 : amber ? 0.75 : 0.5 },
+    // The meniscus: liquid creeping up the glass shows as a thin darker line.
+    uLine: { value: new THREE.Color(amber ? "#7a3d08" : "#8d9aa3") },
+    uLineAlpha: { value: powder ? 0 : 0.55 },
+    // Through a liquid-filled tube the edges look darker, like a lens.
+    uEdge: { value: new THREE.Color(amber ? "#6b3006" : "#55636c") },
+    uEdgeStrength: { value: powder ? 0 : amber ? 0.75 : 0.7 },
   };
   const material = powder
     ? new THREE.MeshStandardMaterial({ color: "#f6f2e8", roughness: 0.95, side: THREE.DoubleSide })
     : new THREE.MeshPhysicalMaterial({
-      color: amber ? "#c98645" : "#bfe0f4",
-      roughness: 0.05,
+      color: amber ? "#d0892f" : "#d9e6ec",
+      roughness: 0.04,
       transparent: true,
-      opacity: amber ? 0.34 : 0.32,
-      specularIntensity: 1,
-      envMapIntensity: 1.5,
+      opacity: amber ? 0.5 : 0.18,
+      specularIntensity: 0.6,
+      envMapIntensity: 0.6,
       depthWrite: false,
       side: THREE.DoubleSide,
     });
@@ -140,18 +167,56 @@ export function createFluid(options: {
         varying vec3 vFluidLocal;
         uniform vec3 uPlaneNormal;
         uniform float uPlaneOffset;
+        uniform vec3 uEye;
+        uniform sampler2D uRadius;
+        uniform float uRadiusScale;
+        uniform vec2 uSpan;
         uniform vec3 uSurface;
         uniform float uSurfaceAlpha;
         uniform vec3 uLine;
-        uniform float uLineAlpha;`)
+        uniform float uLineAlpha;
+        uniform vec3 uEdge;
+        uniform float uEdgeStrength;
+        float cavityRadius(float y) {
+          float t = (y - uSpan.x) / (uSpan.y - uSpan.x);
+          if (t <= 0.0 || t >= 1.0) return 0.0;
+          return texture2D(uRadius, vec2(t, 0.5)).r * uRadiusScale;
+        }`)
       .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
-        if (dot(vFluidLocal, uPlaneNormal) > uPlaneOffset) discard;`)
-      // Inside faces seen through the cut are drawn as the flat top surface.
+        float height = dot(vFluidLocal, uPlaneNormal);
+        if (height > uPlaneOffset) discard;
+        bool throughSurface = false;
+        float rimDistance = 1e3;
+        if (!gl_FrontFacing) {
+          // An inside face is only seen as the top surface when the line of
+          // sight reaches it through the cut; otherwise the front of the
+          // liquid already covers it.
+          vec3 toEye = normalize(uEye - vFluidLocal);
+          float rise = dot(toEye, uPlaneNormal);
+          if (rise > 1e-4) {
+            vec3 hit = vFluidLocal + toEye * ((uPlaneOffset - height) / rise);
+            float edge = cavityRadius(hit.y) - length(hit.xz);
+            throughSurface = edge > 0.0;
+            rimDistance = edge;
+          }
+          if (!throughSurface) discard;
+        }`)
       .replace("#include <color_fragment>", `#include <color_fragment>
-        if (!gl_FrontFacing) diffuseColor = vec4(uSurface, uSurfaceAlpha);
-        else if (uLineAlpha > 0.0) {
-          float meniscus = 1.0 - smoothstep(0.0, 0.3, uPlaneOffset - dot(vFluidLocal, uPlaneNormal));
-          diffuseColor = mix(diffuseColor, vec4(uLine, diffuseColor.a + uLineAlpha), meniscus * uLineAlpha);
+        if (throughSurface) {
+          diffuseColor = vec4(uSurface, uSurfaceAlpha);
+          // The meniscus: a thin line round the rim of the surface.
+          float line = 1.0 - smoothstep(0.0, 0.35, rimDistance);
+          diffuseColor = mix(diffuseColor, vec4(uLine, max(diffuseColor.a, uLineAlpha)), line * uLineAlpha);
+        } else if (uLineAlpha > 0.0) {
+          // Where the surface meets the glass, seen from the side.
+          float line = 1.0 - smoothstep(0.0, 0.25, uPlaneOffset - height);
+          diffuseColor = mix(diffuseColor, vec4(uLine, uLineAlpha), line * uLineAlpha);
+        }`)
+      .replace("#include <dithering_fragment>", `#include <dithering_fragment>
+        if (!throughSurface && uEdgeStrength > 0.0) {
+          float facing = abs(dot(normalize(vNormal), normalize(vViewPosition)));
+          float edge = pow(1.0 - facing, 2.0);
+          gl_FragColor = mix(gl_FragColor, vec4(uEdge, 1.0), edge * uEdgeStrength);
         }`);
   };
   const mesh = new THREE.Mesh(geometry, material);
@@ -168,7 +233,8 @@ export function createFluid(options: {
 
   return {
     mesh,
-    update(dt, upLocal, spin) {
+    update(dt, upLocal, spin, eyeLocal) {
+      if (eyeLocal) uniforms.uEye.value.copy(eyeLocal);
       const step = Math.min(dt, 1 / 30);
       target.copy(upLocal).normalize();
       // Spinning round the axis throws the liquid outward a little.
@@ -213,6 +279,7 @@ export function createFluid(options: {
     dispose() {
       geometry.dispose();
       material.dispose();
+      radiusTexture.dispose();
     },
   };
 }

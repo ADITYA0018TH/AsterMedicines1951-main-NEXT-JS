@@ -38,14 +38,15 @@ function insideOf(outside: Profile, wall: number, base: number, maxRadius = Infi
 function ampouleShape(radius: number, height: number) {
   const r = radius;
   const h = height;
-  // Wide body for most of the height, short shoulder, break ring, then a
-  // short round-topped head, like a real one-point-cut ampoule.
+  // Classic one-point-cut ampoule: a straight body, a rounded shoulder into
+  // the break constriction, a small bulb, a waist, then a pear-shaped head
+  // with a round tip.
   const outside = smooth([
-    [0, 0], [r * 0.7, 0], [r * 0.93, h * 0.004], [r, h * 0.022], [r, h * 0.3], [r, h * 0.575],
-    [r * 0.97, h * 0.6], [r * 0.78, h * 0.632], [r * 0.6, h * 0.66], [r * 0.52, h * 0.685],
-    [r * 0.58, h * 0.71], [r * 0.64, h * 0.75], [r * 0.63, h * 0.8], [r * 0.58, h * 0.87],
-    [r * 0.5, h * 0.935], [r * 0.32, h * 0.98], [0, h],
-  ], 300);
+    [0, 0], [r * 0.7, 0], [r * 0.93, h * 0.004], [r, h * 0.022], [r, h * 0.3], [r, h * 0.55],
+    [r * 0.96, h * 0.572], [r * 0.76, h * 0.6], [r * 0.56, h * 0.625], [r * 0.47, h * 0.645],
+    [r * 0.55, h * 0.668], [r * 0.5, h * 0.695], [r * 0.45, h * 0.72], [r * 0.5, h * 0.77],
+    [r * 0.57, h * 0.83], [r * 0.57, h * 0.88], [r * 0.49, h * 0.94], [r * 0.3, h * 0.985], [0, h],
+  ], 320);
   const wall = Math.max(0.42, r * 0.07);
   const inside = insideOf(outside, wall, 0.7, Infinity, 0.7, h - 0.9);
   return {
@@ -53,11 +54,11 @@ function ampouleShape(radius: number, height: number) {
     outside,
     inside,
     labelFrom: h * 0.05,
-    labelTo: h * 0.56,
-    level: h * 0.62,
+    labelTo: h * 0.5,
+    level: h * 0.545,
     floor: 0.7,
     ceiling: h - 0.9,
-    neck: h * 0.685,
+    neck: h * 0.645,
     top: h,
   };
 }
@@ -113,6 +114,24 @@ function vialShape(radius: number, height: number) {
     floor: 1.6,
     ceiling: neckBottom + 0.4,
     top: h,
+  };
+}
+
+/** Darkens a transparent surface where it turns edge-on to the viewer. */
+function darkenEdges(material: THREE.Material, color: THREE.ColorRepresentation, strength: number) {
+  const edge = { uEdge: { value: new THREE.Color(color) }, uEdgeStrength: { value: strength } };
+  material.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, edge);
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying float vUpright;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvUpright = abs(normal.y);");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform vec3 uEdge;\nuniform float uEdgeStrength;\nvarying float vUpright;")
+      .replace("#include <dithering_fragment>", `#include <dithering_fragment>
+        float facing = abs(dot(normalize(vNormal), normalize(vViewPosition)));
+        // Only the walls: the flat base and floor seen edge-on stay clear.
+        float edge = smoothstep(0.45, 0.0, facing) * (1.0 - smoothstep(0.6, 0.95, vUpright));
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, uEdge, edge * edge * uEdgeStrength);`);
   };
 }
 
@@ -212,6 +231,8 @@ export interface ContainerModel {
   /** Soft contact shadow texture for the floor under the container. */
   shadow: THREE.Texture;
   fluid: Fluid | null;
+  /** The glass, which the scene gives its own reflections. */
+  glass: THREE.MeshPhysicalMaterial;
   dispose(): void;
 }
 
@@ -247,23 +268,28 @@ export function buildContainerModel(
   const shape = container.kind === "ampoule" ? ampouleShape(radius, heightMm) : vialShape(radius, heightMm);
   let height = shape.top;
 
-  // Real glass: refracts and tints what is behind it, with a thick base and walls.
+  // Real glass: refracts and tints what is behind it, with a thick base and
+  // walls. Where the walls turn away from view, light runs along the glass
+  // and picks up the dark studio, so the outlines read dark as in product photos.
   const glass = new THREE.MeshPhysicalMaterial({
     color: "#ffffff",
     metalness: 0,
-    roughness: container.kind === "vial" ? 0.03 : 0,
+    roughness: 0,
     transmission: 1,
-    thickness: container.kind === "vial" ? 1.2 : 1,
+    thickness: container.kind === "vial" ? 1.2 : 0.8,
     ior: 1.5,
-    attenuationColor: amber ? new THREE.Color("#9a4a0c") : new THREE.Color("#c6ddd8"),
-    // Edges, where light crosses more glass, read slightly green-grey like real borosilicate.
-    attenuationDistance: amber ? 3 : 14,
-    specularIntensity: 0.8,
+    attenuationColor: amber ? new THREE.Color("#a4560f") : new THREE.Color("#dcebe6"),
+    attenuationDistance: amber ? 1.4 : 30,
+    specularIntensity: 1,
     envMapIntensity: 1,
     clearcoat: container.kind === "vial" ? 0.5 : 0,
     clearcoatRoughness: 0.05,
     depthWrite: false,
   });
+  // What shows through glass is already the finished picture, so tone mapping
+  // it again would grey the white background seen through it, like frosting.
+  glass.toneMapped = false;
+  darkenEdges(glass, amber ? "#3b1a04" : "#1f272c", amber ? 0.85 : 0.9);
   add(lathe(solidGlass(shape.outside, shape.inside)), glass, 2);
 
   // Contents that stay level with gravity and slosh when the container turns.
@@ -406,6 +432,7 @@ export function buildContainerModel(
     background,
     shadow,
     fluid,
+    glass,
     dispose: () => disposables.forEach(item => item.dispose()),
   };
 }
