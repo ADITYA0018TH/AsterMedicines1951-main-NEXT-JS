@@ -73,8 +73,10 @@ export default {
         sm: "calc(var(--radius) - 4px)",
       },
       fontFamily: {
-        sans: ['"Inter"', "sans-serif"],
-        display: ['"Playfair Display"', "serif"],
+        // Devanagari comes from Noto Sans Devanagari (layout.tsx) when the site is shown in Hindi;
+        // its unicode-range keeps it from loading for English text.
+        sans: ['"Inter"', "var(--font-devanagari)", "sans-serif"],
+        display: ['"Playfair Display"', "var(--font-devanagari)", "serif"],
         slab: ['var(--font-roboto-slab)', "serif"],
       },
       keyframes: {

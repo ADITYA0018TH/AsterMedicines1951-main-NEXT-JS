@@ -12,6 +12,8 @@ import {
   BookOpen
 } from "lucide-react"; // Added icons for the bottom bar
 import ThemeToggle from "./ThemeToggle";
+import LanguageToggle from "./LanguageToggle";
+import { useLanguage } from "@/context/LanguageContext";
 import GlassSurface from "@/components/ui/GlassSurface";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +21,7 @@ const Navbar = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   // Removed isMobileMenuOpen state as it is no longer needed
   const pathname = usePathname();
+  const { tx } = useLanguage();
   const [hoveredLink, setHoveredLink] = useState<string | null>(null);
   const [isDesktop, setIsDesktop] = useState(false);
 
@@ -103,6 +106,7 @@ const Navbar = () => {
               </Link>
             </div>
           )}
+          {!isDesktop && <LanguageToggle compact className="self-center backdrop-blur-md" />}
 
           {/* REMOVED: Mobile Menu Button (Hamburger) */}
 
@@ -165,10 +169,11 @@ const Navbar = () => {
                         />
                       </motion.div>
                     )}
-                    {link.name}
+                    {tx(link.name)}
                   </div>
                 </Link>
               ))}
+              <LanguageToggle />
               <ThemeToggle />
 
             </div>
@@ -210,7 +215,7 @@ const Navbar = () => {
                 >
                   <Icon className="w-6 h-6 stroke-[1.5]" />
                   <span className="text-[10px] font-bold uppercase tracking-tighter opacity-80">
-                    {link.name}
+                    {tx(link.name)}
                   </span>
                 </motion.div>
 

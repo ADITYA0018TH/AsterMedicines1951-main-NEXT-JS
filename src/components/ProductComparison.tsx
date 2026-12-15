@@ -14,6 +14,7 @@ import {
   MorphingDialogContainer,
   useMorphingDialog
 } from "@/components/ui/morphing-dialog";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface ProductComparisonProps {
   products: Product[];
@@ -29,6 +30,7 @@ const ProductComparisonInner: React.FC<{ products: Product[]; onRemove: (id: str
   // The Close button (MorphingDialogClose) handles closing.
   // Ideally we want to close if products become empty?
   const { setIsOpen } = useMorphingDialog();
+  const { tx } = useLanguage();
 
   React.useEffect(() => {
     if (products.length === 0) {
@@ -41,7 +43,7 @@ const ProductComparisonInner: React.FC<{ products: Product[]; onRemove: (id: str
       <MorphingDialogClose className="z-50" />
       <div className="p-6 pb-2">
         <MorphingDialogTitle className="text-2xl font-bold">
-          Product Comparison ({products.length}/3)
+          {tx("Product Comparison")} ({products.length}/3)
         </MorphingDialogTitle>
       </div>
 
@@ -52,6 +54,7 @@ const ProductComparisonInner: React.FC<{ products: Product[]; onRemove: (id: str
               variant="ghost"
               size="icon"
               className="absolute top-2 right-2 z-10"
+              aria-label={tx("Remove {name}", { name: product.name })}
               onClick={() => onRemove(product.id)}
             >
               <X className="w-4 h-4" />
@@ -69,21 +72,21 @@ const ProductComparisonInner: React.FC<{ products: Product[]; onRemove: (id: str
                   />
                 </div>
               )}
-              <Badge className="w-fit mb-2">{product.category}</Badge>
+              <Badge className="w-fit mb-2">{tx(product.category)}</Badge>
               <CardTitle className="text-lg">{product.name}</CardTitle>
             </CardHeader>
 
             <CardContent className="space-y-4 flex-grow">
               <div>
                 <h4 className="font-semibold text-sm text-muted-foreground mb-1">
-                  Description
+                  {tx("Description")}
                 </h4>
                 <p className="text-sm">{product.description}</p>
               </div>
 
               <div>
                 <h4 className="font-semibold text-sm text-muted-foreground mb-1">
-                  Dosage
+                  {tx("Dosage")}
                 </h4>
                 <p className="text-sm font-medium text-primary">{product.dosage}</p>
               </div>
@@ -91,7 +94,7 @@ const ProductComparisonInner: React.FC<{ products: Product[]; onRemove: (id: str
               {product.composition && (
                 <div>
                   <h4 className="font-semibold text-sm text-muted-foreground mb-1">
-                    Composition
+                    {tx("Composition")}
                   </h4>
                   <p className="text-sm">{product.composition}</p>
                 </div>
@@ -99,7 +102,7 @@ const ProductComparisonInner: React.FC<{ products: Product[]; onRemove: (id: str
 
               <div>
                 <h4 className="font-semibold text-sm text-muted-foreground mb-2">
-                  Features
+                  {tx("Features")}
                 </h4>
                 <ul className="space-y-1">
                   {product.features.map((feature, index) => (
@@ -114,7 +117,7 @@ const ProductComparisonInner: React.FC<{ products: Product[]; onRemove: (id: str
               {product.indications && (
                 <div>
                   <h4 className="font-semibold text-sm text-muted-foreground mb-1">
-                    Indications
+                    {tx("Indications")}
                   </h4>
                   <p className="text-sm">{product.indications}</p>
                 </div>

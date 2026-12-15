@@ -6,6 +6,8 @@ import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { useSettings } from "@/context/SettingsContext";
+import { useLanguage } from "@/context/LanguageContext";
+import { msg } from "@/data/hindi";
 import {
     ArrowRight,
     MapPin,
@@ -30,10 +32,11 @@ const AboutContent = () => {
     const containerRef = useRef<HTMLDivElement>(null);
     const scrollContainerRef = useRef<HTMLDivElement>(null);
     const { settings } = useSettings();
+    const { language, tx } = useLanguage();
 
     // The Text
     // The Text & Highlights
-    const manifestoSegments = [
+    const manifestoEn = [
         { text: "Aster Medicines", highlight: true },
         { text: "was born from a singular vision: to put" },
         { text: "Bihar", highlight: true },
@@ -45,6 +48,20 @@ const AboutContent = () => {
         { text: "GMP CERTIFIED", highlight: true },
         { text: "injectables." }
     ];
+    // Hindi word order differs, so the manifesto has its own segments rather than per-phrase lookups.
+    const manifestoHi = [
+        { text: "एस्टर मेडिसिन्स", highlight: true },
+        { text: "का जन्म एक ही सपने से हुआ:" },
+        { text: "बिहार", highlight: true },
+        { text: "को देश के दवा मानचित्र पर लाना।" },
+        { text: "2008", highlight: true },
+        { text: "में निगमित होकर हम एक स्थानीय इकाई से बढ़कर बड़े पैमाने की निर्माण शक्ति बने हैं, जो" },
+        { text: "12 राज्यों", highlight: true },
+        { text: "को" },
+        { text: "GMP प्रमाणित", highlight: true },
+        { text: "इंजेक्शन पहुँचाती है।" }
+    ];
+    const manifestoSegments = language === "hi" ? manifestoHi : manifestoEn;
 
     useGSAP(() => {
         if (!containerRef.current) return;
@@ -189,22 +206,22 @@ const AboutContent = () => {
                         <div className="max-w-5xl">
                             <div className="inline-flex items-center gap-2 mb-8 border border-primary/20 bg-primary/5 px-4 py-1.5 rounded-full text-xs font-bold uppercase text-primary tracking-widest">
                                 <Activity className="w-4 h-4" />
-                                System Operational • Est 2008
+                                {tx("System Operational • Est 2008")}
                             </div>
 
                             <h1 className="text-[12vw] leading-[0.8] font-black tracking-tighter uppercase mb-8 text-foreground overflow-hidden">
-                                <div className="hero-line block">Precision</div>
-                                <div className="hero-line block text-transparent bg-clip-text bg-gradient-to-r from-primary to-orange-600">Bio-Engineered.</div>
+                                <div className="hero-line block">{tx("Precision")}</div>
+                                <div className="hero-line block text-transparent bg-clip-text bg-gradient-to-r from-primary to-orange-600">{tx("Bio-Engineered.")}</div>
                             </h1>
 
                             <div className="flex flex-col md:flex-row gap-8 md:gap-16 border-l-2 border-primary pl-8">
                                 <div>
-                                    <p className="text-xs font-mono text-muted-foreground uppercase mb-2">Facility Location</p>
-                                    <p className="text-lg font-bold">Hajipur Industrial Area, <br />Phase-II, Bihar</p>
+                                    <p className="text-xs font-mono text-muted-foreground uppercase mb-2">{tx("Facility Location")}</p>
+                                    <p className="text-lg font-bold">{tx("Hajipur Industrial Area,")} <br />{tx("Phase-II, Bihar")}</p>
                                 </div>
                                 <div>
-                                    <p className="text-xs font-mono text-muted-foreground uppercase mb-2">Core Output</p>
-                                    <p className="text-lg font-bold">Critical Care Injectables <br />& Dry Syrups</p>
+                                    <p className="text-xs font-mono text-muted-foreground uppercase mb-2">{tx("Core Output")}</p>
+                                    <p className="text-lg font-bold">{tx("Critical Care Injectables")} <br />{tx("& Dry Syrups")}</p>
                                 </div>
                             </div>
                         </div>
@@ -214,13 +231,13 @@ const AboutContent = () => {
                     <div className="border-t border-border py-4 bg-secondary/50 backdrop-blur-sm relative z-10">
                         <div className="flex gap-12 text-xs font-mono uppercase text-muted-foreground overflow-hidden">
                             <div className="animate-marquee flex gap-12 whitespace-nowrap">
-                                <span>{"///"} Third Party Manufacturing</span>
-                                <span>{"///"} GMP CERTIFIED</span>
-                                <span>{"///"} GLP Lab</span>
-                                <span>{"///"} 12+ States Served</span>
-                                <span>{"///"} 1.5M Daily Output</span>
-                                <span>{"///"} Third Party Manufacturing</span>
-                                <span>{"///"} GMP CERTIFIED</span>
+                                <span>{"///"} {tx("Third Party Manufacturing")}</span>
+                                <span>{"///"} {tx("GMP CERTIFIED")}</span>
+                                <span>{"///"} {tx("GLP Lab")}</span>
+                                <span>{"///"} {tx("12+ States Served")}</span>
+                                <span>{"///"} {tx("1.5M Daily Output")}</span>
+                                <span>{"///"} {tx("Third Party Manufacturing")}</span>
+                                <span>{"///"} {tx("GMP CERTIFIED")}</span>
                             </div>
                         </div>
                     </div>
@@ -235,7 +252,7 @@ const AboutContent = () => {
                                 <div className="w-16 h-16 bg-secondary rounded-full flex items-center justify-center mb-6">
                                     <Layers className="w-8 h-8 text-primary" />
                                 </div>
-                                <h3 className="text-xl font-bold uppercase tracking-widest mb-2">The Mission</h3>
+                                <h3 className="text-xl font-bold uppercase tracking-widest mb-2">{tx("The Mission")}</h3>
                                 <p className="text-muted-foreground text-sm font-mono">Doc Ref: ASM-2025-V1</p>
                             </div>
                         </div>
@@ -275,9 +292,9 @@ const AboutContent = () => {
                 <section className="factory-section h-screen bg-secondary overflow-hidden flex flex-col border-b border-border">
                     <div className="px-6 md:px-12 py-6 border-b border-border bg-background z-20 flex justify-between items-center">
                         <h2 className="text-xl font-bold uppercase flex items-center gap-3">
-                            <Factory className="w-5 h-5 text-primary" /> Infrastructure
+                            <Factory className="w-5 h-5 text-primary" /> {tx("Infrastructure")}
                         </h2>
-                        <div className="text-[10px] font-mono text-muted-foreground hidden md:block border border-border px-2 py-1 rounded">SCROLL TO INSPECT FLOW -</div>
+                        <div className="text-[10px] font-mono text-muted-foreground hidden md:block border border-border px-2 py-1 rounded">{tx("SCROLL TO INSPECT FLOW -")}</div>
                     </div>
 
                     <div ref={scrollContainerRef} className="flex-grow flex h-full w-full">
@@ -286,9 +303,9 @@ const AboutContent = () => {
                         <div className="factory-panel min-w-[100vw] h-full flex items-center justify-center p-12 border-r border-border bg-secondary relative">
                             <div className="text-center max-w-4xl relative z-10">
                                 <div className="text-[10rem] md:text-[15rem] leading-none font-black text-foreground opacity-5 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 -z-10">01</div>
-                                <h3 className="text-5xl md:text-8xl font-black uppercase mb-6">Production<br />Flow.</h3>
+                                <h3 className="text-5xl md:text-8xl font-black uppercase mb-6">{tx("Production")}<br />{tx("Flow.")}</h3>
 
-                                <p className="text-xl text-muted-foreground mt-6">A walkthrough of our Hajipur Unit.</p>
+                                <p className="text-xl text-muted-foreground mt-6">{tx("A walkthrough of our Hajipur Unit.")}</p>
                             </div>
                         </div>
 
@@ -296,13 +313,13 @@ const AboutContent = () => {
                         <div className="factory-panel min-w-[100vw] h-full grid grid-cols-1 md:grid-cols-2 border-r border-border bg-background">
                             <div className="p-12 md:p-20 flex flex-col justify-center border-b md:border-b-0 md:border-r border-border">
                                 <Syringe className="w-12 h-12 text-primary mb-8" />
-                                <h3 className="text-3xl md:text-5xl font-bold uppercase mb-6">Injectables Block</h3>
+                                <h3 className="text-3xl md:text-5xl font-bold uppercase mb-6">{tx("Injectables Block")}</h3>
                                 <p className="text-lg text-muted-foreground mb-8">
-                                    A sterile fortress. We utilize automated washing, sterilization, and filling tunnels for <strong>Liquid Vials</strong> and <strong>Dry Powder</strong> injections.
+                                    {tx("A sterile fortress. We utilize automated washing, sterilization, and filling tunnels for Liquid Vials and Dry Powder injections.")}
                                 </p>
                                 <ul className="space-y-3 font-mono text-sm">
-                                    <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 bg-primary rounded-full"></div> Beta-Lactam Compatible</li>
-                                    <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 bg-primary rounded-full"></div> Nitrogen Purging</li>
+                                    <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 bg-primary rounded-full"></div> {tx("Beta-Lactam Compatible")}</li>
+                                    <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 bg-primary rounded-full"></div> {tx("Nitrogen Purging")}</li>
                                 </ul>
                             </div>
                             <div className="relative h-full bg-secondary/50 flex items-center justify-center p-12">
@@ -315,13 +332,13 @@ const AboutContent = () => {
                         <div className="factory-panel min-w-[100vw] h-full grid grid-cols-1 md:grid-cols-2 border-r border-border bg-background">
                             <div className="p-12 md:p-20 flex flex-col justify-center border-b md:border-b-0 md:border-r border-border">
                                 <FlaskConical className="w-12 h-12 text-primary mb-8" />
-                                <h3 className="text-3xl md:text-5xl font-bold uppercase mb-6">Liquid Orals</h3>
+                                <h3 className="text-3xl md:text-5xl font-bold uppercase mb-6">{tx("Liquid Orals")}</h3>
                                 <p className="text-lg text-muted-foreground mb-8">
-                                    High-volume output. Our oral liquid section handles formulation, filling, and sealing for <strong>Dry Syrups</strong> and <strong>Paediatric Drops</strong>.
+                                    {tx("High-volume output. Our oral liquid section handles formulation, filling, and sealing for Dry Syrups and Paediatric Drops.")}
                                 </p>
                                 <ul className="space-y-3 font-mono text-sm">
-                                    <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 bg-primary rounded-full"></div> 100+ Formulations</li>
-                                    <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 bg-primary rounded-full"></div> Auto-Labeling</li>
+                                    <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 bg-primary rounded-full"></div> {tx("100+ Formulations")}</li>
+                                    <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 bg-primary rounded-full"></div> {tx("Auto-Labeling")}</li>
                                 </ul>
                             </div>
                             <div className="relative h-full bg-secondary/50 flex items-center justify-center p-12">
@@ -334,13 +351,13 @@ const AboutContent = () => {
                         <div className="factory-panel min-w-[100vw] h-full grid grid-cols-1 md:grid-cols-2 border-r border-border bg-background">
                             <div className="p-12 md:p-20 flex flex-col justify-center border-b md:border-b-0 md:border-r border-border">
                                 <Microscope className="w-12 h-12 text-primary mb-8" />
-                                <h3 className="text-3xl md:text-5xl font-bold uppercase mb-6">GLP Laboratory</h3>
+                                <h3 className="text-3xl md:text-5xl font-bold uppercase mb-6">{tx("GLP Laboratory")}</h3>
                                 <p className="text-lg text-muted-foreground mb-8">
-                                    The brain of the operation. Our in-house Good Laboratory Practice (GLP) certified lab conducts rigorous testing: Sterility, Pyrogen, and Chemical Analysis.
+                                    {tx("The brain of the operation. Our in-house Good Laboratory Practice (GLP) certified lab conducts rigorous testing: Sterility, Pyrogen, and Chemical Analysis.")}
                                 </p>
                                 <ul className="space-y-3 font-mono text-sm">
-                                    <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 bg-primary rounded-full"></div> Microbiology Section</li>
-                                    <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 bg-primary rounded-full"></div> HPLC Instrumentation</li>
+                                    <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 bg-primary rounded-full"></div> {tx("Microbiology Section")}</li>
+                                    <li className="flex items-center gap-2"><div className="w-1.5 h-1.5 bg-primary rounded-full"></div> {tx("HPLC Instrumentation")}</li>
                                 </ul>
                             </div>
                             <div className="relative h-full bg-secondary/50 flex items-center justify-center p-12">
@@ -360,7 +377,7 @@ const AboutContent = () => {
                             <div className="w-full lg:w-5/12 relative">
                                 <div className="aspect-[3/4] relative border border-border bg-secondary p-2">
                                     <div className="absolute top-4 right-4 z-20 bg-primary text-white text-[10px] font-bold px-3 py-1 uppercase tracking-widest">
-                                        Founder
+                                        {tx("Founder")}
                                     </div>
                                     <div className="relative w-full h-full overflow-hidden bg-muted">
                                         <Image
@@ -377,24 +394,24 @@ const AboutContent = () => {
                             </div>
 
                             <div className="w-full lg:w-7/12">
-                                <h2 className="text-4xl md:text-6xl font-black uppercase mb-8">Leadership <br />Profile.</h2>
-                                <h3 className="text-3xl font-bold text-foreground mb-2">Late Mr. Raj Kumar</h3>
-                                <p className="text-primary font-mono text-sm uppercase tracking-widest mb-8">Founder & Director</p>
+                                <h2 className="text-4xl md:text-6xl font-black uppercase mb-8">{tx("Leadership")} <br />{tx("Profile.")}</h2>
+                                <h3 className="text-3xl font-bold text-foreground mb-2">{tx("Late Mr. Raj Kumar")}</h3>
+                                <p className="text-primary font-mono text-sm uppercase tracking-widest mb-8">{tx("Founder & Director")}</p>
 
                                 <div className="prose prose-lg text-muted-foreground mb-12">
                                     <p>
-                                        &quot;Our vision is not just to manufacture medicine, but to engineer trust. Aster Medicines was founded on the belief that Bihar can be a hub for world-class pharmaceutical manufacturing. Since 2008, we have relentlessly pursued this goal through automation, strict compliance, and uncompromised quality.&quot;
+                                        &quot;{tx("Our vision is not just to manufacture medicine, but to engineer trust. Aster Medicines was founded on the belief that Bihar can be a hub for world-class pharmaceutical manufacturing. Since 2008, we have relentlessly pursued this goal through automation, strict compliance, and uncompromised quality.")}&quot;
                                     </p>
                                 </div>
 
                                 <div className="grid grid-cols-2 gap-8 border-t border-border pt-8">
                                     <div>
                                         <div className="text-3xl font-black text-foreground">2008</div>
-                                        <div className="text-xs font-mono uppercase text-muted-foreground mt-1">Incorporation</div>
+                                        <div className="text-xs font-mono uppercase text-muted-foreground mt-1">{tx("Incorporation")}</div>
                                     </div>
                                     <div>
-                                        <div className="text-3xl font-black text-foreground">Hajipur</div>
-                                        <div className="text-xs font-mono uppercase text-muted-foreground mt-1">Base of Ops</div>
+                                        <div className="text-3xl font-black text-foreground">{tx("Hajipur")}</div>
+                                        <div className="text-xs font-mono uppercase text-muted-foreground mt-1">{tx("Base of Ops")}</div>
                                     </div>
                                 </div>
                             </div>
@@ -408,14 +425,14 @@ const AboutContent = () => {
                     <div className="container mx-auto">
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-px bg-border border border-border">
                             {[
-                                { val: "17+", label: "Years Experience" },
-                                { val: "100+", label: "Formulations" },
-                                { val: "1.5M", label: "Daily Output" },
-                                { val: "12+", label: "States Served" }
+                                { val: "17+", label: msg("Years Experience") },
+                                { val: "100+", label: msg("Formulations") },
+                                { val: "1.5M", label: msg("Daily Output") },
+                                { val: "12+", label: msg("States Served") }
                             ].map((stat, i) => (
                                 <div key={i} className="stat-block bg-background p-12 flex flex-col items-center justify-center text-center hover:bg-secondary transition-colors">
                                     <div className="text-5xl md:text-6xl font-black text-primary mb-4">{stat.val}</div>
-                                    <div className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{stat.label}</div>
+                                    <div className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{tx(stat.label)}</div>
                                 </div>
                             ))}
                         </div>
@@ -428,7 +445,7 @@ const AboutContent = () => {
                     <div className="container mx-auto max-w-6xl">
                         <div className="flex items-center gap-3 mb-12">
                             <MapPin className="w-6 h-6 text-primary" />
-                            <h2 className="text-2xl font-bold uppercase tracking-widest">Operational Coordinates</h2>
+                            <h2 className="text-2xl font-bold uppercase tracking-widest">{tx("Operational Coordinates")}</h2>
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -437,13 +454,13 @@ const AboutContent = () => {
                                 <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
                                     <ShieldCheck className="w-32 h-32" />
                                 </div>
-                                <h3 className="text-2xl font-bold uppercase mb-4 text-foreground">Patna (HQ)</h3>
+                                <h3 className="text-2xl font-bold uppercase mb-4 text-foreground">{tx("Patna (HQ)")}</h3>
                                 <p className="text-muted-foreground mb-8 font-mono text-sm leading-relaxed">
-                                    North of Janta Hotel, 1st Floor,<br />
-                                    Govind Mitra Road, Patna - 800004
+                                    {tx("North of Janta Hotel, 1st Floor,")}<br />
+                                    {tx("Govind Mitra Road, Patna - 800004")}
                                 </p>
                                 <div className="inline-flex items-center gap-2 text-[10px] font-bold uppercase text-primary border border-primary/20 px-2 py-1 rounded">
-                                    Administration / Sales
+                                    {tx("Administration / Sales")}
                                 </div>
                             </div>
 
@@ -452,13 +469,13 @@ const AboutContent = () => {
                                 <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
                                     <Factory className="w-32 h-32" />
                                 </div>
-                                <h3 className="text-2xl font-bold uppercase mb-4 text-foreground">Hajipur (Plant)</h3>
+                                <h3 className="text-2xl font-bold uppercase mb-4 text-foreground">{tx("Hajipur (Plant)")}</h3>
                                 <p className="text-muted-foreground mb-8 font-mono text-sm leading-relaxed">
-                                    Plot No. E/4, Industrial Area,<br />
-                                    Vaishali, Hajipur - 844101
+                                    {tx("Plot No. E/4, Industrial Area,")}<br />
+                                    {tx("Vaishali, Hajipur - 844101")}
                                 </p>
                                 <div className="inline-flex items-center gap-2 text-[10px] font-bold uppercase text-primary border border-primary/20 px-2 py-1 rounded">
-                                    Production / Logistics
+                                    {tx("Production / Logistics")}
                                 </div>
                             </div>
                         </div>
@@ -468,10 +485,10 @@ const AboutContent = () => {
                 {/* --- 7. FOOTER CTA --- */}
                 <section className="bg-primary py-32 px-6 text-center text-primary-foreground">
                     <h2 className="text-4xl md:text-7xl font-black uppercase mb-12 tracking-tight">
-                        Start Production.
+                        {tx("Start Production.")}
                     </h2>
                     <Link href="/contact" className="inline-flex h-20 px-12 bg-background text-foreground rounded-full border-2 border-transparent hover:border-foreground transition-colors font-bold text-xl items-center gap-3 uppercase tracking-widest">
-                        Initialize Quote <ArrowRight className="w-6 h-6" />
+                        {tx("Initialize Quote")} <ArrowRight className="w-6 h-6" />
                     </Link>
                 </section>
 

@@ -41,6 +41,7 @@ import type { Product } from "@/types/product";
 import { submitContactForm } from "@/services/api";
 import { getProductPath } from "@/lib/productSlug";
 import { factoryAddress } from "@/data/companyLocations";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface IssueProductSummary {
   id: string;
@@ -65,6 +66,7 @@ export default function ProductIssuesContent({
 }: {
   products: IssueProductSummary[];
 }) {
+  const { tx } = useLanguage();
   // Batch verification helper state
   const [verifyProductId, setVerifyProductId] = useState(products[0]?.id || "");
   const [verifyBatchNo, setVerifyBatchNo] = useState("");
@@ -121,7 +123,7 @@ export default function ProductIssuesContent({
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
     if (uploadedPhotos.length + files.length > 4) {
-      toast.error("Maximum 4 evidence photos can be attached.");
+      toast.error(tx("Maximum 4 evidence photos can be attached."));
       return;
     }
 
@@ -136,9 +138,9 @@ export default function ProductIssuesContent({
       const data = (await res.json()) as { urls?: string[] };
       const urls = data.urls || [];
       setUploadedPhotos((prev) => [...prev, ...urls]);
-      toast.success(`Attached ${urls.length} evidence photo(s)`);
+      toast.success(tx("Attached {count} evidence photo(s)", { count: urls.length }));
     } catch {
-      toast.error("Could not upload image. Please check file size (<5 MB PNG/JPG/WebP).");
+      toast.error(tx("Could not upload image. Please check file size (<5 MB PNG/JPG/WebP)."));
     } finally {
       setUploadingPhotos(false);
       e.target.value = "";
@@ -148,7 +150,7 @@ export default function ProductIssuesContent({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!batchNumber.trim()) {
-      toast.error("Please enter the printed Batch / Lot number.");
+      toast.error(tx("Please enter the printed Batch / Lot number."));
       return;
     }
 
@@ -186,9 +188,9 @@ export default function ProductIssuesContent({
       });
 
       setSubmittedTicket(true);
-      toast.success("Pharmacovigilance & Batch Report submitted to Aster QA Team");
+      toast.success(tx("Pharmacovigilance & Batch Report submitted to Aster QA Team"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to submit report");
+      toast.error(err instanceof Error ? err.message : tx("Failed to submit report"));
     } finally {
       setSubmitting(false);
     }
@@ -203,13 +205,13 @@ export default function ProductIssuesContent({
           {/* Header */}
           <div className="space-y-4">
             <Badge variant="outline" className="border-brand-accent/40 text-brand-accent">
-              Quality Assurance &amp; Pharmacovigilance
+              {tx("Quality Assurance & Pharmacovigilance")}
             </Badge>
             <h1 className="text-3xl sm:text-5xl font-display font-bold tracking-tight">
-              Batch Verification &amp; Product Issue Reporting
+              {tx("Batch Verification & Product Issue Reporting")}
             </h1>
             <p className="text-base sm:text-lg text-muted-foreground max-w-3xl">
-              Verify packaging details against our official formulary or report a damaged seal, storage concern, suspected counterfeit pack, or adverse reaction directly to Aster Medicines QA (Hajipur / Patna).
+              {tx("Verify packaging details against our official formulary or report a damaged seal, storage concern, suspected counterfeit pack, or adverse reaction directly to Aster Medicines QA (Hajipur / Patna).")}
             </p>
           </div>
 
@@ -218,16 +220,16 @@ export default function ProductIssuesContent({
             <CardHeader>
               <div className="flex items-center gap-2.5">
                 <SearchCheck className="h-5 w-5 text-brand-accent" />
-                <CardTitle className="text-xl">Verify Formulation &amp; Batch Markings</CardTitle>
+                <CardTitle className="text-xl">{tx("Verify Formulation & Batch Markings")}</CardTitle>
               </div>
               <CardDescription>
-                Cross-check product identity, official Hajipur manufacturer stamp, shelf life, and expiry status before dispensing.
+                {tx("Cross-check product identity, official Hajipur manufacturer stamp, shelf life, and expiry status before dispensing.")}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <Label htmlFor="verify-product">Select Aster Formulation</Label>
+                  <Label htmlFor="verify-product">{tx("Select Aster Formulation")}</Label>
                   <Select
                     value={verifyProductId}
                     onValueChange={(value) => {
@@ -236,7 +238,7 @@ export default function ProductIssuesContent({
                     }}
                   >
                     <SelectTrigger id="verify-product" className="mt-1.5">
-                      <SelectValue placeholder="Choose product…" />
+                      <SelectValue placeholder={tx("Choose product…")} />
                     </SelectTrigger>
                     <SelectContent>
                       {products.map((item) => (
@@ -249,7 +251,7 @@ export default function ProductIssuesContent({
                 </div>
 
                 <div>
-                  <Label htmlFor="verify-batch">Printed Batch / Lot Number</Label>
+                  <Label htmlFor="verify-batch">{tx("Printed Batch / Lot Number")}</Label>
                   <Input
                     id="verify-batch"
                     value={verifyBatchNo}
@@ -257,13 +259,13 @@ export default function ProductIssuesContent({
                       setVerifyBatchNo(e.target.value);
                       setVerificationChecked(false);
                     }}
-                    placeholder="e.g. AS2604B"
+                    placeholder={tx("e.g. AS2604B")}
                     className="mt-1.5 uppercase font-mono"
                   />
                 </div>
 
                 <div>
-                  <Label htmlFor="verify-exp">Printed Expiry Month</Label>
+                  <Label htmlFor="verify-exp">{tx("Printed Expiry Month")}</Label>
                   <Input
                     id="verify-exp"
                     type="month"
@@ -284,10 +286,10 @@ export default function ProductIssuesContent({
                   className="button-primary gap-2"
                 >
                   <ClipboardCheck className="h-4 w-4" />
-                  Run Packaging &amp; Expiry Check
+                  {tx("Run Packaging & Expiry Check")}
                 </Button>
                 <Button type="button" variant="outline" onClick={handlePrefillReport}>
-                  Report an Issue With This Batch
+                  {tx("Report an Issue With This Batch")}
                 </Button>
               </div>
 
@@ -296,26 +298,26 @@ export default function ProductIssuesContent({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 font-semibold text-foreground">
                       <ShieldCheck className="h-4.5 w-4.5 text-emerald-500" />
-                      Active Catalogued SKU: {selectedVerifyProduct.name}
+                      {tx("Active Catalogued SKU: {name}", { name: selectedVerifyProduct.name })}
                     </div>
                     <Link
                       href={getProductPath(selectedVerifyProduct as unknown as Product)}
                       className="text-xs text-brand-accent underline font-medium"
                     >
-                      Inspect 3D Carton &amp; Official Specs
+                      {tx("Inspect 3D Carton & Official Specs")}
                     </Link>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-muted-foreground">
                     <div className="rounded-lg bg-background/70 p-3 border border-border/50">
-                      <p className="font-semibold text-foreground mb-1">Mandatory Manufacturer Stamp</p>
-                      <p>Mfg. by: Aster Medicines Pvt. Ltd., {factoryAddress}</p>
+                      <p className="font-semibold text-foreground mb-1">{tx("Mandatory Manufacturer Stamp")}</p>
+                      <p>{tx("Mfg. by: Aster Medicines Pvt. Ltd., {address}", { address: factoryAddress })}</p>
                     </div>
                     <div className="rounded-lg bg-background/70 p-3 border border-border/50">
-                      <p className="font-semibold text-foreground mb-1">Official Storage &amp; Shelf Life</p>
+                      <p className="font-semibold text-foreground mb-1">{tx("Official Storage & Shelf Life")}</p>
                       <p>
-                        {selectedVerifyProduct.storageConditions || "Store protected from light below 25-30°C."}
-                        {selectedVerifyProduct.shelfLife ? ` | Shelf life: ${selectedVerifyProduct.shelfLife}` : ""}
+                        {selectedVerifyProduct.storageConditions || tx("Store protected from light below 25-30°C.")}
+                        {selectedVerifyProduct.shelfLife ? " | " + tx("Shelf life: {value}", { value: selectedVerifyProduct.shelfLife }) : ""}
                       </p>
                     </div>
                   </div>
@@ -325,12 +327,12 @@ export default function ProductIssuesContent({
                       batchValidation.validFormat ? (
                         <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-medium">
                           <CheckCircle2 className="h-3.5 w-3.5" />
-                          Batch token `{batchValidation.cleanBatch}` passes alphanumeric format check. For CoA certificate lookup, email info@astermedicines.com or submit below.
+                          {tx("Batch token `{batch}` passes alphanumeric format check. For CoA certificate lookup, email info@astermedicines.com or submit below.", { batch: batchValidation.cleanBatch })}
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1.5 text-amber-600 dark:text-amber-400 font-medium">
                           <AlertTriangle className="h-3.5 w-3.5" />
-                          Unusual batch code format detected — verify stamped Lot No. or submit a QA photo check below.
+                          {tx("Unusual batch code format detected — verify stamped Lot No. or submit a QA photo check below.")}
                         </span>
                       )
                     ) : null}
@@ -338,13 +340,13 @@ export default function ProductIssuesContent({
                     {batchValidation.expiryState === "expired" && (
                       <span className="inline-flex items-center gap-1.5 text-red-600 dark:text-red-400 font-semibold">
                         <ShieldAlert className="h-3.5 w-3.5" />
-                        Warning: Entered expiry month ({verifyExpiry}) is past due — do not dispense!
+                        {tx("Warning: Entered expiry month ({month}) is past due — do not dispense!", { month: verifyExpiry })}
                       </span>
                     )}
                     {batchValidation.expiryState === "ok" && (
                       <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-medium">
                         <CheckCircle2 className="h-3.5 w-3.5" />
-                        Expiry month ({verifyExpiry}) is currently within validity window.
+                        {tx("Expiry month ({month}) is currently within validity window.", { month: verifyExpiry })}
                       </span>
                     )}
                   </div>
@@ -358,10 +360,10 @@ export default function ProductIssuesContent({
             <CardHeader>
               <div className="flex items-center gap-2.5">
                 <ShieldAlert className="h-5 w-5 text-orange-500" />
-                <CardTitle className="text-xl">Submit Pharmacovigilance or Quality Issue</CardTitle>
+                <CardTitle className="text-xl">{tx("Submit Pharmacovigilance or Quality Issue")}</CardTitle>
               </div>
               <CardDescription>
-                Reports go directly to Aster Quality Assurance &amp; Regulatory Affairs (`/admin/messages` QA queue).
+                {tx("Reports go directly to Aster Quality Assurance & Regulatory Affairs (`/admin/messages` QA queue).")}
               </CardDescription>
             </CardHeader>
 
@@ -369,11 +371,9 @@ export default function ProductIssuesContent({
               {submittedTicket ? (
                 <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-6 text-center space-y-3">
                   <CheckCircle2 className="h-10 w-10 text-emerald-500 mx-auto" />
-                  <h2 className="text-xl font-semibold">QA &amp; Batch Report Recorded</h2>
+                  <h2 className="text-xl font-semibold">{tx("QA & Batch Report Recorded")}</h2>
                   <p className="text-sm text-muted-foreground max-w-lg mx-auto">
-                    Thank you. Our Quality Assurance team in Hajipur / Patna has received batch{" "}
-                    <span className="font-mono font-semibold text-foreground">{batchNumber.toUpperCase()}</span>{" "}
-                    and will follow up at <span className="font-semibold text-foreground">{email}</span>.
+                    {tx("Thank you. Our Quality Assurance team in Hajipur / Patna has received batch {batch} and will follow up at {email}.", { batch: batchNumber.toUpperCase(), email })}
                   </p>
                   <Button
                     type="button"
@@ -384,14 +384,14 @@ export default function ProductIssuesContent({
                       setUploadedPhotos([]);
                     }}
                   >
-                    Submit Another Report
+                    {tx("Submit Another Report")}
                   </Button>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-5">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <Label htmlFor="issue-category">Issue Category *</Label>
+                      <Label htmlFor="issue-category">{tx("Issue Category")} *</Label>
                       <Select value={issueCategory} onValueChange={setIssueCategory}>
                         <SelectTrigger id="issue-category" className="mt-1.5">
                           <SelectValue />
@@ -399,7 +399,7 @@ export default function ProductIssuesContent({
                         <SelectContent>
                           {ISSUE_CATEGORIES.map((cat) => (
                             <SelectItem key={cat} value={cat}>
-                              {cat}
+                              {tx(cat)}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -407,7 +407,7 @@ export default function ProductIssuesContent({
                     </div>
 
                     <div>
-                      <Label htmlFor="report-product">Product Name *</Label>
+                      <Label htmlFor="report-product">{tx("Product Name")} *</Label>
                       <Select value={reportProductId} onValueChange={setReportProductId}>
                         <SelectTrigger id="report-product" className="mt-1.5">
                           <SelectValue />
@@ -418,26 +418,26 @@ export default function ProductIssuesContent({
                               {item.name}
                             </SelectItem>
                           ))}
-                          <SelectItem value="other">Other / Unlisted Product</SelectItem>
+                          <SelectItem value="other">{tx("Other / Unlisted Product")}</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
 
                     <div>
-                      <Label htmlFor="batch-no">Batch / Lot Number *</Label>
+                      <Label htmlFor="batch-no">{tx("Batch / Lot Number")} *</Label>
                       <Input
                         id="batch-no"
                         required
                         value={batchNumber}
                         onChange={(e) => setBatchNumber(e.target.value)}
-                        placeholder="Printed on carton / ampoule label"
+                        placeholder={tx("Printed on carton / ampoule label")}
                         className="mt-1.5 uppercase font-mono"
                       />
                     </div>
 
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <Label htmlFor="mfg-date">Mfg Date</Label>
+                        <Label htmlFor="mfg-date">{tx("Mfg Date")}</Label>
                         <Input
                           id="mfg-date"
                           type="month"
@@ -447,7 +447,7 @@ export default function ProductIssuesContent({
                         />
                       </div>
                       <div>
-                        <Label htmlFor="exp-date">Expiry Date</Label>
+                        <Label htmlFor="exp-date">{tx("Expiry Date")}</Label>
                         <Input
                           id="exp-date"
                           type="month"
@@ -459,31 +459,31 @@ export default function ProductIssuesContent({
                     </div>
 
                     <div>
-                      <Label htmlFor="first-name">Reporter First Name *</Label>
+                      <Label htmlFor="first-name">{tx("Reporter First Name")} *</Label>
                       <Input
                         id="first-name"
                         required
                         value={firstName}
                         onChange={(e) => setFirstName(e.target.value)}
-                        placeholder="Dr. / Pharmacist Name"
+                        placeholder={tx("Dr. / Pharmacist Name")}
                         className="mt-1.5"
                       />
                     </div>
 
                     <div>
-                      <Label htmlFor="last-name">Reporter Last Name *</Label>
+                      <Label htmlFor="last-name">{tx("Reporter Last Name")} *</Label>
                       <Input
                         id="last-name"
                         required
                         value={lastName}
                         onChange={(e) => setLastName(e.target.value)}
-                        placeholder="Last Name"
+                        placeholder={tx("Last Name")}
                         className="mt-1.5"
                       />
                     </div>
 
                     <div>
-                      <Label htmlFor="rep-email">Email Address *</Label>
+                      <Label htmlFor="rep-email">{tx("Email Address")} *</Label>
                       <Input
                         id="rep-email"
                         type="email"
@@ -496,7 +496,7 @@ export default function ProductIssuesContent({
                     </div>
 
                     <div>
-                      <Label htmlFor="rep-phone">Mobile Phone *</Label>
+                      <Label htmlFor="rep-phone">{tx("Mobile Phone")} *</Label>
                       <Input
                         id="rep-phone"
                         required
@@ -508,33 +508,33 @@ export default function ProductIssuesContent({
                     </div>
 
                     <div className="sm:col-span-2">
-                      <Label htmlFor="facility-name">Hospital / Pharmacy / Distributor Name</Label>
+                      <Label htmlFor="facility-name">{tx("Hospital / Pharmacy / Distributor Name")}</Label>
                       <Input
                         id="facility-name"
                         value={facilityName}
                         onChange={(e) => setFacilityName(e.target.value)}
-                        placeholder="Optional institution or stockist name & city"
+                        placeholder={tx("Optional institution or stockist name & city")}
                         className="mt-1.5"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <Label htmlFor="issue-details">Detailed Issue / Storage / AE Observation *</Label>
+                    <Label htmlFor="issue-details">{tx("Detailed Issue / Storage / AE Observation")} *</Label>
                     <Textarea
                       id="issue-details"
                       required
                       rows={4}
                       value={details}
                       onChange={(e) => setDetails(e.target.value)}
-                      placeholder="Describe the carton damage, seal anomaly, batch print issue, or clinical observation…"
+                      placeholder={tx("Describe the carton damage, seal anomaly, batch print issue, or clinical observation…")}
                       className="mt-1.5"
                     />
                   </div>
 
                   {/* Optional Evidence Photo Upload */}
                   <div className="space-y-2">
-                    <Label>Pack / Batch Photos (Optional, up to 4 images)</Label>
+                    <Label>{tx("Pack / Batch Photos (Optional, up to 4 images)")}</Label>
                     <div className="flex flex-wrap items-center gap-3">
                       <label className="inline-flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-3.5 py-2 text-xs font-medium cursor-pointer hover:bg-muted transition-colors">
                         {uploadingPhotos ? (
@@ -542,7 +542,7 @@ export default function ProductIssuesContent({
                         ) : (
                           <ImagePlus className="h-4 w-4 text-brand-accent" />
                         )}
-                        {uploadingPhotos ? "Uploading photos…" : "Attach Pack / Batch Photo"}
+                        {uploadingPhotos ? tx("Uploading photos…") : tx("Attach Pack / Batch Photo")}
                         <input
                           type="file"
                           accept="image/jpeg,image/png,image/webp"
@@ -569,7 +569,7 @@ export default function ProductIssuesContent({
                             onClick={() =>
                               setUploadedPhotos((prev) => prev.filter((item) => item !== url))
                             }
-                            aria-label="Remove photo"
+                            aria-label={tx("Remove photo")}
                             className="absolute top-0.5 right-0.5 rounded-full bg-black/70 text-white p-0.5"
                           >
                             <X className="h-3 w-3" />
@@ -590,7 +590,7 @@ export default function ProductIssuesContent({
                       ) : (
                         <Send className="h-4 w-4" />
                       )}
-                      {submitting ? "Submitting Report…" : "Submit to QA & Pharmacovigilance"}
+                      {submitting ? tx("Submitting Report…") : tx("Submit to QA & Pharmacovigilance")}
                     </Button>
                   </div>
                 </form>

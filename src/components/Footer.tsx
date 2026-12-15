@@ -28,12 +28,12 @@ export default function Footer({ setCursorVariant = () => { } }: FooterProps) {
     rows.push({ label: /^accounts@/i.test(email) ? "accounts" : role!, value: email, href: "mailto:" + email });
   }
 
-  const { language, setLanguage, t } = useLanguage();
+  const { language, setLanguage, t, tx } = useLanguage();
   const [isLangOpen, setIsLangOpen] = useState(false)
 
   const languages = [
-    { code: "en", label: "English", flag: "🇺🇸" },
-    { code: "hi", label: "Hindi", flag: "🇮🇳" }
+    { code: "en", label: "English", flag: "🇬🇧" },
+    { code: "hi", label: "हिंदी", flag: "🇮🇳" }
   ]
 
   const socialLinks = [
@@ -44,14 +44,14 @@ export default function Footer({ setCursorVariant = () => { } }: FooterProps) {
     { icon: Youtube, href: settings.social.youtube, label: "Youtube" },
   ].filter(link => link.href); // Only show links that are set
 
-  const navLinks: Array<{ label: string; href: string; translate?: boolean }> = [
+  const navLinks: Array<{ label: string; href: string }> = [
     { label: "Home", href: "/" },
     { label: "About Us", href: "/about" },
     { label: "Products", href: "/products" },
     { label: "Blog", href: "/blog" },
-    { label: "Batch & Quality Check", href: "/product-issues", translate: false },
+    { label: "Batch & Quality Check", href: "/product-issues" },
     { label: "Contact", href: "/contact" },
-    { label: "Privacy Policy", href: "/privacy-policy", translate: false },
+    { label: "Privacy Policy", href: "/privacy-policy" },
   ]
 
   const { scrollYProgress } = useScroll({
@@ -169,11 +169,7 @@ export default function Footer({ setCursorVariant = () => { } }: FooterProps) {
                     }}
                   >
                     <span className="text-muted-foreground text-sm font-medium transition-colors group-hover:text-brand-accent">
-                      {link.translate === false
-                        ? link.label
-                        : t(`nav.${link.label.toLowerCase().replace(" ", "_")}`) === `nav.${link.label.toLowerCase().replace(" ", "_")}`
-                        ? link.label
-                        : t(`nav.${link.label.toLowerCase().replace(" ", "_")}`)}
+                      {tx(link.label)}
                     </span>
                     <motion.span
                       className="text-brand-accent text-xs absolute -left-4"
@@ -250,7 +246,7 @@ export default function Footer({ setCursorVariant = () => { } }: FooterProps) {
               whileHover={{ x: 5 }}
               onMouseEnter={handleMouseEnter}
               onMouseLeave={handleMouseLeave}
-              aria-label="Back to top"
+              aria-label={t("footer.back_to_top")}
             >
               <div className="p-3 border border-border rounded-lg bg-secondary/50 transition-all group-hover:border-brand-accent/50 group-hover:bg-brand-accent/10">
                 <ArrowUp className="w-4 h-4 text-muted-foreground group-hover:text-brand-accent transition-colors" aria-hidden="true" />
@@ -325,7 +321,7 @@ export default function Footer({ setCursorVariant = () => { } }: FooterProps) {
                         <button
                           key={l.code}
                           onClick={() => {
-                            setLanguage(l.code as any)
+                            setLanguage(l.code as "en" | "hi")
                             setIsLangOpen(false)
                           }}
                           className={`w-full flex items-center justify-between px-3 py-2 text-xs transition-colors ${language === l.code

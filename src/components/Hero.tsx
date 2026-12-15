@@ -25,7 +25,7 @@ const tickerItems = [
 const Hero = () => {
   const { settings } = useSettings();
   const photo = homepageImage(settings.homepageImages, "hero");
-  const { t } = useLanguage();
+  const { t, tx } = useLanguage();
 
   return (
     <section
@@ -52,8 +52,8 @@ const Hero = () => {
             {t("hero.est")}
           </span>
           <div className="hidden sm:flex items-center gap-6">
-            <span>Schedule-M &amp; ISO 9001:2015</span>
-            <span className="text-brand-accent font-semibold">Est. 1982</span>
+            <span>{tx("Schedule-M & ISO 9001:2015")}</span>
+            <span className="text-brand-accent font-semibold">{tx("Est. 1982")}</span>
           </div>
         </motion.div>
 
@@ -101,7 +101,7 @@ const Hero = () => {
                   className="h-12 rounded-full px-4 font-semibold hover:text-white"
                 >
                   <Link href="/products" className="gap-1.5">
-                    Catalogue
+                    {tx("Catalogue")}
                     <ArrowUpRight className="h-4 w-4" />
                   </Link>
                 </Button>
@@ -112,26 +112,26 @@ const Hero = () => {
             <div className="mt-8 grid grid-cols-3 border-t border-border pt-6 gap-4">
               <div>
                 <p className="text-[11px] font-mono uppercase tracking-widest text-muted-foreground">
-                  Legacy
+                  {tx("Legacy")}
                 </p>
                 <p className="mt-1 text-lg sm:text-2xl font-display font-bold text-foreground">
-                  40+ Years
+                  {tx("40+ Years")}
                 </p>
               </div>
               <div className="border-l border-border pl-4">
                 <p className="text-[11px] font-mono uppercase tracking-widest text-muted-foreground">
-                  Portfolio
+                  {tx("Portfolio")}
                 </p>
                 <p className="mt-1 text-lg sm:text-2xl font-display font-bold text-foreground">
-                  50+ SKUs
+                  {tx("50+ SKUs")}
                 </p>
               </div>
               <div className="border-l border-border pl-4">
                 <p className="text-[11px] font-mono uppercase tracking-widest text-muted-foreground">
-                  Plant
+                  {tx("Plant")}
                 </p>
                 <p className="mt-1 text-lg sm:text-2xl font-display font-bold text-foreground">
-                  Hajipur, BR
+                  {tx("Hajipur, BR")}
                 </p>
               </div>
             </div>
@@ -158,7 +158,7 @@ const Hero = () => {
 
                 <div className="absolute top-4 left-4 right-4 flex items-center justify-between">
                   <span className="rounded-full bg-black/70 backdrop-blur-md border border-white/15 px-3 py-1 text-[11px] font-mono uppercase tracking-wider text-white">
-                    Sterile Injectables &amp; Baby Care
+                    {tx("Sterile Injectables & Baby Care")}
                   </span>
                   <span className="h-2.5 w-2.5 rounded-full bg-brand-accent ring-4 ring-brand-accent/25" />
                 </div>
@@ -169,10 +169,10 @@ const Hero = () => {
                 >
                   <div>
                     <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-orange-300">
-                      Industrial Area E/4 • Hajipur
+                      {tx("Industrial Area E/4 • Hajipur")}
                     </p>
                     <p className="mt-1 text-base sm:text-lg font-display font-semibold">
-                      {t("hero.facility")} — Parenteral Division
+                      {t("hero.facility")} — {tx("Parenteral Division")}
                     </p>
                   </div>
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-black transition-colors group-hover:bg-brand-accent group-hover:text-white">

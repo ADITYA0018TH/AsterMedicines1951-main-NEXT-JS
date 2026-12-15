@@ -20,6 +20,7 @@ import type { RelatedProduct } from "@/lib/products";
 import { getPackPages, getPackPath, getProductPath, getProductSlug, sizeFromName } from "@/lib/productSlug";
 import { toast } from "sonner";
 import { useTrackProductView } from "@/hooks/useTrackProductView";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface ProductDetailContentProps {
     product: Product;
@@ -33,6 +34,14 @@ interface ProductDetailContentProps {
 
 const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePackSlug, linkedSizes = [] }: ProductDetailContentProps) => {
     const family = manufacturingSections.find(page => page.slug === productFamily(product));
+    const { tx } = useLanguage();
+    // relatedBy comes from lib/relatedProducts.ts as "Also contains …" or "Also in …".
+    const relatedReason = (text: string) => {
+        const molecules = /^Also contains (.+)$/.exec(text);
+        if (molecules) return tx("Also contains {molecules}", { molecules: molecules[1] });
+        const category = /^Also in (.+)$/.exec(text);
+        return category ? tx("Also in {category}", { category: tx(category[1]) }) : text;
+    };
     const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
     const packPages = useMemo(() => getPackPages(product.packVariants), [product.packVariants]);
     const activePack = packPages.find(page => page.slug === activePackSlug)?.pack;
@@ -106,18 +115,18 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
         try {
             const { generateProductPDF } = await import("@/lib/generateProductPDF");
             await generateProductPDF(displayProduct, { packSizes: specPackSizes });
-            toast.success("PDF Downloaded", {
-                description: "Product specification sheet has been generated.",
+            toast.success(tx("PDF Downloaded"), {
+                description: tx("Product specification sheet has been generated."),
             });
         } catch (error) {
             console.error("PDF generation failed:", error);
-            toast.error("Download Failed", {
-                description: "Unable to generate PDF. Please try again.",
+            toast.error(tx("Download Failed"), {
+                description: tx("Unable to generate PDF. Please try again."),
             });
         } finally {
             setIsGeneratingPDF(false);
         }
-    }, [displayProduct, specPackSizes]);
+    }, [displayProduct, specPackSizes, tx]);
 
     useGSAP(() => {
         gsap.registerPlugin(ScrollTrigger);
@@ -145,7 +154,7 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
                     <Link href="/products">
                         <Button variant="ghost" size="sm" className="group text-muted-foreground hover:text-brand-accent pl-0 hover:bg-transparent">
                             <ArrowLeft className="w-4 h-4 mr-2 group-hover:-translate-x-1 transition-transform" />
-                            Back to Catalog
+                            {tx("Back to Catalog")}
                         </Button>
                     </Link>
                 </div>
@@ -163,7 +172,7 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
                                     {activeBadges.map((badge, i) => (
                                         <div key={i} className={`flex flex-col items-center justify-center p-3 rounded-xl border border-slate-200/70 dark:border-white/10 ${badge.color} backdrop-blur-sm text-center`}>
                                             <badge.icon className="w-5 h-5 sm:w-6 sm:h-6 mb-1.5 opacity-90" />
-                                            <span className="text-[10px] uppercase font-bold tracking-wider">{badge.label}</span>
+                                            <span className="text-[10px] uppercase font-bold tracking-wider">{tx(badge.label)}</span>
                                         </div>
                                     ))}
                                 </div>
@@ -177,12 +186,12 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
                             <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 p-5 sm:p-7 shadow-sm space-y-4">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                     <Badge variant="outline" className="text-brand-accent border-brand-accent/30 bg-brand-accent/5 px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold uppercase tracking-wider">
-                                        {product.category}
+                                        {tx(product.category)}
                                     </Badge>
                                     {displayProduct.availability === "In Stock" && (
                                         <Badge variant="secondary" className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-0 px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-medium">
                                             <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                                            Available
+                                            {tx("Available")}
                                         </Badge>
                                     )}
                                 </div>
@@ -195,8 +204,8 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
                             </div>
 
                             {packPages.length > 0 && (
-                                <nav aria-label="Pack sizes" className="flex flex-wrap items-center gap-2 text-sm">
-                                    <span className="font-semibold text-muted-foreground mr-1">Pack sizes:</span>
+                                <nav aria-label={tx("Pack sizes")} className="flex flex-wrap items-center gap-2 text-sm">
+                                    <span className="font-semibold text-muted-foreground mr-1">{tx("Pack sizes:")}</span>
                                     {/* The product's own size, on its main page. */}
                                     {activePackSlug ? (
                                         <Link
@@ -240,7 +249,7 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
                                     {(productPresentation(product) || activePack) && (
                                         <div className="flex flex-wrap items-center justify-between gap-2 py-3">
                                             <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                                                Strength / presentation
+                                                {tx("Strength / presentation")}
                                             </span>
                                             <span className="font-semibold text-foreground">
                                                 {activePack
@@ -252,13 +261,13 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
                                     {family && (
                                         <div className="flex flex-wrap items-center justify-between gap-2 py-3">
                                             <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                                                Manufacturing line
+                                                {tx("Manufacturing line")}
                                             </span>
                                             <Link
                                                 href={manufacturingPath(family.slug)}
                                                 className="inline-flex items-center gap-1 font-medium text-brand-accent hover:underline"
                                             >
-                                                {family.link}
+                                                {tx(family.link)}
                                                 <ArrowRight className="w-3.5 h-3.5" />
                                             </Link>
                                         </div>
@@ -266,8 +275,8 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
                                 </div>
                             )}
                             {linkedSizes.length > 1 && (
-                                <nav aria-label="Other sizes" className="flex flex-wrap items-center gap-2 text-sm">
-                                    <span className="font-semibold text-muted-foreground mr-1">Other sizes:</span>
+                                <nav aria-label={tx("Other sizes")} className="flex flex-wrap items-center gap-2 text-sm">
+                                    <span className="font-semibold text-muted-foreground mr-1">{tx("Other sizes:")}</span>
                                     {linkedSizes.map(size => {
                                         const isActive = size.id === product.id && !activePackSlug;
                                         return isActive ? (
@@ -291,8 +300,8 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
                                 </nav>
                             )}
                             {otherPacks.length > 0 && linkedSizes.length < 2 && (
-                                <nav aria-label="Other bottle sizes" className="flex flex-wrap items-center gap-2.5 text-sm">
-                                    <span className="font-semibold text-muted-foreground">Other bottle sizes:</span>
+                                <nav aria-label={tx("Other bottle sizes")} className="flex flex-wrap items-center gap-2.5 text-sm">
+                                    <span className="font-semibold text-muted-foreground">{tx("Other bottle sizes:")}</span>
                                     {otherPacks.map(pack => (
                                         <Link
                                             key={pack.size}
@@ -307,7 +316,7 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
                             <div className="space-y-3">
                                 <Button asChild size="lg" className="w-full sm:w-auto h-12 rounded-xl bg-brand-accent hover:bg-brand-accent/90 text-white font-semibold shadow-lg shadow-brand-accent/20">
                                     <Link href={{ pathname: "/contact", query: { product: enquiryProductLabel, productId: product.id, request: "enquiry" }, hash: "contact-form" }}>
-                                        {oilPackSize(product.name) ? "Request distributor pricing" : "Request bulk quotation"} <ArrowRight className="w-4 h-4 ml-2" />
+                                        {oilPackSize(product.name) ? tx("Request distributor pricing") : tx("Request bulk quotation")} <ArrowRight className="w-4 h-4 ml-2" />
                                     </Link>
                                 </Button>
                                 <div className="grid grid-cols-2 gap-2.5 md:hidden">
@@ -323,11 +332,11 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
                                         ) : (
                                             <Download className="w-4 h-4 mr-2" />
                                         )}
-                                        {isGeneratingPDF ? "Generating..." : "Spec Sheet"}
+                                        {isGeneratingPDF ? tx("Generating...") : tx("Spec Sheet")}
                                     </Button>
                                     <Button asChild variant="outline" size="lg" className="h-11 rounded-xl border-slate-300 dark:border-white/20">
                                         <Link href={{ pathname: "/contact", query: { product: enquiryProductLabel, productId: product.id, request: "sample" }, hash: "contact-form" }}>
-                                            Request Sample
+                                            {tx("Request Sample")}
                                         </Link>
                                     </Button>
                                 </div>
@@ -340,15 +349,15 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
                                     <TabsList className="grid w-full grid-cols-3 h-auto p-1 bg-slate-100/50 dark:bg-black/40 rounded-xl gap-1">
                                         <TabsTrigger value="overview" className="rounded-lg px-2 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm data-[state=active]:bg-white dark:data-[state=active]:bg-neutral-800 data-[state=active]:shadow-sm transition-all duration-300">
                                             <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1.5 sm:mr-2 opacity-70 shrink-0" />
-                                            Overview
+                                            {tx("Overview")}
                                         </TabsTrigger>
                                         <TabsTrigger value="clinical" className="rounded-lg px-2 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm data-[state=active]:bg-white dark:data-[state=active]:bg-neutral-800 data-[state=active]:shadow-sm transition-all duration-300">
                                             <Stethoscope className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1.5 sm:mr-2 opacity-70 shrink-0" />
-                                            Clinical Info
+                                            {tx("Clinical Info")}
                                         </TabsTrigger>
                                         <TabsTrigger value="safety" className="rounded-lg px-2 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm data-[state=active]:bg-white dark:data-[state=active]:bg-neutral-800 data-[state=active]:shadow-sm transition-all duration-300">
                                             <Shield className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1.5 sm:mr-2 opacity-70 shrink-0" />
-                                            Safety
+                                            {tx("Safety")}
                                         </TabsTrigger>
                                     </TabsList>
 
@@ -359,7 +368,7 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
                                             <div>
                                                 <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-4 flex items-center">
                                                     <Microscope className="w-5 h-5 mr-2 text-brand-accent" />
-                                                    Product Description
+                                                    {tx("Product Description")}
                                                 </h3>
                                                 <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
                                                     {product.detailedDescription || product.description}
@@ -368,7 +377,7 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
 
                                             <div className="grid sm:grid-cols-2 gap-6">
                                                 <div>
-                                                    <h4 className="text-sm font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-4">Key Features</h4>
+                                                    <h4 className="text-sm font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-4">{tx("Key Features")}</h4>
                                                     <ul className="space-y-3">
                                                         {product.features.filter(f => !f.toLowerCase().includes("price")).map((feature, idx) => (
                                                             <li key={idx} className="flex items-start text-slate-800 dark:text-slate-200">
@@ -379,33 +388,33 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
                                                     </ul>
                                                 </div>
                                                 <div className="bg-slate-50 dark:bg-white/5 rounded-xl p-6 border border-slate-100 dark:border-white/5">
-                                                    <h4 className="text-sm font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-4">Specifications</h4>
+                                                    <h4 className="text-sm font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-4">{tx("Specifications")}</h4>
                                                     <div className="space-y-4">
                                                         <div className="flex justify-between border-b border-slate-200 dark:border-white/10 pb-2">
-                                                            <span className="text-slate-500 dark:text-slate-400">Dosage Form</span>
+                                                            <span className="text-slate-500 dark:text-slate-400">{tx("Dosage Form")}</span>
                                                             <span className="font-medium">{product.dosage}</span>
                                                         </div>
                                                         {product.shelfLife && (
                                                             <div className="flex justify-between border-b border-slate-200 dark:border-white/10 pb-2">
-                                                                <span className="text-slate-500 dark:text-slate-400">Shelf Life</span>
+                                                                <span className="text-slate-500 dark:text-slate-400">{tx("Shelf Life")}</span>
                                                                 <span className="font-medium">{product.shelfLife}</span>
                                                             </div>
                                                         )}
                                                         {product.storageConditions && (
                                                             <div className="flex justify-between border-b border-slate-200 dark:border-white/10 pb-2">
-                                                                <span className="text-slate-500 dark:text-slate-400">Storage</span>
+                                                                <span className="text-slate-500 dark:text-slate-400">{tx("Storage")}</span>
                                                                 <span className="font-medium text-right max-w-[55%]">{product.storageConditions}</span>
                                                             </div>
                                                         )}
                                                         {product.strengthVariants && product.strengthVariants.length > 0 && (
                                                             <div className="flex justify-between border-b border-slate-200 dark:border-white/10 pb-2">
-                                                                <span className="text-slate-500 dark:text-slate-400">Strengths</span>
+                                                                <span className="text-slate-500 dark:text-slate-400">{tx("Strengths")}</span>
                                                                 <span className="font-medium text-right">{product.strengthVariants.join(", ")}</span>
                                                             </div>
                                                         )}
                                                         {product.packagingOptions && product.packagingOptions.length > 0 && (
                                                             <div className="flex justify-between pb-2">
-                                                                <span className="text-slate-500 dark:text-slate-400">Packaging</span>
+                                                                <span className="text-slate-500 dark:text-slate-400">{tx("Packaging")}</span>
                                                                 <span className="font-medium text-right">{product.packagingOptions.join(", ")}</span>
                                                             </div>
                                                         )}
@@ -420,17 +429,17 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
                                                 <div>
                                                     <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-4 flex items-center">
                                                         <FlaskConical className="w-5 h-5 mr-2 text-blue-500" />
-                                                        Composition
+                                                        {tx("Composition")}
                                                     </h3>
                                                     <div className="p-5 bg-blue-50/50 dark:bg-blue-900/10 rounded-xl border border-blue-100 dark:border-blue-800/30 text-slate-700 dark:text-slate-300 leading-relaxed font-medium">
-                                                        {product.composition || "Standard pharmaceutical composition."}
+                                                        {product.composition || tx("Standard pharmaceutical composition.")}
                                                     </div>
                                                 </div>
 
                                                 <div>
-                                                    <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-4">Therapeutic Indications</h3>
+                                                    <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-4">{tx("Therapeutic Indications")}</h3>
                                                     <p className="text-slate-600 dark:text-slate-400 leading-relaxed mb-4">
-                                                        {product.indications || "Indicated for standard treatment protocols as directed by a physician."}
+                                                        {product.indications || tx("Indicated for standard treatment protocols as directed by a physician.")}
                                                     </p>
                                                 </div>
                                             </div>
@@ -438,10 +447,10 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
                                             <Separator className="bg-slate-200 dark:bg-white/10" />
 
                                             <div>
-                                                <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-4">Dosage Instructions</h3>
+                                                <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-4">{tx("Dosage Instructions")}</h3>
                                                 <div className="bg-slate-50 dark:bg-white/5 p-6 rounded-xl border-l-4 border-brand-accent">
                                                     <p className="text-slate-700 dark:text-slate-300 italic">
-                                                        &quot; {product.dosageInstructions || "As prescribed by the registered medical practitioner."} &quot;
+                                                        &quot; {product.dosageInstructions || tx("As prescribed by the registered medical practitioner.")} &quot;
                                                     </p>
                                                 </div>
                                             </div>
@@ -453,7 +462,7 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
                                                 <div>
                                                     <h3 className="text-lg font-bold text-red-600 dark:text-red-400 mb-4 flex items-center">
                                                         <AlertTriangle className="w-5 h-5 mr-2" />
-                                                        Potential Side Effects
+                                                        {tx("Potential Side Effects")}
                                                     </h3>
                                                     <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
                                                         {product.sideEffects}
@@ -464,10 +473,10 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
                                             <div className="bg-amber-50 dark:bg-amber-900/10 p-6 rounded-xl border border-amber-100 dark:border-amber-800/30">
                                                 <h3 className="text-lg font-bold text-amber-700 dark:text-amber-400 mb-4 flex items-center">
                                                     <Shield className="w-5 h-5 mr-2" />
-                                                    Precautions & Warnings
+                                                    {tx("Precautions & Warnings")}
                                                 </h3>
                                                 <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
-                                                    {product.precautions || "Keep out of reach of children. Store in a cool, dry place."}
+                                                    {product.precautions || tx("Keep out of reach of children. Store in a cool, dry place.")}
                                                 </p>
                                             </div>
                                         </TabsContent>
@@ -478,8 +487,8 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
                             {/* Desktop Sticky Call to Action Bar (hidden on mobile to avoid bottom navbar overlap) */}
                             <div className="hidden md:flex sticky bottom-6 z-30 bg-white/80 dark:bg-neutral-900/80 backdrop-blur-lg border border-slate-200 dark:border-white/10 p-4 rounded-2xl shadow-xl flex-row gap-4 items-center justify-between">
                                 <div className="hidden sm:block">
-                                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Interested in this product?</p>
-                                    <p className="text-sm font-bold text-slate-900 dark:text-white">Bulk orders available</p>
+                                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{tx("Interested in this product?")}</p>
+                                    <p className="text-sm font-bold text-slate-900 dark:text-white">{tx("Bulk orders available")}</p>
                                 </div>
                                 <div className="flex flex-wrap w-full sm:w-auto gap-2 sm:gap-3">
                                     <Button
@@ -495,7 +504,7 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
                                             <Download className="w-4 h-4 mr-2" />
                                         )}
                                         <span className="hidden sm:inline">
-                                            {isGeneratingPDF ? "Generating PDF..." : "Spec Sheet"}
+                                            {isGeneratingPDF ? tx("Generating PDF...") : tx("Spec Sheet")}
                                         </span>
                                         <span className="sm:hidden">
                                             {isGeneratingPDF ? "..." : "PDF"}
@@ -503,7 +512,7 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
                                     </Button>
                                     <Link href={{ pathname: "/contact", query: { product: enquiryProductLabel, productId: product.id, request: "sample" }, hash: "contact-form" }} className="flex-1 sm:flex-none">
                                         <Button variant="outline" size="lg" className="border-slate-300 dark:border-white/20 hover:bg-slate-100 dark:hover:bg-white/10 rounded-xl">
-                                            Request Sample
+                                            {tx("Request Sample")}
                                         </Button>
                                     </Link>
                                 </div>
@@ -520,14 +529,14 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
                     <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
                         <div>
                             <h2 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-white mb-2">
-                                Related Products
+                                {tx("Related Products")}
                             </h2>
                             <p className="text-slate-600 dark:text-slate-400">
-                                Medicines with the same molecule, or more from {product.category}
+                                {tx("Medicines with the same molecule, or more from {category}", { category: tx(product.category) })}
                             </p>
                         </div>
                         <Link href="/products" className="hidden md:flex items-center text-brand-accent font-semibold hover:underline">
-                            View All Products <ArrowRight className="w-4 h-4 ml-2" />
+                            {tx("View All Products")} <ArrowRight className="w-4 h-4 ml-2" />
                         </Link>
                     </div>
 
@@ -555,7 +564,7 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
                                 <div className="p-5">
                                     {relatedProduct.relatedBy && (
                                         <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-accent mb-2 line-clamp-1">
-                                            {relatedProduct.relatedBy}
+                                            {relatedReason(relatedProduct.relatedBy)}
                                         </p>
                                     )}
                                     <h3 className="font-bold text-slate-900 dark:text-white mb-2 line-clamp-2 group-hover:text-brand-accent transition-colors">
@@ -570,13 +579,13 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
                         {/* Fallback if no related products found */}
                         {relatedProducts.length === 0 && (
                             <div className="col-span-full text-center py-10 text-slate-500 dark:text-slate-400">
-                                <p>View our full catalog for more medicines.</p>
-                                <Link href="/products" className="inline-block mt-4 text-brand-accent hover:underline">Browse Catalog</Link>
+                                <p>{tx("View our full catalog for more medicines.")}</p>
+                                <Link href="/products" className="inline-block mt-4 text-brand-accent hover:underline">{tx("Browse Catalog")}</Link>
                             </div>
                         )}
                     </div>
                     <Link href="/products" className="md:hidden flex items-center justify-center mt-8 text-brand-accent font-semibold hover:underline">
-                        View All Products <ArrowRight className="w-4 h-4 ml-2" />
+                        {tx("View All Products")} <ArrowRight className="w-4 h-4 ml-2" />
                     </Link>
                 </div>
             </section>

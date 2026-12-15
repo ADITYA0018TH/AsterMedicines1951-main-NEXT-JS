@@ -14,9 +14,11 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { motion } from "framer-motion";
+import { useLanguage } from "@/context/LanguageContext";
 
 const ContactContent = ({ initialSubject = "", initialMessage = "", enquiryType = "general", productId }: { initialSubject?: string; initialMessage?: string; enquiryType?: EnquiryType; productId?: string }) => {
     const { resolvedTheme } = useTheme();
+    const { t, tx } = useLanguage();
     const [mounted, setMounted] = useState(false);
 
     // Refs for animations
@@ -55,15 +57,15 @@ const ContactContent = ({ initialSubject = "", initialMessage = "", enquiryType 
         const promise = submitContactForm({ ...formData, productIds: productId ? [productId] : undefined });
 
         toast.promise(promise, {
-            loading: 'Sending message...',
+            loading: tx('Sending message...'),
             success: () => {
                 setFormData({
                     firstName: "", lastName: "", email: "", mobileNumber: "", subject: initialSubject, message: ""
                 });
-                return 'Message sent successfully! We will get back to you soon.';
+                return tx('Message sent successfully! We will get back to you soon.');
             },
             error: (error: any) => {
-                return error.message || 'Failed to connect to the server.';
+                return error.message || tx('Failed to connect to the server.');
             },
         });
 
@@ -129,12 +131,12 @@ const ContactContent = ({ initialSubject = "", initialMessage = "", enquiryType 
                     <div className="text-center mb-12 lg:mb-24 space-y-4 md:space-y-6">
                         <div className="overflow-hidden pt-4">
                             <h1 className="hero-text-reveal text-4xl md:text-7xl lg:text-8xl font-display font-bold text-slate-900 dark:text-white leading-tight">
-                                Let's Start a <br />
-                                <span className="text-transparent bg-clip-text bg-orange-500"> Conversation.</span>
+                                {tx("Let's Start a")} <br />
+                                <span className="text-transparent bg-clip-text bg-orange-500"> {tx("Conversation.")}</span>
                             </h1>
                         </div>
                         <p className="hero-subtext text-base md:text-xl text-slate-600 dark:text-neutral-400 max-w-2xl mx-auto leading-relaxed px-4">
-                            Whether you need precision manufacturing or have a question about our global standards, our team is here to listen and deliver.
+                            {tx("Whether you need precision manufacturing or have a question about our global standards, our team is here to listen and deliver.")}
                         </p>
                     </div>
 
@@ -144,33 +146,33 @@ const ContactContent = ({ initialSubject = "", initialMessage = "", enquiryType 
                             <div className="space-y-4">
                                 <h3 className="text-xl md:text-2xl font-bold font-display text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                                     <Globe className="w-5 h-5 md:w-6 md:h-6 text-orange-500" />
-                                    Get in Touch
+                                    {t("contact.title")}
                                 </h3>
 
                                 {[{
                                     icon: <Mail className="w-5 h-5" />,
-                                    label: "Email Us",
+                                    label: tx("Email Us"),
                                     value: "accounts@astermedicines.com, hr@astermedicines.com, astermedicinespvtltd@gmail.com",
                                     color: "bg-blue-500/10 text-blue-600 dark:text-blue-400"
                                 }, {
                                     icon: <Phone className="w-5 h-5" />,
-                                    label: "Call Us",
+                                    label: tx("Call Us"),
                                     value: "+91 7909071165",
                                     color: "bg-green-500/10 text-green-600 dark:text-green-400"
                                 }, {
                                     icon: <MapPin className="w-5 h-5" />,
-                                    label: "Registered office · Patna",
+                                    label: tx("Registered office · Patna"),
                                     value: registeredOffice,
                                     color: "bg-red-500/10 text-red-600 dark:text-red-400"
                                 }, {
                                     icon: <MapPin className="w-5 h-5" />,
-                                    label: "Manufacturing plant · Hajipur",
+                                    label: tx("Manufacturing plant · Hajipur"),
                                     value: "E-4 (Part), Phase-II, Industrial Area, Hajipur, Vaishali, Bihar-844101",
                                     color: "bg-red-500/10 text-red-600 dark:text-red-400"
                                 }, {
                                     icon: <Clock className="w-5 h-5" />,
-                                    label: "Working Hours",
-                                    value: "Mon - Sat: 9AM - 6PM",
+                                    label: tx("Working Hours"),
+                                    value: tx("Mon - Sat: 9AM - 6PM"),
                                     color: "bg-purple-500/10 text-purple-600 dark:text-purple-400"
                                 }].map((item, idx) => (
                                     <motion.div
@@ -210,7 +212,7 @@ const ContactContent = ({ initialSubject = "", initialMessage = "", enquiryType 
                                 />
                                 <div className="absolute bottom-4 left-4 z-20 bg-white/90 dark:bg-black/80 backdrop-blur-md px-4 py-2 rounded-full border border-slate-200 dark:border-white/10 shadow-lg flex items-center gap-2">
                                     <Building2 className="w-4 h-4 text-orange-500" />
-                                    <span className="text-xs font-bold text-slate-900 dark:text-white">Manufacturing Plant</span>
+                                    <span className="text-xs font-bold text-slate-900 dark:text-white">{tx("Manufacturing Plant")}</span>
                                 </div>
                             </div>
                         </div>
@@ -222,8 +224,8 @@ const ContactContent = ({ initialSubject = "", initialMessage = "", enquiryType 
                             <div className="relative p-6 md:p-10 rounded-3xl bg-white dark:bg-neutral-900/60 border border-slate-200 dark:border-white/10 shadow-2xl backdrop-blur-xl">
 
                                 <div className="mb-8">
-                                    <h2 className="text-2xl md:text-3xl font-display font-bold text-slate-900 dark:text-white mb-2">{initialSubject || "Send a Message"}</h2>
-                                    <p className="text-slate-500 dark:text-neutral-400 text-sm md:text-base">Fill in the form below and our team will get back to you within 24 hours.</p>
+                                    <h2 className="text-2xl md:text-3xl font-display font-bold text-slate-900 dark:text-white mb-2">{initialSubject || tx("Send a Message")}</h2>
+                                    <p className="text-slate-500 dark:text-neutral-400 text-sm md:text-base">{tx("Fill in the form below and our team will get back to you within 24 hours.")}</p>
                                 </div>
 
 
@@ -231,7 +233,7 @@ const ContactContent = ({ initialSubject = "", initialMessage = "", enquiryType 
                                 <form onSubmit={handleSubmit} className="space-y-4 md:space-y-6">
                                     <div className="grid sm:grid-cols-2 gap-4 md:gap-6">
                                         <div className="space-y-2 group">
-                                            <label className="text-sm font-medium text-slate-700 dark:text-neutral-300 ml-1 transition-colors group-focus-within:text-orange-600 dark:group-focus-within:text-orange-500">First Name</label>
+                                            <label className="text-sm font-medium text-slate-700 dark:text-neutral-300 ml-1 transition-colors group-focus-within:text-orange-600 dark:group-focus-within:text-orange-500">{t("contact.first_name")}</label>
                                             <input
                                                 type="text" name="firstName" value={formData.firstName} onChange={handleChange} required
                                                 className="w-full px-4 md:px-5 py-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:border-orange-500 focus:ring-4 focus:ring-orange-500 transition-all outline-none placeholder:text-slate-400 dark:placeholder:text-neutral-600"
@@ -239,7 +241,7 @@ const ContactContent = ({ initialSubject = "", initialMessage = "", enquiryType 
                                             />
                                         </div>
                                         <div className="space-y-2 group">
-                                            <label className="text-sm font-medium text-slate-700 dark:text-neutral-300 ml-1 transition-colors group-focus-within:text-orange-600 dark:group-focus-within:text-orange-500">Last Name</label>
+                                            <label className="text-sm font-medium text-slate-700 dark:text-neutral-300 ml-1 transition-colors group-focus-within:text-orange-600 dark:group-focus-within:text-orange-500">{t("contact.last_name")}</label>
                                             <input
                                                 type="text" name="lastName" value={formData.lastName} onChange={handleChange}
                                                 className="w-full px-4 md:px-5 py-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:border-orange-500 focus:ring-4 focus:ring-orange-500 transition-all outline-none placeholder:text-slate-400 dark:placeholder:text-neutral-600"
@@ -250,7 +252,7 @@ const ContactContent = ({ initialSubject = "", initialMessage = "", enquiryType 
 
                                     <div className="grid sm:grid-cols-2 gap-4 md:gap-6">
                                         <div className="space-y-2 group">
-                                            <label className="text-sm font-medium text-slate-700 dark:text-neutral-300 ml-1 transition-colors group-focus-within:text-orange-500 dark:group-focus-within:text-orange-500">Email Address</label>
+                                            <label className="text-sm font-medium text-slate-700 dark:text-neutral-300 ml-1 transition-colors group-focus-within:text-orange-500 dark:group-focus-within:text-orange-500">{t("contact.email")}</label>
                                             <input
                                                 type="email" name="email" value={formData.email} onChange={handleChange} required
                                                 className="w-full px-4 md:px-5 py-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:border-orange-500 focus:ring-4 focus:ring-orange-500 transition-all outline-none placeholder:text-slate-400 dark:placeholder:text-neutral-600"
@@ -258,7 +260,7 @@ const ContactContent = ({ initialSubject = "", initialMessage = "", enquiryType 
                                             />
                                         </div>
                                         <div className="space-y-2 group">
-                                            <label className="text-sm font-medium text-slate-700 dark:text-neutral-300 ml-1 transition-colors group-focus-within:text-orange-500 dark:group-focus-within:text-orange-500">Phone</label>
+                                            <label className="text-sm font-medium text-slate-700 dark:text-neutral-300 ml-1 transition-colors group-focus-within:text-orange-500 dark:group-focus-within:text-orange-500">{t("contact.phone")}</label>
                                             <input
                                                 type="tel" name="mobileNumber" value={formData.mobileNumber} onChange={handleChange} required
                                                 className="w-full px-4 md:px-5 py-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:border-orange-500 focus:ring-4 focus:ring-orange-500 transition-all outline-none placeholder:text-slate-400 dark:placeholder:text-neutral-600"
@@ -268,20 +270,20 @@ const ContactContent = ({ initialSubject = "", initialMessage = "", enquiryType 
                                     </div>
 
                                     <div className="space-y-2 group">
-                                        <label className="text-sm font-medium text-slate-700 dark:text-neutral-300 ml-1 transition-colors group-focus-within:text-orange-600 dark:group-focus-within:text-orange-500">Subject</label>
+                                        <label className="text-sm font-medium text-slate-700 dark:text-neutral-300 ml-1 transition-colors group-focus-within:text-orange-600 dark:group-focus-within:text-orange-500">{t("contact.subject")}</label>
                                         <input
                                             type="text" name="subject" value={formData.subject} onChange={handleChange}
                                             className="w-full px-4 md:px-5 py-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:border-orange-500 focus:ring-4 focus:ring-orange-500 transition-all outline-none placeholder:text-slate-400 dark:placeholder:text-neutral-600"
-                                            placeholder="How can we help you?"
+                                            placeholder={tx("How can we help you?")}
                                         />
                                     </div>
 
                                     <div className="space-y-2 group">
-                                        <label className="text-sm font-medium text-slate-700 dark:text-neutral-300 ml-1 transition-colors group-focus-within:text-orange-600 dark:group-focus-within:text-orange-500">Message</label>
+                                        <label className="text-sm font-medium text-slate-700 dark:text-neutral-300 ml-1 transition-colors group-focus-within:text-orange-600 dark:group-focus-within:text-orange-500">{t("contact.message")}</label>
                                         <textarea
                                             name="message" value={formData.message} onChange={handleChange} required rows={4}
                                             className="w-full px-4 md:px-5 py-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:border-orange-500 focus:ring-4 focus:ring-orange-500 transition-all outline-none placeholder:text-slate-400 dark:placeholder:text-neutral-600 resize-none"
-                                            placeholder="Tell us more about your requirements..."
+                                            placeholder={tx("Tell us more about your requirements...")}
                                         />
                                     </div>
 
@@ -295,11 +297,11 @@ const ContactContent = ({ initialSubject = "", initialMessage = "", enquiryType 
                                             {isSubmitting ? (
                                                 <span className="flex items-center justify-center gap-2">
                                                     <Loader2 className="w-5 h-5 animate-spin" />
-                                                    Sending...
+                                                    {t("contact.sending")}
                                                 </span>
                                             ) : (
                                                 <span className="flex items-center justify-center gap-2">
-                                                    Send Message
+                                                    {t("contact.send")}
                                                     <Send className="w-4 h-4 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
                                                 </span>
                                             )}

@@ -9,6 +9,8 @@ import Footer from "@/components/Footer";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Calendar, User, Tag, Download, Loader2 } from "lucide-react";
 import { format } from "date-fns";
+import { hi } from "date-fns/locale";
+import { useLanguage } from "@/context/LanguageContext";
 import { toast } from "sonner";
 
 interface BlogPost {
@@ -28,6 +30,7 @@ interface BlogPost {
 }
 
 export default function BlogPostContent({ post }: { post: BlogPost }) {
+  const { language, t, tx } = useLanguage();
   const [isDownloading, setIsDownloading] = useState(false);
 
   const handleDownloadPhoto = async () => {
@@ -56,7 +59,7 @@ export default function BlogPostContent({ post }: { post: BlogPost }) {
       a.click();
       a.remove();
       window.URL.revokeObjectURL(url);
-      toast.success("Photo downloaded successfully");
+      toast.success(tx("Photo downloaded successfully"));
     } catch {
       window.open(targetUrl, "_blank");
     } finally {
@@ -100,7 +103,7 @@ export default function BlogPostContent({ post }: { post: BlogPost }) {
 
           <Link href="/blog" className="inline-flex items-center gap-2 text-muted-foreground hover:text-brand-accent transition-colors mb-8 text-sm">
             <ArrowLeft className="w-4 h-4" />
-            Back to Knowledge Hub
+            {tx("Back to Knowledge Hub")}
           </Link>
 
           {/* Cover Image */}
@@ -113,7 +116,7 @@ export default function BlogPostContent({ post }: { post: BlogPost }) {
                     onClick={handleDownloadPhoto}
                     disabled={isDownloading}
                     className="group/btn flex items-center h-10 w-10 hover:w-[155px] rounded-full bg-black/85 hover:bg-black text-white backdrop-blur-md border border-white/20 shadow-lg transition-all duration-300 ease-out cursor-pointer disabled:opacity-70 p-0 hover:px-3 overflow-hidden hover:scale-105 active:scale-95"
-                    title="Download Photo"
+                    title={tx("Download Photo")}
                   >
                     <div className="flex items-center justify-center w-10 h-10 shrink-0">
                       {isDownloading ? (
@@ -123,7 +126,7 @@ export default function BlogPostContent({ post }: { post: BlogPost }) {
                       )}
                     </div>
                     <span className="max-w-0 opacity-0 group-hover/btn:max-w-[110px] group-hover/btn:opacity-100 transition-all duration-300 ease-out whitespace-nowrap text-xs font-semibold overflow-hidden">
-                      Download Photo
+                      {tx("Download Photo")}
                     </span>
                   </button>
                 </div>
@@ -133,10 +136,10 @@ export default function BlogPostContent({ post }: { post: BlogPost }) {
 
           {/* Meta */}
           <div className="flex flex-wrap items-center gap-3 mb-4">
-            <Badge variant="outline" className="text-brand-accent border-brand-accent/30">{post.category}</Badge>
+            <Badge variant="outline" className="text-brand-accent border-brand-accent/30">{tx(post.category)}</Badge>
             <span className="flex items-center gap-1 text-xs text-muted-foreground">
               <Calendar className="w-3 h-3" />
-              {format(new Date(post.publishedAt || post.createdAt), "dd MMMM yyyy")}
+              {format(new Date(post.publishedAt || post.createdAt), "dd MMMM yyyy", language === "hi" ? { locale: hi } : undefined)}
             </span>
             <span className="flex items-center gap-1 text-xs text-muted-foreground">
               <User className="w-3 h-3" />
@@ -165,13 +168,13 @@ export default function BlogPostContent({ post }: { post: BlogPost }) {
 
           {/* CTA */}
           <div className="mt-12 p-6 bg-brand-accent/5 border border-brand-accent/20 rounded-2xl text-center">
-            <p className="font-semibold text-foreground mb-2">Interested in partnering with Aster Medicines?</p>
-            <p className="text-sm text-muted-foreground mb-4">Contact us for Third Party Manufacturing, PCD Franchise, or bulk orders.</p>
+            <p className="font-semibold text-foreground mb-2">{tx("Interested in partnering with Aster Medicines?")}</p>
+            <p className="text-sm text-muted-foreground mb-4">{tx("Contact us for Third Party Manufacturing, PCD Franchise, or bulk orders.")}</p>
             <Link
               href="/contact"
               className="inline-flex items-center gap-2 bg-brand-accent text-white px-6 py-2.5 rounded-xl font-medium hover:bg-brand-accent/90 transition-colors"
             >
-              Get in Touch
+              {t("contact.title")}
             </Link>
           </div>
         </div>

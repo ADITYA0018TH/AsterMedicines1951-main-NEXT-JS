@@ -20,20 +20,22 @@ import {
 } from "@/lib/containerScene";
 import type { ARMode } from "@/lib/containerAR";
 import styles from "./ProductCartonViewer.module.css";
+import { useLanguage } from "@/context/LanguageContext";
+import { msg } from "@/data/hindi";
 
 const motionQuery = "(prefers-reduced-motion: no-preference)";
 const viewNames: Record<ContainerView, string> = {
-  front: "Front",
-  back: "Back",
-  left: "Left side",
-  right: "Right side",
-  top: "Top",
+  front: msg("Front"),
+  back: msg("Back"),
+  left: msg("Left side"),
+  right: msg("Right side"),
+  top: msg("Top"),
 };
 const turnButtons = [
-  { label: "Rotate left", icon: ChevronLeft, azimuth: -45, polar: 0 },
-  { label: "Rotate right", icon: ChevronRight, azimuth: 45, polar: 0 },
-  { label: "Tilt up", icon: ChevronUp, azimuth: 0, polar: -30 },
-  { label: "Tilt down", icon: ChevronDown, azimuth: 0, polar: 30 },
+  { label: msg("Rotate left"), icon: ChevronLeft, azimuth: -45, polar: 0 },
+  { label: msg("Rotate right"), icon: ChevronRight, azimuth: 45, polar: 0 },
+  { label: msg("Tilt up"), icon: ChevronUp, azimuth: 0, polar: -30 },
+  { label: msg("Tilt down"), icon: ChevronDown, azimuth: 0, polar: 30 },
 ];
 
 function subscribeToMotionPreference(onChange: () => void) {
@@ -57,6 +59,7 @@ function webglAvailable() {
 const noSubscription = () => () => {};
 
 export default function ProductContainerViewer({ container, name }: { container: ProductContainer; name: string }) {
+  const { tx } = useLanguage();
   const allowAutoplay = useSyncExternalStore(subscribeToMotionPreference, () => window.matchMedia(motionQuery).matches, () => false);
   const canRender = useSyncExternalStore(noSubscription, webglAvailable, () => true);
   const [rotationChoice, setRotationChoice] = useState<boolean | null>(null);
@@ -173,7 +176,7 @@ export default function ProductContainerViewer({ container, name }: { container:
         aria-label={`Interactive 3D ${kindName} of ${name}`} aria-describedby={instructions} onKeyDown={handleKey}>
         {status === "loading" && (
           <div className="absolute inset-0 grid place-items-center text-xs text-muted-foreground" aria-hidden="true">
-            Loading 3D {kindName}…
+            {tx(kindName === "ampoule" ? "Loading 3D ampoule…" : "Loading 3D vial…")}
           </div>
         )}
         {arMode && (
@@ -181,7 +184,7 @@ export default function ProductContainerViewer({ container, name }: { container:
             className="absolute right-3 top-3 z-10 flex items-center gap-1.5 rounded-full border border-border bg-background/90 px-3.5 py-2 text-xs font-semibold text-foreground shadow-sm backdrop-blur transition-colors hover:bg-background disabled:opacity-70"
             aria-label={`See the ${kindName} in AR, at real size, through your camera`}>
             {arState === "opening" ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Box size={15} aria-hidden="true" />}
-            AR view
+            {tx("AR view")}
           </button>
         )}
       </div>
@@ -197,10 +200,10 @@ export default function ProductContainerViewer({ container, name }: { container:
           </span>
         </div>
         {arState === "error" && (
-          <p className="text-xs text-muted-foreground">AR could not start on this device. Check that camera access is allowed.</p>
+          <p className="text-xs text-muted-foreground">{tx("AR could not start on this device. Check that camera access is allowed.")}</p>
         )}
         {status === "label-error" && (
-          <p className="text-xs text-muted-foreground">The label artwork could not be loaded.</p>
+          <p className="text-xs text-muted-foreground">{tx("The label artwork could not be loaded.")}</p>
         )}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -209,24 +212,24 @@ export default function ProductContainerViewer({ container, name }: { container:
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="free">Free view</SelectItem>
+                <SelectItem value="free">{tx("Free view")}</SelectItem>
                 {(Object.keys(containerViews) as ContainerView[]).map(key => (
-                  <SelectItem key={key} value={key}>{viewNames[key]}</SelectItem>
+                  <SelectItem key={key} value={key}>{tx(viewNames[key])}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            <p id={instructions} className="text-xs sm:text-sm text-muted-foreground">Drag to rotate<span className="sr-only">, or use the arrow keys. Press Home to reset.</span></p>
+            <p id={instructions} className="text-xs sm:text-sm text-muted-foreground">{tx("Drag to rotate")}<span className="sr-only">{tx(", or use the arrow keys. Press Home to reset.")}</span></p>
           </div>
           <div className="flex items-center" role="group" aria-label={`${kindName} view controls`}>
-            <button className={styles.control} type="button" aria-label="Auto-rotate" aria-pressed={rotating}
-              title={rotating ? "Pause auto-rotation" : "Start auto-rotation"}
+            <button className={styles.control} type="button" aria-label={tx("Auto-rotate")} aria-pressed={rotating}
+              title={rotating ? tx("Pause auto-rotation") : tx("Start auto-rotation")}
               onClick={() => setRotationChoice(!rotating)}>
               {rotating ? <Pause size={16} /> : <Play size={16} />}
             </button>
             {turnButtons.map(({ label, icon: Icon, azimuth, polar }) => (
-              <button className={styles.control} type="button" key={label} aria-label={label} title={label} onClick={() => turn(azimuth, polar)}><Icon size={18} /></button>
+              <button className={styles.control} type="button" key={label} aria-label={tx(label)} title={tx(label)} onClick={() => turn(azimuth, polar)}><Icon size={18} /></button>
             ))}
-            <button className={styles.control} type="button" aria-label="Reset view" title="Reset view" onClick={() => choose("free")}><RotateCcw size={16} /></button>
+            <button className={styles.control} type="button" aria-label={tx("Reset view")} title={tx("Reset view")} onClick={() => choose("free")}><RotateCcw size={16} /></button>
           </div>
         </div>
       </div>

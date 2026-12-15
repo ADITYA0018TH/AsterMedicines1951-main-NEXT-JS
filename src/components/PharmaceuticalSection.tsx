@@ -7,85 +7,88 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/context/LanguageContext";
+import { msg } from "@/data/hindi";
 
 const divisions = [
   {
     id: "third-party",
     num: "01",
-    label: "Third Party Manufacturing",
-    headline: "Turnkey Contract Injection Manufacturing",
+    label: msg("Third Party Manufacturing"),
+    headline: msg("Turnkey Contract Injection Manufacturing"),
     href: "/manufacturing/third-party-injections",
-    cta: "Explore Contract Manufacturing",
+    cta: msg("Explore Contract Manufacturing"),
     image: "/uploads/injectable_vial.webp",
     alt: "Sterile glass injection vial production at Aster Medicines",
     description:
-      "End-to-end contract production for Beta-Lactam and Non-Beta-Lactam sterile formulations. From sourcing pharmacopoeial APIs to custom carton printing and regulatory documentation.",
+      msg("End-to-end contract production for Beta-Lactam and Non-Beta-Lactam sterile formulations. From sourcing pharmacopoeial APIs to custom carton printing and regulatory documentation."),
     specs: [
-      "Dry Powder & Liquid Vial Lines",
-      "Custom Brand Artwork & Carton Printing",
-      "Batch-Level COA & Stability Backing",
+      msg("Dry Powder & Liquid Vial Lines"),
+      msg("Custom Brand Artwork & Carton Printing"),
+      msg("Batch-Level COA & Stability Backing"),
     ],
-    presentations: ["Vials", "Ampoules", "Hospital Bulk Packs"],
+    presentations: [msg("Vials"), msg("Ampoules"), msg("Hospital Bulk Packs")],
   },
   {
     id: "dry-powder",
     num: "02",
-    label: "Dry Powder Injections",
-    headline: "Critical Care Cephalosporin & Carbapenem Range",
+    label: msg("Dry Powder Injections"),
+    headline: msg("Critical Care Cephalosporin & Carbapenem Range"),
     href: "/manufacturing/dry-powder-injections",
-    cta: "View Dry Powder Range",
+    cta: msg("View Dry Powder Range"),
     image: "/cartons/pipzact-4-5g/front.webp",
     contain: true,
     alt: "Aster Pipzact 4.5g dry powder injection vial carton",
     description:
-      "High-demand sterile powder formulations produced under humidity-controlled Grade-A zones, engineered for institutional tenders and ICU clinicians.",
+      msg("High-demand sterile powder formulations produced under humidity-controlled Grade-A zones, engineered for institutional tenders and ICU clinicians."),
     specs: [
-      "Meropenem 1g & 500mg Presentations",
-      "Ceftriaxone + Sulbactam 1.5g Combinations",
-      "Piperacillin + Tazobactam 4.5g Vials",
+      msg("Meropenem 1g & 500mg Presentations"),
+      msg("Ceftriaxone + Sulbactam 1.5g Combinations"),
+      msg("Piperacillin + Tazobactam 4.5g Vials"),
     ],
-    presentations: ["1g Vials", "1.5g Combipacks", "4.5g Critical Care"],
+    presentations: [msg("1g Vials"), msg("1.5g Combipacks"), msg("4.5g Critical Care")],
   },
   {
     id: "ampoules",
     num: "03",
-    label: "Liquid Injection Ampoules",
-    headline: "Precision Sterile Liquid Ampoules",
+    label: msg("Liquid Injection Ampoules"),
+    headline: msg("Precision Sterile Liquid Ampoules"),
     href: "/manufacturing/liquid-injection-ampoules",
-    cta: "View Liquid Ampoules",
+    cta: msg("View Liquid Ampoules"),
     image: "/uploads/syrup_bottle.webp",
     alt: "Pharmaceutical liquid filling and oral preparations",
     description:
-      "Amber and clear OPC glass ampoules engineered with tight fill-accuracy and particulate inspection for emergency medicine, antihistamines, and corticosteroids.",
+      msg("Amber and clear OPC glass ampoules engineered with tight fill-accuracy and particulate inspection for emergency medicine, antihistamines, and corticosteroids."),
     specs: [
-      "1 mL, 2 mL & 5 mL OPC Ampoules",
-      "Dexamethasone, Phenovil, Atropine & Adrenaline",
-      "10 × 2 mL Institutional Dispenser Cartons",
+      msg("1 mL, 2 mL & 5 mL OPC Ampoules"),
+      msg("Dexamethasone, Phenovil, Atropine & Adrenaline"),
+      msg("10 × 2 mL Institutional Dispenser Cartons"),
     ],
-    presentations: ["2 mL Ampoules", "10-Ampoule Trays", "Oral Liquids"],
+    presentations: [msg("2 mL Ampoules"), msg("10-Ampoule Trays"), msg("Oral Liquids")],
   },
   {
     id: "hajipur",
     num: "04",
-    label: "Hajipur Sterile Facility",
-    headline: "Schedule-M Compliant Manufacturing Plant",
+    label: msg("Hajipur Sterile Facility"),
+    headline: msg("Schedule-M Compliant Manufacturing Plant"),
     href: "/manufacturing/hajipur",
-    cta: "Inspect Hajipur Plant",
+    cta: msg("Inspect Hajipur Plant"),
     image: "/uploads/lab_microscope.webp",
     alt: "Quality control microbiology laboratory at Hajipur plant",
     description:
-      "Situated at Plot No. E/4, Industrial Area, Hajipur, our facility pairs ISO-classified sterile rooms with dedicated microbiology, sterility, and endotoxin testing labs.",
+      msg("Situated at Plot No. E/4, Industrial Area, Hajipur, our facility pairs ISO-classified sterile rooms with dedicated microbiology, sterility, and endotoxin testing labs."),
     specs: [
-      "In-House QC & Microbiology Testing Lab",
-      "Full Supplier Qualification Documentation",
-      "Located Near Patna Commercial Hub",
+      msg("In-House QC & Microbiology Testing Lab"),
+      msg("Full Supplier Qualification Documentation"),
+      msg("Located Near Patna Commercial Hub"),
     ],
-    presentations: ["WHO-GMP Aligned", "ISO 9001:2015", "Bihar East Hub"],
+    presentations: [msg("WHO-GMP Aligned"), "ISO 9001:2015", msg("Bihar East Hub")],
   },
 ];
 
 const PharmaceuticalSection = () => {
   const [activeIndex, setActiveIndex] = useState(0);
+  const { tx } = useLanguage();
   const active = divisions[activeIndex];
 
   return (
@@ -98,12 +101,12 @@ const PharmaceuticalSection = () => {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-border pb-10 mb-12">
           <div>
             <p className="text-xs font-mono uppercase tracking-[0.22em] text-brand-accent mb-3">
-              01 // Manufacturing Divisions
+              01 // {tx("Manufacturing Divisions")}
             </p>
             <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-foreground max-w-2xl leading-[1.08]">
-              Built for Critical Care.{" "}
+              {tx("Built for Critical Care.")}{" "}
               <span className="italic font-normal text-muted-foreground">
-                Engineered in Bihar.
+                {tx("Engineered in Bihar.")}
               </span>
             </h2>
           </div>
@@ -112,7 +115,7 @@ const PharmaceuticalSection = () => {
             href="/products"
             className="group inline-flex items-center gap-2 text-sm font-semibold text-foreground border-b border-foreground/30 pb-1 w-fit hover:border-brand-accent hover:text-brand-accent transition-colors"
           >
-            <span>Browse Full Catalogue</span>
+            <span>{tx("Browse Full Catalogue")}</span>
             <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </Link>
         </div>
@@ -154,10 +157,10 @@ const PharmaceuticalSection = () => {
                             : "text-muted-foreground group-hover:text-foreground"
                         )}
                       >
-                        {item.label}
+                        {tx(item.label)}
                       </span>
                       <span className="mt-1 block text-xs text-muted-foreground">
-                        {item.presentations.join(" · ")}
+                        {item.presentations.map(p => tx(p)).join(" · ")}
                       </span>
                     </div>
                   </div>
@@ -191,13 +194,13 @@ const PharmaceuticalSection = () => {
                 <div className="md:col-span-7 flex flex-col justify-between space-y-6">
                   <div>
                     <div className="flex items-center gap-3 text-xs font-mono uppercase tracking-widest text-brand-accent mb-3">
-                      <span>Division {active.num}</span>
+                      <span>{tx("Division {num}", { num: active.num })}</span>
                     </div>
                     <h3 className="font-display text-2xl sm:text-3xl font-bold text-foreground leading-tight">
-                      {active.headline}
+                      {tx(active.headline)}
                     </h3>
                     <p className="mt-4 text-sm sm:text-base text-muted-foreground leading-relaxed">
-                      {active.description}
+                      {tx(active.description)}
                     </p>
                   </div>
 
@@ -208,7 +211,7 @@ const PharmaceuticalSection = () => {
                         className="flex items-center gap-2.5 text-sm font-medium text-foreground"
                       >
                         <Check className="h-4 w-4 shrink-0 text-brand-accent" />
-                        <span>{spec}</span>
+                        <span>{tx(spec)}</span>
                       </li>
                     ))}
                   </ul>
@@ -220,7 +223,7 @@ const PharmaceuticalSection = () => {
                       className="rounded-full bg-brand-accent hover:bg-brand-accent/90 text-white font-semibold px-6"
                     >
                       <Link href={active.href} className="gap-2">
-                        {active.cta}
+                        {tx(active.cta)}
                         <ArrowRight className="h-4 w-4" />
                       </Link>
                     </Button>
