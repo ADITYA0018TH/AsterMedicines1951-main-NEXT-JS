@@ -12,7 +12,6 @@ import {
   BookOpen
 } from "lucide-react"; // Added icons for the bottom bar
 import ThemeToggle from "./ThemeToggle";
-import LanguageToggle from "./LanguageToggle";
 import { useLanguage } from "@/context/LanguageContext";
 import GlassSurface from "@/components/ui/GlassSurface";
 import { cn } from "@/lib/utils";
@@ -106,7 +105,6 @@ const Navbar = () => {
               </Link>
             </div>
           )}
-          {!isDesktop && <LanguageToggle compact className="self-center backdrop-blur-md" />}
 
           {/* REMOVED: Mobile Menu Button (Hamburger) */}
 
@@ -173,7 +171,6 @@ const Navbar = () => {
                   </div>
                 </Link>
               ))}
-              <LanguageToggle />
               <ThemeToggle />
 
             </div>
