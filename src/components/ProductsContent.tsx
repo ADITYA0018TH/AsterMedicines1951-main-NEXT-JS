@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect, useCallback } from "react";
+import React, { useState, useMemo, useEffect, useCallback, Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams, usePathname } from "next/navigation";
@@ -47,7 +47,7 @@ const ProductImage = ({ src, alt }: { src: string; alt: string }) => {
         return (
             <div className="w-full h-full flex flex-col items-center justify-center bg-secondary/20 border border-dashed border-border/50 text-muted-foreground/40">
                 <FlaskConical className="w-10 h-10 mb-2 opacity-50" />
-                <span className="text-[10px] font-mono uppercase tracking-widest">{tx("No Preview")}</span>
+                <span className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">{tx("No Preview")}</span>
             </div>
         );
     }
@@ -81,10 +81,10 @@ const FilterSidebar = ({
             {manufacturingSections.slice(2).map(page => <Link key={page.slug} className="text-sm underline" href={manufacturingPath(page.slug)}>{tx(page.link)}</Link>)}
         </nav>
         <div>
-            <h3 className="text-xs font-mono font-semibold text-muted-foreground uppercase tracking-widest mb-6 flex items-center gap-2">
+            <h2 className="text-xs font-mono font-semibold text-muted-foreground uppercase tracking-widest mb-6 flex items-center gap-2">
                 <Filter className="w-3 h-3" />
                 {tx("Classification")}
-            </h3>
+            </h2>
             <div className="space-y-1 border-l border-border/50 ml-1.5">
                 {categories.map((category) => (
                     <button
@@ -109,7 +109,7 @@ const FilterSidebar = ({
         <div className="p-5 bg-card border border-border rounded-lg shadow-sm">
             <div className="flex items-center gap-2 mb-3 text-foreground">
                 <Microscope className="w-4 h-4" />
-                <h4 className="text-sm font-semibold">{tx("Lab Services")}</h4>
+                <h3 className="text-sm font-semibold">{tx("Lab Services")}</h3>
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed mb-4">
                 {tx("Require a custom compound? We offer white-label manufacturing and custom dosage formulation.")}
@@ -122,21 +122,32 @@ const FilterSidebar = ({
     );
 };
 
+// Reads ?q= and ?category= in the browser and hands them to the catalogue. It sits in its own
+// Suspense boundary so the rest of the page can be served as static HTML: useSearchParams
+// would otherwise make Next render the whole catalogue in the browser.
+const SearchParamsSync = ({ onChange }: { onChange: (query: string, category: string) => void }) => {
+    const searchParams = useSearchParams();
+    useEffect(() => {
+        onChange(searchParams.get("q") || "", searchParams.get("category") || "All");
+    }, [searchParams, onChange]);
+    return null;
+};
+
 const selectionKey = "aster.catalogue.selectedProductIds";
 const selectionLimit = 10;
 
 // --- Main Component ---
 const ProductsContent = ({ products }: { products: Product[] }) => {
-    const searchParams = useSearchParams();
     const pathname = usePathname();
     const { tx } = useLanguage();
 
-    // Initialize state from URL params
-    const initialQuery = searchParams.get("q") || "";
-    const initialCategory = searchParams.get("category") || "All";
-
-    const [selectedCategory, setSelectedCategory] = useState(initialCategory);
-    const [searchQuery, setSearchQuery] = useState(initialQuery);
+    // Start unfiltered (that is the cached HTML); SearchParamsSync applies the URL's filters.
+    const [selectedCategory, setSelectedCategory] = useState("All");
+    const [searchQuery, setSearchQuery] = useState("");
+    const syncFromURL = useCallback((query: string, category: string) => {
+        setSearchQuery(query);
+        setSelectedCategory(category);
+    }, []);
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
     useEffect(() => {
         try {
@@ -186,14 +197,6 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
         return () => clearTimeout(debounceTimer);
     }, [searchQuery, selectedCategory, updateURL]);
 
-    // Sync state from URL when navigating
-    useEffect(() => {
-        const urlQuery = searchParams.get("q") || "";
-        const urlCategory = searchParams.get("category") || "All";
-        if (urlQuery !== searchQuery) setSearchQuery(urlQuery);
-        if (urlCategory !== selectedCategory) setSelectedCategory(urlCategory);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [searchParams]);
 
     const [catalogueStatus, setCatalogueStatus] = useState("");
     const [downloadScope, setDownloadScope] = useState<"full" | "selected" | null>(null);
@@ -251,10 +254,12 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
 
         // 1. Grid Entry Animation
         if (filteredProducts.length > 0) {
+            // Movement only: fading from opacity 0 kept the cards (and their photos) invisible
+            // until this script ran, which delayed the largest paint.
             gsap.fromTo(".product-card",
-                { opacity: 0, y: 50 },
+                { y: 50 },
                 {
-                    opacity: 1, y: 0,
+                    y: 0,
                     duration: 0.6,
                     stagger: 0.05,
                     ease: "power3.out",
@@ -270,6 +275,9 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
     return (
         <div className="min-h-screen overflow-x-clip bg-background text-foreground">
             <Navbar />
+            <Suspense fallback={null}>
+                <SearchParamsSync onChange={syncFromURL} />
+            </Suspense>
 
             {/* --- Section 1: Sticky "Curtain" Hero (Fixed at back) --- */}
             {/* We use 'sticky top-0' and a defined height. 
@@ -419,7 +427,7 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
                                     <div className="p-4 bg-secondary rounded-full mb-4">
                                         <Search className="w-6 h-6 text-muted-foreground" />
                                     </div>
-                                    <h3 className="text-lg font-medium">{tx("No results found")}</h3>
+                                    <h2 className="text-lg font-medium">{tx("No results found")}</h2>
                                     <Button variant="link" onClick={() => { setSearchQuery(""); setSelectedCategory("All"); }}>
                                         {tx("Reset Search Criteria")}
                                     </Button>
@@ -459,9 +467,9 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
                                                     </Link>
 
                                                     {getProductCarton(product) && (
-                                                        <Link href={getProductPath(product)} aria-label={tx("View {name} in 360°", { name: product.name })}
+                                                        <Link href={getProductPath(product)}
                                                             className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 text-sm font-medium shadow-sm hover:text-brand-accent">
-                                                            <Box size={15} />{tx("360° view")}
+                                                            <Box size={15} aria-hidden="true" />{tx("360° view")}<span className="sr-only"> {product.name}</span>
                                                         </Link>
                                                     )}
 
@@ -501,7 +509,7 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
                                                         <div className="w-px h-6 bg-border/60" />
                                                         <div className="flex gap-1 flex-wrap">
                                                             {product.features.filter(f => !f.toLowerCase().includes("price")).slice(0, 2).map((f, i) => (
-                                                                <span key={i} className="text-[10px] bg-secondary px-1.5 py-0.5 rounded text-muted-foreground">
+                                                                <span key={i} className="text-[10px] bg-secondary px-1.5 py-0.5 rounded text-foreground/75">
                                                                     {f}
                                                                 </span>
                                                             ))}

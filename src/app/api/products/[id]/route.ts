@@ -128,6 +128,9 @@ export async function PUT(
     }
 
     revalidatePath(getProductPath({ name: updatedProduct.name, slug: updatedProduct.slug }));
+    // The catalogue and homepage are cached pages built from the product list.
+    revalidatePath('/products');
+    revalidatePath('/');
 
     await logAudit({
       action: 'product.update',
@@ -176,6 +179,8 @@ export async function DELETE(
       ip: getClientIp(request),
     });
 
+    revalidatePath('/products');
+    revalidatePath('/');
     return NextResponse.json({ message: 'Product deleted successfully' });
   } catch (error) {
     console.error('Error deleting product:', error);

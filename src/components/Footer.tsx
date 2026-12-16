@@ -118,11 +118,11 @@ export default function Footer({ setCursorVariant = () => { } }: FooterProps) {
           {/* Column 1: Brand & Info */}
           <div className="space-y-8">
             <motion.div className="relative inline-block" whileHover={{ scale: 1.02 }}>
-              <h3 className="text-3xl font-black tracking-tighter">
+              <h2 className="text-3xl font-black tracking-tighter">
                 <span className="text-brand-accent">ASTER</span>
                 <br />
                 <span className="text-foreground">{t('footer.brand_sub')}</span>
-              </h3>
+              </h2>
               <motion.div
                 className="absolute -bottom-2 left-0 h-[3px] bg-gradient-to-r from-brand-accent to-transparent"
                 initial={{ width: 0 }}
@@ -151,7 +151,7 @@ export default function Footer({ setCursorVariant = () => { } }: FooterProps) {
 
           {/* Column 2: Navigation */}
           <div className="lg:pl-8">
-            <h4 className="text-xs font-mono text-muted-foreground uppercase tracking-[0.3em] mb-8">{t('footer.nav_title')}</h4>
+            <h3 className="text-xs font-mono text-muted-foreground uppercase tracking-[0.3em] mb-8">{t('footer.nav_title')}</h3>
             <nav className="flex flex-col gap-4">
               {navLinks.map((link, index) => (
                 <motion.div
@@ -193,7 +193,7 @@ export default function Footer({ setCursorVariant = () => { } }: FooterProps) {
 
           {/* Column 3: Contact Info */}
           <div className="space-y-6">
-            <h4 className="text-xs font-mono text-muted-foreground uppercase tracking-[0.3em] mb-8">{t('footer.contact_title')}</h4>
+            <h3 className="text-xs font-mono text-muted-foreground uppercase tracking-[0.3em] mb-8">{t('footer.contact_title')}</h3>
             <div className="space-y-6">
               <address className="flex gap-3 text-sm text-muted-foreground not-italic">
                 <MapPin className="mt-1 h-5 w-5 shrink-0 text-brand-accent" />
@@ -216,7 +216,7 @@ export default function Footer({ setCursorVariant = () => { } }: FooterProps) {
           {/* Column 4: Connect & Actions */}
           <div className="flex flex-col justify-between">
             <div>
-              <h4 className="text-xs font-mono text-muted-foreground uppercase tracking-[0.3em] mb-8">{t('footer.connect_title')}</h4>
+              <h3 className="text-xs font-mono text-muted-foreground uppercase tracking-[0.3em] mb-8">{t('footer.connect_title')}</h3>
               <div className="flex gap-4 flex-wrap">
                 {socialLinks.map((social, index) => (
                   <motion.a

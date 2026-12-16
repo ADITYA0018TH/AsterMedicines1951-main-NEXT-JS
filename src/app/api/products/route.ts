@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import connectDB from '@/lib/db';
 import { requireAdmin } from '@/lib/adminAuth';
 import Product from '@/models/Product';
@@ -167,6 +168,9 @@ export async function POST(request: Request) {
         }
 
         const newProducts = await Product.insertMany(productsWithSlugs, { ordered: false });
+        // The catalogue and homepage are cached pages built from the product list.
+        revalidatePath('/products');
+        revalidatePath('/');
         return NextResponse.json({ message: 'Products created successfully', products: newProducts, count: newProducts.length }, { status: 201 });
     }
 
@@ -222,6 +226,9 @@ export async function POST(request: Request) {
       ip: getClientIp(request),
     });
 
+    // The catalogue and homepage are cached pages built from the product list.
+    revalidatePath('/products');
+    revalidatePath('/');
     return NextResponse.json({ message: 'Product created successfully', product: newProduct }, { status: 201 });
   } catch (error) {
     console.error('Error creating product:', error);

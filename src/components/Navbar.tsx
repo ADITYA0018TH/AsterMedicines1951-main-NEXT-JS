@@ -240,7 +240,7 @@ const Navbar = () => {
                   )}
                 >
                   <Icon className="w-6 h-6 stroke-[1.5]" />
-                  <span className="text-[10px] font-bold uppercase tracking-tighter opacity-80">
+                  <span className={cn("text-[10px] font-bold uppercase tracking-tighter", !isActive && "opacity-80")}>
                     {tx(link.name)}
                   </span>
                 </motion.div>
