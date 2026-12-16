@@ -26,11 +26,14 @@ function gradientColor(image: string): RGBA | null {
   if (!stops) return null;
   const colors = stops.map(parseColor).filter((c): c is RGBA => c !== null);
   if (!colors.length) return null;
-  const n = colors.length;
-  return colors.reduce(
-    (acc, c) => ({ r: acc.r + c.r / n, g: acc.g + c.g / n, b: acc.b + c.b / n, a: acc.a + c.a / n }),
-    { r: 0, g: 0, b: 0, a: 0 }
+  // Weight each stop by its alpha, so transparent stops don't pull the colour towards black.
+  const weight = colors.reduce((sum, c) => sum + c.a, 0);
+  if (weight === 0) return null;
+  const sum = colors.reduce(
+    (acc, c) => ({ r: acc.r + c.r * c.a, g: acc.g + c.g * c.a, b: acc.b + c.b * c.a }),
+    { r: 0, g: 0, b: 0 }
   );
+  return { r: sum.r / weight, g: sum.g / weight, b: sum.b / weight, a: weight / colors.length };
 }
 
 function luminance({ r, g, b }: { r: number; g: number; b: number }) {
@@ -86,41 +89,53 @@ function colorAt(x: number, y: number, skip: Element[]): { r: number; g: number;
   return { r: r / alpha, g: g / alpha, b: b / alpha };
 }
 
+// Tone of the backdrop behind one element, sampled at a few points across its middle.
+function toneBehind(el: Element, skip: Element[]): BackdropTone | null {
+  const rect = el.getBoundingClientRect();
+  if (rect.width === 0 || rect.height === 0) return null;
+  const y = rect.top + rect.height / 2;
+  if (y < 0 || y > window.innerHeight) return null;
+  let total = 0;
+  let count = 0;
+  for (const f of [0.2, 0.5, 0.8]) {
+    const x = rect.left + rect.width * f;
+    if (x < 0 || x > window.innerWidth) continue;
+    total += luminance(colorAt(x, y, skip));
+    count++;
+  }
+  if (!count) return null;
+  // 0.18 is where black and white text have equal contrast against the colour.
+  return total / count > 0.18 ? "light" : "dark";
+}
+
 /**
- * Watches what is painted behind `ref` (e.g. a floating, see-through navbar)
- * and reports whether it is light or dark, so text on top can pick a readable colour.
- * Returns null until the first measurement, so server HTML falls back to theme colours.
+ * Watches what is painted behind each element matching `selector` inside `ref`
+ * (e.g. the links of a floating, see-through navbar) and reports, per element,
+ * whether that backdrop is light or dark, so each can pick a readable text colour.
+ * Entries stay null until measured, so server HTML falls back to the theme colours.
  */
-export function useBackdropTone(ref: RefObject<HTMLElement | null>, deps: unknown[] = []): BackdropTone | null {
-  const [tone, setTone] = useState<BackdropTone | null>(null);
+export function useBackdropTones(
+  ref: RefObject<HTMLElement | null>,
+  selector: string,
+  deps: unknown[] = []
+): (BackdropTone | null)[] {
+  const [tones, setTones] = useState<(BackdropTone | null)[]>([]);
 
   useEffect(() => {
     let frame = 0;
 
     const measure = () => {
       frame = 0;
-      const el = ref.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      if (rect.width === 0 || rect.height === 0) return;
-
-      const skip = [el];
-      const nav = el.closest("nav");
+      const root = ref.current;
+      if (!root) return;
+      // Skip the bar itself (and the whole <nav>, with the logo and glass pills).
+      const skip: Element[] = [root];
+      const nav = root.closest("nav");
       if (nav) skip.push(nav);
-
-      const y = rect.top + rect.height / 2;
-      const xs = [0.1, 0.3, 0.5, 0.7, 0.9].map((f) => rect.left + rect.width * f);
-      let total = 0;
-      let count = 0;
-      for (const x of xs) {
-        if (x < 0 || x > window.innerWidth || y < 0 || y > window.innerHeight) continue;
-        total += luminance(colorAt(x, y, skip));
-        count++;
-      }
-      if (!count) return;
-      const avg = total / count;
-      // 0.18 is where black and white text have equal contrast against the colour.
-      setTone(avg > 0.18 ? "light" : "dark");
+      const next = Array.from(root.querySelectorAll(selector)).map((el) => toneBehind(el, skip));
+      setTones((prev) =>
+        prev.length === next.length && prev.every((t, i) => t === next[i]) ? prev : next
+      );
     };
 
     const schedule = () => {
@@ -145,7 +160,7 @@ export function useBackdropTone(ref: RefObject<HTMLElement | null>, deps: unknow
       observer.disconnect();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
+  }, [selector, ...deps]);
 
-  return tone;
+  return tones;
 }

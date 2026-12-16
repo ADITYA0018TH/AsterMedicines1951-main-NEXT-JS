@@ -15,7 +15,7 @@ import ThemeToggle from "./ThemeToggle";
 import { useLanguage } from "@/context/LanguageContext";
 import GlassSurface from "@/components/ui/GlassSurface";
 import { cn } from "@/lib/utils";
-import { useBackdropTone, type BackdropTone } from "@/hooks/use-backdrop-tone";
+import { useBackdropTones, type BackdropTone } from "@/hooks/use-backdrop-tone";
 
 // Orange that stays readable on the backdrop: the brighter one on dark, the deeper one on light.
 const accentFor = (tone: BackdropTone | null): CSSProperties | undefined =>
@@ -32,8 +32,12 @@ const Navbar = () => {
   // The navbars are see-through, so pick text colour from whatever is painted behind them.
   const desktopLinksRef = useRef<HTMLDivElement>(null);
   const mobileBarRef = useRef<HTMLDivElement>(null);
-  const desktopTone = useBackdropTone(desktopLinksRef, [pathname, isDesktop]);
-  const mobileTone = useBackdropTone(mobileBarRef, [pathname, isDesktop]);
+  const desktopTones = useBackdropTones(desktopLinksRef, "[data-nav-item]", [pathname, isDesktop]);
+  const mobileTones = useBackdropTones(mobileBarRef, "[data-nav-item]", [pathname, isDesktop]);
+  const textFor = (tone: BackdropTone | null | undefined) =>
+    tone === "dark" ? "text-white" : tone === "light" ? "text-black" : "text-black dark:text-white";
+  const mutedFor = (tone: BackdropTone | null | undefined) =>
+    tone === "dark" ? "text-gray-300" : tone === "light" ? "text-gray-600" : "text-gray-500 dark:text-gray-400";
 
   useEffect(() => {
     const handleScroll = () => {
@@ -133,11 +137,9 @@ const Navbar = () => {
             <div
               ref={desktopLinksRef}
               className="flex items-center space-x-8 relative"
-              style={accentFor(desktopTone)}
-              data-backdrop={desktopTone ?? undefined}
               onMouseLeave={() => setHoveredLink(null)}
             >
-              {navLinks.map((link) => (
+              {navLinks.map((link, i) => (
                 <Link
                   key={link.name}
                   href={link.href}
@@ -145,11 +147,10 @@ const Navbar = () => {
                   onMouseEnter={() => setHoveredLink(link.href)}
                 >
                   <div
-                    className={`relative inline-flex items-center justify-center px-4 py-2 text-sm font-medium transition-colors hover:text-brand-accent dark:hover:text-brand-accent ${pathname === link.href ? "text-brand-accent" : desktopTone === "dark"
-                        ? "text-white"
-                        : desktopTone === "light"
-                          ? "text-black"
-                          : "text-black dark:text-white"
+                    data-nav-item
+                    data-backdrop={desktopTones[i] ?? undefined}
+                    style={accentFor(desktopTones[i])}
+                    className={`relative inline-flex items-center justify-center px-4 py-2 text-sm font-medium transition-colors hover:text-brand-accent dark:hover:text-brand-accent ${pathname === link.href ? "text-brand-accent" : textFor(desktopTones[i])
                       }`}
                   >
                     {pathname === link.href && isDesktop && (
@@ -203,8 +204,6 @@ const Navbar = () => {
       <div
         ref={mobileBarRef}
         className="md:hidden fixed bottom-6 left-0 right-0 z-50 px-4"
-        style={accentFor(mobileTone)}
-        data-backdrop={mobileTone ?? undefined}
       >
         <GlassSurface
           width="100%"
@@ -215,7 +214,7 @@ const Navbar = () => {
           blur={15}                 // Frosted effect
           className="flex items-center justify-between px-2 py-3 shadow-lg"
         >
-          {navLinks.map((link) => {
+          {navLinks.map((link, i) => {
             const isActive = pathname === link.href;
             const Icon = link.icon;
 
@@ -231,15 +230,13 @@ const Navbar = () => {
                     scale: isActive ? 1.1 : 1,
                     y: isActive ? -4 : 0
                   }}
+                  data-nav-item
+                  data-backdrop={mobileTones[i] ?? undefined}
                   className={cn(
                     "flex flex-col items-center transition-colors duration-300",
                     isActive
                       ? "text-[#FE5C02]"
-                      : mobileTone === "dark"
-                        ? "text-gray-300"
-                        : mobileTone === "light"
-                          ? "text-gray-600"
-                          : "text-gray-500 dark:text-gray-400"
+                      : mutedFor(mobileTones[i])
                   )}
                 >
                   <Icon className="w-6 h-6 stroke-[1.5]" />
@@ -263,7 +260,7 @@ const Navbar = () => {
           <div
             className={cn(
               "h-8 w-[1px] mx-1",
-              mobileTone === "dark" ? "bg-white/15" : mobileTone === "light" ? "bg-black/10" : "bg-black/10 dark:bg-white/10"
+              mobileTones[2] === "dark" ? "bg-white/15" : mobileTones[2] === "light" ? "bg-black/10" : "bg-black/10 dark:bg-white/10"
             )}
           />
 
