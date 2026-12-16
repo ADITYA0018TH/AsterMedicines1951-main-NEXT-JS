@@ -1,4 +1,3 @@
-import { manufacturingSections } from "@/lib/manufacturing";
 import JsonLd from "@/components/JsonLd";
 import { pageMetadata } from "@/lib/pageMetadata";
 import type { Metadata } from "next";
@@ -12,15 +11,8 @@ export const metadata: Metadata = pageMetadata(
     "/contact"
 );
 
-export default async function ContactPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-    const { product, productId, request, manufacturing, subject: querySubject, message: queryMessage } = await searchParams;
-    const prefix = request === "sample" ? "Request a sample of " : request === "enquiry" ? "Enquiry about " : "";
-    const enquiryType = request === "formulary" || request === "sample" || request === "enquiry" ? request : "general";
-    const trackedProductId = typeof productId === "string" && /^(?:[0-9]{1,6}|[a-f0-9]{24})$/i.test(productId) ? productId : undefined;
-    const manufacturingPage = manufacturingSections.find(page => page.slug === manufacturing);
-    const fallbackSubject = typeof querySubject === "string" && querySubject.trim() ? querySubject.trim().slice(0, 200) : "";
-    const subject = manufacturingPage ? "Quotation request – " + manufacturingPage.link : request === "formulary" ? "Request for product formulary" : prefix && typeof product === "string" && product.trim() ? (prefix + product.trim()).slice(0, 200) : fallbackSubject;
-    const initialMessage = typeof queryMessage === "string" && queryMessage.trim() ? queryMessage.trim().slice(0, 1500) : "";
+// Served as cached HTML; ContactContent reads ?request=, ?product= etc. in the browser.
+export default function ContactPage() {
     return (
         <>
             <JsonLd data={{ "@context": "https://schema.org", "@graph": [organizationStructuredData, localBusinessStructuredData, patnaOfficeStructuredData] }} />
@@ -30,7 +22,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
                     { name: "Contact Us", item: "/contact" },
                 ]}
             />
-            <ContactContent key={`${subject}:${initialMessage.slice(0, 32)}`} initialSubject={subject} initialMessage={initialMessage} enquiryType={enquiryType} productId={trackedProductId} />
+            <ContactContent />
         </>
     );
 }

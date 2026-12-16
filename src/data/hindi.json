@@ -579,5 +579,8 @@
   "e.g. Meropenem 1g or Ceftriaxone + Sulbactam": "जैसे Meropenem 1g या Ceftriaxone + Sulbactam",
   "{count} Compounds": "{count} उत्पाद",
   "{count} units": "{count} यूनिट",
-  "{days} working days": "{days} कार्यदिवस"
+  "{days} working days": "{days} कार्यदिवस",
+  "Show map": "नक्शा दिखाएँ",
+  "Open in Google Maps": "Google Maps में खोलें",
+  "Map of the Aster Medicines plant in Hajipur": "हाजीपुर में एस्टर मेडिसिन्स प्लांट का नक्शा"
 }

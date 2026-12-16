@@ -252,7 +252,7 @@ const AboutContent = () => {
                                 <div className="w-16 h-16 bg-secondary rounded-full flex items-center justify-center mb-6">
                                     <Layers className="w-8 h-8 text-primary" />
                                 </div>
-                                <h3 className="text-xl font-bold uppercase tracking-widest mb-2">{tx("The Mission")}</h3>
+                                <p className="text-xl font-bold uppercase tracking-widest mb-2">{tx("The Mission")}</p>
                                 <p className="text-muted-foreground text-sm font-mono">Doc Ref: ASM-2025-V1</p>
                             </div>
                         </div>
@@ -302,7 +302,8 @@ const AboutContent = () => {
                         {/* Panel 1: Start */}
                         <div className="factory-panel min-w-[100vw] h-full flex items-center justify-center p-12 border-r border-border bg-secondary relative">
                             <div className="text-center max-w-4xl relative z-10">
-                                <div className="text-[10rem] md:text-[15rem] leading-none font-black text-foreground opacity-5 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 -z-10">01</div>
+                                {/* Decorative watermark: drawn with CSS so screen readers and contrast checks skip it. */}
+                                <div aria-hidden="true" data-numeral="01" className="before:content-[attr(data-numeral)] select-none text-[10rem] md:text-[15rem] leading-none font-black text-foreground opacity-5 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 -z-10"></div>
                                 <h3 className="text-5xl md:text-8xl font-black uppercase mb-6">{tx("Production")}<br />{tx("Flow.")}</h3>
 
                                 <p className="text-xl text-muted-foreground mt-6">{tx("A walkthrough of our Hajipur Unit.")}</p>
@@ -376,7 +377,7 @@ const AboutContent = () => {
                         <div className="flex flex-col lg:flex-row gap-16 items-center">
                             <div className="w-full lg:w-5/12 relative">
                                 <div className="aspect-[3/4] relative border border-border bg-secondary p-2">
-                                    <div className="absolute top-4 right-4 z-20 bg-primary text-white text-[10px] font-bold px-3 py-1 uppercase tracking-widest">
+                                    <div className="absolute top-4 right-4 z-20 bg-brand-deep text-white text-[10px] font-bold px-3 py-1 uppercase tracking-widest">
                                         {tx("Founder")}
                                     </div>
                                     <div className="relative w-full h-full overflow-hidden bg-muted">
@@ -384,6 +385,7 @@ const AboutContent = () => {
                                             src={settings.about?.founderImage || "/uploads/DP.webp"}
                                             alt="Late Mr. Raj Kumar - Founder of Aster Medicines Pvt Ltd"
                                             fill
+                                            sizes="(max-width: 1024px) 100vw, 34vw"
                                             className="parallax-img object-cover grayscale hover:grayscale-0 transition-all duration-700"
                                         />
                                     </div>
@@ -483,7 +485,7 @@ const AboutContent = () => {
                 </section>
 
                 {/* --- 7. FOOTER CTA --- */}
-                <section className="bg-primary py-32 px-6 text-center text-primary-foreground">
+                <section className="bg-brand-deep py-32 px-6 text-center text-white">
                     <h2 className="text-4xl md:text-7xl font-black uppercase mb-12 tracking-tight">
                         {tx("Start Production.")}
                     </h2>

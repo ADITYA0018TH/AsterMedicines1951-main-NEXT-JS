@@ -36,6 +36,10 @@ const Navbar = () => {
   const mobileTones = useBackdropTones(mobileBarRef, "[data-nav-item]", [pathname, isDesktop]);
   const textFor = (tone: BackdropTone | null | undefined) =>
     tone === "dark" ? "text-white" : tone === "light" ? "text-black" : "text-black dark:text-white";
+  // Active label: bright orange only on dark backdrops; on light ones the deeper brand
+  // orange keeps the 10px label readable (WCAG AA 4.5:1).
+  const activeFor = (tone: BackdropTone | null | undefined) =>
+    tone === "dark" ? "text-[#FE5C02]" : tone === "light" ? "text-[#BD4500]" : "text-[#BD4500] dark:text-[#FE5C02]";
   const mutedFor = (tone: BackdropTone | null | undefined) =>
     tone === "dark" ? "text-gray-300" : tone === "light" ? "text-gray-600" : "text-gray-500 dark:text-gray-400";
 
@@ -235,12 +239,12 @@ const Navbar = () => {
                   className={cn(
                     "flex flex-col items-center transition-colors duration-300",
                     isActive
-                      ? "text-[#FE5C02]"
+                      ? activeFor(mobileTones[i])
                       : mutedFor(mobileTones[i])
                   )}
                 >
                   <Icon className="w-6 h-6 stroke-[1.5]" />
-                  <span className={cn("text-[10px] font-bold uppercase tracking-tighter", !isActive && "opacity-80")}>
+                  <span className="text-[10px] font-bold uppercase tracking-tighter">
                     {tx(link.name)}
                   </span>
                 </motion.div>

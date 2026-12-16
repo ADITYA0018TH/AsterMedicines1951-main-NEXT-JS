@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
+import { manufacturingSections } from "@/lib/manufacturing";
 import { registeredOffice } from "@/data/companyLocations";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -16,10 +18,49 @@ import { useGSAP } from "@gsap/react";
 import { motion } from "framer-motion";
 import { useLanguage } from "@/context/LanguageContext";
 
-const ContactContent = ({ initialSubject = "", initialMessage = "", enquiryType = "general", productId }: { initialSubject?: string; initialMessage?: string; enquiryType?: EnquiryType; productId?: string }) => {
+type ContactPrefill = { subject: string; message: string; enquiryType: EnquiryType; productId?: string };
+
+// Turns links like /contact?request=sample&product=X or ?manufacturing=hajipur into a
+// prefilled subject and message. Runs in the browser so /contact can be served as static
+// HTML (cacheable, and allowed into the back/forward cache).
+function prefillFromParams(params: URLSearchParams): ContactPrefill {
+    const get = (key: string) => params.get(key) ?? undefined;
+    const request = get("request");
+    const product = get("product");
+    const productId = get("productId");
+    const querySubject = get("subject");
+    const queryMessage = get("message");
+    const prefix = request === "sample" ? "Request a sample of " : request === "enquiry" ? "Enquiry about " : "";
+    const enquiryType: EnquiryType = request === "formulary" || request === "sample" || request === "enquiry" ? request : "general";
+    const manufacturingPage = manufacturingSections.find(page => page.slug === get("manufacturing"));
+    const fallbackSubject = querySubject?.trim() ? querySubject.trim().slice(0, 200) : "";
+    const subject = manufacturingPage ? "Quotation request – " + manufacturingPage.link : request === "formulary" ? "Request for product formulary" : prefix && product?.trim() ? (prefix + product.trim()).slice(0, 200) : fallbackSubject;
+    return {
+        subject,
+        message: queryMessage?.trim() ? queryMessage.trim().slice(0, 1500) : "",
+        enquiryType,
+        productId: productId && /^(?:[0-9]{1,6}|[a-f0-9]{24})$/i.test(productId) ? productId : undefined,
+    };
+}
+
+// Kept in its own Suspense boundary: useSearchParams would otherwise make Next render the
+// whole contact page in the browser instead of serving it as HTML.
+const ContactParamsSync = ({ onChange }: { onChange: (prefill: ContactPrefill) => void }) => {
+    const searchParams = useSearchParams();
+    useEffect(() => {
+        onChange(prefillFromParams(new URLSearchParams(searchParams.toString())));
+    }, [searchParams, onChange]);
+    return null;
+};
+
+const mapEmbedUrl = "https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d14381.04147794262!2d85.242669!3d25.695802!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x39ed5dc20dd92747%3A0x1099ecc93f65d691!2sASTER%20MEDICINES%20PVT%20LTD!5e0!3m2!1sen!2sus!4v1753964078498!5m2!1sen!2sus";
+const mapLinkUrl = "https://maps.app.goo.gl/hQDTvWxUv5rqNafW7";
+
+const ContactContent = () => {
     const { resolvedTheme } = useTheme();
     const { t, tx } = useLanguage();
     const [mounted, setMounted] = useState(false);
+    const [showMap, setShowMap] = useState(false);
 
     // Refs for animations
     const containerRef = useRef(null);
@@ -30,14 +71,19 @@ const ContactContent = ({ initialSubject = "", initialMessage = "", enquiryType 
         setMounted(true);
     }, []);
 
+    const [{ subject: initialSubject, enquiryType, productId }, setPrefill] = useState<ContactPrefill>({ subject: "", message: "", enquiryType: "general" });
     const [formData, setFormData] = useState({
         firstName: "",
         lastName: "",
         email: "",
         mobileNumber: "",
-        subject: initialSubject,
-        message: initialMessage
+        subject: "",
+        message: ""
     });
+    const applyPrefill = React.useCallback((prefill: ContactPrefill) => {
+        setPrefill(prefill);
+        setFormData(prev => ({ ...prev, subject: prefill.subject, message: prefill.message || prev.message }));
+    }, []);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -120,6 +166,9 @@ const ContactContent = ({ initialSubject = "", initialMessage = "", enquiryType 
     return (
         <div ref={containerRef} className="min-h-screen bg-slate-50 dark:bg-neutral-950 text-slate-900 dark:text-white transition-colors duration-500 overflow-x-hidden selection:bg-orange-500/30">
             <Navbar />
+            <Suspense fallback={null}>
+                <ContactParamsSync onChange={applyPrefill} />
+            </Suspense>
 
             <main className="relative pt-24 lg:pt-32 pb-32 mb:pb-40">
                 {/* Background Decor */}
@@ -144,10 +193,10 @@ const ContactContent = ({ initialSubject = "", initialMessage = "", enquiryType 
                         {/* Left Column: Contact Info & Map */}
                         <div ref={infoRef} className="lg:col-span-5 space-y-6 md:space-y-8">
                             <div className="space-y-4">
-                                <h3 className="text-xl md:text-2xl font-bold font-display text-slate-900 dark:text-white mb-6 flex items-center gap-3">
+                                <h2 className="text-xl md:text-2xl font-bold font-display text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                                     <Globe className="w-5 h-5 md:w-6 md:h-6 text-orange-500" />
                                     {t("contact.title")}
-                                </h3>
+                                </h2>
 
                                 {[{
                                     icon: <Mail className="w-5 h-5" />,
@@ -197,19 +246,45 @@ const ContactContent = ({ initialSubject = "", initialMessage = "", enquiryType 
                             {/* Map Card */}
                             <div className="info-card-item relative group overflow-hidden rounded-3xl border border-slate-200 dark:border-white/10 shadow-lg h-[250px] md:h-[300px]">
                                 <div className="absolute inset-0 z-0 bg-slate-200 dark:bg-neutral-800" />
-                                <iframe
-                                    src="https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d14381.04147794262!2d85.242669!3d25.695802!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x39ed5dc20dd92747%3A0x1099ecc93f65d691!2sASTER%20MEDICINES%20PVT%20LTD!5e0!3m2!1sen!2sus!4v1753964078498!5m2!1sen!2sus"
-                                    width="100%"
-                                    height="100%"
-                                    style={{
-                                        filter: mounted && resolvedTheme === 'dark' ? 'invert(90%) hue-rotate(180deg) contrast(90%)' : 'none',
-                                        border: 0
-                                    }}
-                                    allowFullScreen
-                                    loading="lazy"
-                                    referrerPolicy="no-referrer-when-downgrade"
-                                    className="grayscale hover:grayscale-0 transition-all duration-700 ease-in-out relative z-10"
-                                />
+                                {showMap ? (
+                                    <iframe
+                                        title={tx("Map of the Aster Medicines plant in Hajipur")}
+                                        src={mapEmbedUrl}
+                                        width="100%"
+                                        height="100%"
+                                        style={{
+                                            filter: mounted && resolvedTheme === 'dark' ? 'invert(90%) hue-rotate(180deg) contrast(90%)' : 'none',
+                                            border: 0
+                                        }}
+                                        allowFullScreen
+                                        referrerPolicy="no-referrer-when-downgrade"
+                                        className="grayscale hover:grayscale-0 transition-all duration-700 ease-in-out relative z-10"
+                                    />
+                                ) : (
+                                    // Click to load: the Google Maps embed sets a dozen third-party cookies and
+                                    // loads ~1 MB of script, so it only loads when a visitor asks for it.
+                                    <div className="relative z-10 flex h-full w-full flex-col items-center justify-center gap-3 bg-[radial-gradient(#94a3b833_1px,transparent_1px)] [background-size:18px_18px] p-6 text-center">
+                                        <MapPin className="h-8 w-8 text-orange-600 dark:text-orange-400" aria-hidden="true" />
+                                        <p className="text-sm font-medium text-slate-700 dark:text-neutral-300">E-4 (Part), Phase-II, Industrial Area, Hajipur</p>
+                                        <div className="flex flex-wrap items-center justify-center gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowMap(true)}
+                                                className="rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-slate-700 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
+                                            >
+                                                {tx("Show map")}
+                                            </button>
+                                            <a
+                                                href={mapLinkUrl}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-100 dark:border-white/20 dark:text-white dark:hover:bg-white/10"
+                                            >
+                                                {tx("Open in Google Maps")}
+                                            </a>
+                                        </div>
+                                    </div>
+                                )}
                                 <div className="absolute bottom-4 left-4 z-20 bg-white/90 dark:bg-black/80 backdrop-blur-md px-4 py-2 rounded-full border border-slate-200 dark:border-white/10 shadow-lg flex items-center gap-2">
                                     <Building2 className="w-4 h-4 text-orange-500" />
                                     <span className="text-xs font-bold text-slate-900 dark:text-white">{tx("Manufacturing Plant")}</span>
