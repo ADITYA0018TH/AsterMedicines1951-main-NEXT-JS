@@ -94,7 +94,7 @@ const VideoShowcase = () => {
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
 
                 <div className="absolute inset-x-0 bottom-0 p-6 flex flex-col items-start justify-end">
-                  <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-brand-accent text-white shadow-lg transition-transform duration-300 group-hover:scale-110">
+                  <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-brand-deep text-white shadow-lg transition-transform duration-300 group-hover:scale-110">
                     <Play className="h-4 w-4 ml-0.5 fill-current" />
                   </div>
                   <h3 className="text-lg sm:text-xl font-display font-bold text-white leading-snug">

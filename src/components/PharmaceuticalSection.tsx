@@ -169,7 +169,7 @@ const PharmaceuticalSection = () => {
                     className={cn(
                       "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-all",
                       isSelected
-                        ? "border-brand-accent bg-brand-accent text-white"
+                        ? "border-brand-deep bg-brand-deep text-white"
                         : "border-border text-muted-foreground group-hover:border-foreground/40"
                     )}
                   >
@@ -220,7 +220,7 @@ const PharmaceuticalSection = () => {
                     <Button
                       asChild
                       size="lg"
-                      className="rounded-full bg-brand-accent hover:bg-brand-accent/90 text-white font-semibold px-6"
+                      className="rounded-full bg-brand-deep hover:bg-brand-deep/90 text-white font-semibold px-6"
                     >
                       <Link href={active.href} className="gap-2">
                         {tx(active.cta)}

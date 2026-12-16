@@ -218,7 +218,7 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
                                     ) : (
                                         <span
                                             aria-current="page"
-                                            className="rounded-full border border-brand-accent bg-brand-accent px-3.5 py-1 text-xs font-medium text-white shadow-sm"
+                                            className="rounded-full border border-brand-deep bg-brand-deep px-3.5 py-1 text-xs font-medium text-white shadow-sm"
                                         >
                                             {mainSizeLabel}
                                         </span>
@@ -233,7 +233,7 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
                                                 scroll={false}
                                                 className={`rounded-full border px-3.5 py-1 text-xs font-medium transition-colors ${
                                                     isActive
-                                                        ? "border-brand-accent bg-brand-accent text-white shadow-sm"
+                                                        ? "border-brand-deep bg-brand-deep text-white shadow-sm"
                                                         : "border-border bg-white dark:bg-white/5 text-foreground hover:border-brand-accent hover:text-brand-accent"
                                                 }`}
                                             >
@@ -283,7 +283,7 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
                                             <span
                                                 key={size.id}
                                                 aria-current="page"
-                                                className="rounded-full border border-brand-accent bg-brand-accent px-3.5 py-1 text-xs font-medium text-white shadow-sm"
+                                                className="rounded-full border border-brand-deep bg-brand-deep px-3.5 py-1 text-xs font-medium text-white shadow-sm"
                                             >
                                                 {size.label}
                                             </span>
@@ -556,7 +556,7 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
                                         sizes="(max-width: 768px) 100vw, 25vw"
                                     />
                                     <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity">
-                                        <div className="w-8 h-8 rounded-full bg-brand-accent text-white flex items-center justify-center shadow-lg">
+                                        <div className="w-8 h-8 rounded-full bg-brand-deep text-white flex items-center justify-center shadow-lg">
                                             <ArrowRight className="w-4 h-4 -rotate-45 group-hover:rotate-0 transition-transform duration-300" />
                                         </div>
                                     </div>

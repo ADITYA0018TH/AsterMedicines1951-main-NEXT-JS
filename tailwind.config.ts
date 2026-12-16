@@ -63,6 +63,7 @@ export default {
           dark: "hsl(var(--background))", // Adapts to theme background (White/Black)
           light: "hsl(var(--foreground))", // Adapts to theme foreground (Black/White)
           accent: "hsl(var(--accent))", // Vibrant Orange
+          deep: "hsl(var(--accent-deep))", // Orange that white text can sit on (AA contrast)
           orange: "hsl(var(--accent))", // Vibrant Orange
           gray: "hsl(var(--muted-foreground))",
         },

@@ -473,7 +473,7 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
                                                         className={cn(
                                                             "absolute -bottom-3 right-4 z-20 h-10 w-10 rounded-full flex items-center justify-center shadow-lg transition-all duration-300 border",
                                                             isSelected
-                                                                ? "bg-brand-accent text-white border-brand-accent rotate-0 scale-110"
+                                                                ? "bg-brand-deep text-white border-brand-deep rotate-0 scale-110"
                                                                 : "bg-background text-muted-foreground border-border hover:text-foreground hover:scale-110"
                                                         )}
                                                         title={isSelected ? tx("Remove") : tx("Select for Compare")}

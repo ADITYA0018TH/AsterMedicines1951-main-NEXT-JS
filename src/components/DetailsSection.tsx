@@ -239,7 +239,7 @@ const DetailsSection = () => {
                   type="submit"
                   size="lg"
                   disabled={loading}
-                  className="w-full h-12 rounded-full bg-brand-accent hover:bg-brand-accent/90 text-white font-semibold text-base shadow-lg shadow-orange-500/20"
+                  className="w-full h-12 rounded-full bg-brand-deep hover:bg-brand-deep/90 text-white font-semibold text-base shadow-lg shadow-orange-500/20"
                 >
                   {loading ? (
                     <>

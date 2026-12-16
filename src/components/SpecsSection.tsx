@@ -139,7 +139,7 @@ export default function SpecsSection({ products = [] }: SpecsSectionProps) {
               <Button
                 asChild
                 size="lg"
-                className="rounded-full bg-brand-accent hover:bg-brand-accent/90 text-white font-semibold"
+                className="rounded-full bg-brand-deep hover:bg-brand-deep/90 text-white font-semibold"
               >
                 <Link href="/contact?manufacturing=hajipur#contact-form" className="gap-2">
                   <FileCheck2 className="h-4 w-4" />

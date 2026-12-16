@@ -6,7 +6,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, Droplets, Shield, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { homepageImage } from "@/data/homepageImages";
+import { homepageImage, type HomepageImages } from "@/data/homepageImages";
 import { useSettings } from "@/context/SettingsContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { msg } from "@/data/hindi";
@@ -32,10 +32,11 @@ const pillars = [
   },
 ];
 
-const ImageShowcaseSection = () => {
+const ImageShowcaseSection = ({ images }: { images?: HomepageImages }) => {
   const { settings } = useSettings();
   const { tx } = useLanguage();
-  const photo = homepageImage(settings.homepageImages, "manufacturing");
+  // Server-read photos first, so the image never swaps after load.
+  const photo = homepageImage(images ?? settings.homepageImages, "manufacturing");
 
   return (
     <section

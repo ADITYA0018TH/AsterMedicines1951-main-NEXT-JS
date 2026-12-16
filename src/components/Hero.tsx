@@ -3,10 +3,9 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { homepageImage } from "@/data/homepageImages";
+import { homepageImage, type HomepageImages } from "@/data/homepageImages";
 import { useLanguage } from "@/context/LanguageContext";
 import { useSettings } from "@/context/SettingsContext";
 
@@ -22,9 +21,11 @@ const tickerItems = [
   "HAJIPUR & PATNA, BIHAR",
 ];
 
-const Hero = () => {
+const Hero = ({ images }: { images?: HomepageImages }) => {
   const { settings } = useSettings();
-  const photo = homepageImage(settings.homepageImages, "hero");
+  // Photos read on the server come first: the hero is the page's largest paint, so its
+  // src must be in the first HTML and never change after hydration.
+  const photo = homepageImage(images ?? settings.homepageImages, "hero");
   const { t, tx } = useLanguage();
 
   return (
@@ -40,11 +41,8 @@ const Hero = () => {
 
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         {/* Top Editorial Ledger Strip */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
-          className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4 text-[11px] font-mono uppercase tracking-[0.2em] text-muted-foreground"
+        <div
+          className="hero-rise flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4 text-[11px] font-mono uppercase tracking-[0.2em] text-muted-foreground"
         >
           <span className="inline-flex items-center gap-2 text-foreground font-medium">
             <span className="h-2 w-2 rounded-full bg-brand-accent" />
@@ -55,17 +53,12 @@ const Hero = () => {
             <span>{tx("Schedule-M & ISO 9001:2015")}</span>
             <span className="text-brand-accent font-semibold">{tx("Est. 1982")}</span>
           </div>
-        </motion.div>
+        </div>
 
         {/* Main Asymmetric Composition */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 py-10 sm:py-14 lg:py-16 items-end">
           {/* Left Typographic Monolith */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, ease: "easeOut" }}
-            className="lg:col-span-7 flex flex-col justify-between"
-          >
+          <div className="hero-rise lg:col-span-7 flex flex-col justify-between">
             <h1 className="font-display font-bold tracking-[-0.025em] text-foreground leading-[0.98]">
               <span className="block text-[2.9rem] sm:text-[4.5rem] lg:text-[5.25rem] xl:text-[5.75rem]">
                 {t("hero.title_start")}
@@ -135,23 +128,20 @@ const Hero = () => {
                 </p>
               </div>
             </div>
-          </motion.div>
+          </div>
 
           {/* Right Editorial Visual Stage */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.1, ease: "easeOut" }}
-            className="lg:col-span-5"
-          >
+          {/* No entrance fade here: the photo is the LCP element and must paint at once. */}
+          <div className="lg:col-span-5">
             <div className="relative overflow-hidden rounded-[2rem] border border-border bg-muted">
               <div className="relative aspect-[4/4.4] sm:aspect-[4/3.6] w-full overflow-hidden">
                 <Image
                   src={photo.src}
                   alt={photo.alt}
                   fill
-                  priority
-                  sizes="(max-width: 1024px) 100vw, 42vw"
+                  preload
+                  fetchPriority="high"
+                  sizes="(max-width: 640px) calc(100vw - 2rem), (max-width: 1024px) calc(100vw - 3rem), 42vw"
                   className="object-cover transition-transform duration-700 hover:scale-[1.03]"
                 />
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
@@ -181,7 +171,7 @@ const Hero = () => {
                 </Link>
               </div>
             </div>
-          </motion.div>
+          </div>
         </div>
       </div>
 
@@ -204,6 +194,24 @@ const Hero = () => {
           }
           100% {
             transform: translateX(-50%);
+          }
+        }
+        /* Movement only, no opacity: text stays visible from the first paint (CSS, so no wait for JS). */
+        @keyframes hero-rise {
+          from {
+            transform: translateY(14px);
+          }
+          to {
+            transform: translateY(0);
+          }
+        }
+        .hero-rise {
+          animation: hero-rise 0.5s ease-out both;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .hero-rise,
+          .animate-ticker {
+            animation: none;
           }
         }
         .animate-ticker {

@@ -124,7 +124,7 @@ export default function BlogListContent({ initialPosts }: { initialPosts?: BlogP
                   onClick={() => setCategory(cat)}
                   className={`px-4 py-2 rounded-full text-sm font-medium transition-colors cursor-pointer ${
                     category === cat
-                      ? "bg-brand-accent text-white"
+                      ? "bg-brand-deep text-white"
                       : "bg-secondary text-muted-foreground hover:text-foreground"
                   }`}
                 >
