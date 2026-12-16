@@ -1,12 +1,13 @@
 "use client"
 
 import { motion, useScroll, useTransform, AnimatePresence } from "framer-motion"
-import { Facebook, Instagram, Linkedin, Twitter, Youtube, ArrowUp, Heart, MapPin, Phone, Mail, Globe, Check, ChevronUp } from "lucide-react"
+import { Facebook, Instagram, Linkedin, Twitter, Youtube, ArrowUp, Heart, MapPin, Phone, Mail, Globe, Check, ChevronUp, ShieldCheck } from "lucide-react"
 import { useRef, useState } from "react"
 import Link from "next/link"
 import { registeredOffice, factoryAddress } from "@/data/companyLocations";
 import { useSettings } from "@/context/SettingsContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { isCertificateValid, isoCertificate } from "@/data/certifications";
 
 interface FooterProps {
   setCursorVariant?: (variant: "default" | "text" | string) => void
@@ -44,12 +45,15 @@ export default function Footer({ setCursorVariant = () => { } }: FooterProps) {
     { icon: Youtube, href: settings.social.youtube, label: "Youtube" },
   ].filter(link => link.href); // Only show links that are set
 
+  const isoValid = isCertificateValid(isoCertificate)
+
   const navLinks: Array<{ label: string; href: string }> = [
     { label: "Home", href: "/" },
     { label: "About Us", href: "/about" },
     { label: "Products", href: "/products" },
     { label: "Blog", href: "/blog" },
     { label: "Batch & Quality Check", href: "/product-issues" },
+    ...(isoValid ? [{ label: "Quality & Certifications", href: "/quality" }] : []),
     { label: "Contact", href: "/contact" },
     { label: "Privacy Policy", href: "/privacy-policy" },
   ]
@@ -290,7 +294,7 @@ export default function Footer({ setCursorVariant = () => { } }: FooterProps) {
           </motion.p>
 
           {/* Tech badges & Language */}
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-center gap-3">
             {/* Language Selector */}
             <div className="relative">
               <motion.button
@@ -344,6 +348,17 @@ export default function Footer({ setCursorVariant = () => { } }: FooterProps) {
 
             {/* Separator */}
             <div className="h-4 w-px bg-border hidden sm:block" />
+
+            {isoValid && (
+              <Link
+                href="/quality"
+                title={`${isoCertificate.standard} · ${isoCertificate.body} · No. ${isoCertificate.number}`}
+                className="inline-flex items-center gap-1.5 rounded border border-brand-accent/40 bg-brand-accent/10 px-3 py-1 text-[10px] font-mono font-bold uppercase tracking-wider text-brand-accent transition-colors hover:bg-brand-accent/20"
+              >
+                <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                <span>{isoCertificate.standard} {tx("Certified")}</span>
+              </Link>
+            )}
 
             <span className="rounded border border-border px-3 py-1 text-[10px] font-mono text-muted-foreground">CIN U24230BR2008PTC013937</span>
           </div>

@@ -3,13 +3,14 @@ import type { MetadataRoute } from "next";
 import { getAllProducts } from "@/lib/products";
 import { getPackPages, getPackPath, getProductPath } from "@/lib/productSlug";
 import { siteUrl } from "@/lib/pageMetadata";
+import { isCertificateValid, isoCertificate } from "@/data/certifications";
 import connectDB from "@/lib/db";
 import BlogPost from "@/models/BlogPost";
 
 export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const pages: MetadataRoute.Sitemap = ["/", "/about", "/products", "/contact", "/blog", "/privacy-policy", ...manufacturingSections.map(p => manufacturingPath(p.slug))]
+  const pages: MetadataRoute.Sitemap = ["/", "/about", "/products", "/contact", "/blog", "/privacy-policy", ...(isCertificateValid(isoCertificate) ? ["/quality"] : []), ...manufacturingSections.map(p => manufacturingPath(p.slug))]
     .map(path => ({ url: new URL(path, siteUrl).href }));
 
   for (const product of await getAllProducts()) {
