@@ -84,7 +84,19 @@ export default function ProductCartonViewer({ carton, name }: { carton: ProductC
       { transform: cartonTransform({ ...view, yaw: view.yaw + 360 }) },
     ], { duration: revolutionMs, iterations: Infinity, easing: "linear" });
     spin.current = animation;
+    // Only spend GPU/CPU on the spin while someone can see it: pause when the carton
+    // scrolls off-screen or the tab is in the background, resume where it left off.
+    let onScreen = true;
+    const sync = () => (onScreen && document.visibilityState === "visible" ? animation.play() : animation.pause());
+    const observer = new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting;
+      sync();
+    });
+    observer.observe(cartonElement.current);
+    document.addEventListener("visibilitychange", sync);
     return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", sync);
       animation.cancel();
       spin.current = null;
     };

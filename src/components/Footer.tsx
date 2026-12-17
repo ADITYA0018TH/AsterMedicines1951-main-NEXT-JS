@@ -93,23 +93,9 @@ export default function Footer({ setCursorVariant = () => { } }: FooterProps) {
         />
       </div>
 
-      {/* Glowing orbs */}
-      <motion.div
-        className="absolute -top-20 left-1/4 w-60 h-60 bg-brand-accent/10 rounded-full blur-[120px] pointer-events-none"
-        animate={{
-          scale: [1, 1.2, 1],
-          opacity: [0.2, 0.4, 0.2],
-        }}
-        transition={{ duration: 4, repeat: Number.POSITIVE_INFINITY }}
-      />
-      <motion.div
-        className="absolute bottom-0 right-0 w-80 h-80 bg-red-500/5 rounded-full blur-[150px] pointer-events-none"
-        animate={{
-          scale: [1.2, 1, 1.2],
-          opacity: [0.1, 0.3, 0.1],
-        }}
-        transition={{ duration: 5, repeat: Number.POSITIVE_INFINITY }}
-      />
+      {/* Glowing orbs: static. Animating scale/opacity on a 120px blur repainted the blur every frame on every page. */}
+      <div className="absolute -top-20 left-1/4 w-60 h-60 bg-brand-accent/10 rounded-full blur-[120px] pointer-events-none opacity-30" aria-hidden="true" />
+      <div className="absolute bottom-0 right-0 w-80 h-80 bg-red-500/5 rounded-full blur-[150px] pointer-events-none opacity-20" aria-hidden="true" />
 
       <div className="relative z-10 max-w-7xl mx-auto px-6 lg:px-8">
         {/* Main footer content - 4 Column Layout */}
