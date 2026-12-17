@@ -15,6 +15,7 @@ import {
   useMorphingDialog
 } from "@/components/ui/morphing-dialog";
 import { useLanguage } from "@/context/LanguageContext";
+import { featureText } from "@/data/hindi";
 
 interface ProductComparisonProps {
   products: Product[];
@@ -81,7 +82,7 @@ const ProductComparisonInner: React.FC<{ products: Product[]; onRemove: (id: str
                 <h4 className="font-semibold text-sm text-muted-foreground mb-1">
                   {tx("Description")}
                 </h4>
-                <p className="text-sm">{product.description}</p>
+                <p className="text-sm">{tx(product.description)}</p>
               </div>
 
               <div>
@@ -108,7 +109,7 @@ const ProductComparisonInner: React.FC<{ products: Product[]; onRemove: (id: str
                   {product.features.map((feature, index) => (
                     <li key={index} className="flex items-start text-sm">
                       <CheckCircle className="w-4 h-4 text-green-500 mr-2 mt-0.5 flex-shrink-0" />
-                      <span>{feature}</span>
+                      <span>{featureText(feature, tx)}</span>
                     </li>
                   ))}
                 </ul>

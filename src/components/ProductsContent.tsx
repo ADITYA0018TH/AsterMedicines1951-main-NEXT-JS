@@ -33,6 +33,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { useLanguage } from "@/context/LanguageContext";
+import { featureText } from "@/data/hindi";
 
 // Dynamic Imports
 const ProductComparison = dynamic(() => import("@/components/ProductComparison"), { ssr: false });
@@ -498,7 +499,7 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
                                                         </Link>
                                                     </div>
                                                     <p className="text-sm text-muted-foreground line-clamp-2 mb-3 min-h-[2.5rem]">
-                                                        {product.description}
+                                                        {tx(product.description)}
                                                     </p>
 
                                                     <div className="flex items-center gap-3 pt-3 border-t border-border/40">
@@ -510,7 +511,7 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
                                                         <div className="flex gap-1 flex-wrap">
                                                             {product.features.filter(f => !f.toLowerCase().includes("price")).slice(0, 2).map((f, i) => (
                                                                 <span key={i} className="text-[10px] bg-secondary px-1.5 py-0.5 rounded text-foreground/75">
-                                                                    {f}
+                                                                    {featureText(f, tx)}
                                                                 </span>
                                                             ))}
                                                         </div>

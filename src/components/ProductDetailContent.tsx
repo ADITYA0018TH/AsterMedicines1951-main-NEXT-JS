@@ -21,6 +21,7 @@ import { getPackPages, getPackPath, getProductPath, getProductSlug, sizeFromName
 import { toast } from "sonner";
 import { useTrackProductView } from "@/hooks/useTrackProductView";
 import { useLanguage } from "@/context/LanguageContext";
+import { featureText } from "@/data/hindi";
 
 interface ProductDetailContentProps {
     product: Product;
@@ -199,7 +200,7 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
                                     {heading}
                                 </h1>
                                 <p className="border-t border-slate-200/70 dark:border-white/10 pt-4 text-sm sm:text-base text-slate-600 dark:text-zinc-300 leading-[1.65] font-normal">
-                                    {procurementSummary(product) || product.description}
+                                    {tx(procurementSummary(product) || product.description)}
                                 </p>
                             </div>
 
@@ -371,7 +372,7 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
                                                     {tx("Product Description")}
                                                 </h3>
                                                 <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
-                                                    {product.detailedDescription || product.description}
+                                                    {tx(product.detailedDescription || product.description)}
                                                 </p>
                                             </div>
 
@@ -382,7 +383,7 @@ const ProductDetailContent = ({ product, relatedProducts, otherPacks, activePack
                                                         {product.features.filter(f => !f.toLowerCase().includes("price")).map((feature, idx) => (
                                                             <li key={idx} className="flex items-start text-slate-800 dark:text-slate-200">
                                                                 <CheckCircle2 className="w-5 h-5 text-emerald-500 mr-3 shrink-0" />
-                                                                <span>{feature}</span>
+                                                                <span>{featureText(feature, tx)}</span>
                                                             </li>
                                                         ))}
                                                     </ul>
