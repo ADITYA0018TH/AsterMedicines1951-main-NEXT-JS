@@ -3,6 +3,18 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import connectDB from "@/lib/db";
 import User from "@/models/User";
 import { sanitizeEmail, normalizeString } from "@/lib/inputSecurity";
+import { rateLimit } from "@/lib/rateLimit";
+
+/** Login attempts allowed per IP and per email in LOGIN_WINDOW_SEC. */
+const LOGIN_LIMIT = 10;
+const LOGIN_WINDOW_SEC = 15 * 60;
+
+function headerValue(headers: unknown, name: string): string {
+  if (!headers) return "";
+  if (typeof (headers as Headers).get === "function") return (headers as Headers).get(name) || "";
+  const value = (headers as Record<string, string | string[] | undefined>)[name];
+  return Array.isArray(value) ? value[0] || "" : value || "";
+}
 
 const isProduction = process.env.NODE_ENV === "production";
 const secret = process.env.NEXTAUTH_SECRET || process.env.JWT_SECRET || "your_jwt_secret_key_here_please_change_in_prod";
@@ -19,12 +31,21 @@ export const authOptions: NextAuthOptions = {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" }
       },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
         const email = sanitizeEmail(credentials?.email);
         const password = normalizeString(credentials?.password, 256);
 
         if (!email || !password) {
           throw new Error("Invalid credentials");
+        }
+
+        // Slow down password guessing: cap attempts per IP and per account.
+        const ip = headerValue(req?.headers, "x-forwarded-for").split(",")[0].trim()
+          || headerValue(req?.headers, "x-real-ip") || "unknown";
+        const byIp = rateLimit(`login:ip:${ip}`, { limit: LOGIN_LIMIT, windowSec: LOGIN_WINDOW_SEC });
+        const byEmail = rateLimit(`login:email:${email}`, { limit: LOGIN_LIMIT, windowSec: LOGIN_WINDOW_SEC });
+        if (!byIp.success || !byEmail.success) {
+          throw new Error("Too many login attempts. Please wait 15 minutes and try again.");
         }
 
         // 1. Check against Database FIRST (allows password reset to work)

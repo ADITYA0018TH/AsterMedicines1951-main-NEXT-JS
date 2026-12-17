@@ -4,13 +4,19 @@ import bcrypt from 'bcrypt';
 import connectDB from '@/lib/db';
 import User from '@/models/User';
 import { z } from 'zod';
+import { rateLimit, getClientIp } from '@/lib/rateLimit';
 
 const resetPasswordSchema = z.object({
   token: z.string().regex(/^[a-f0-9]{64}$/i, 'Invalid reset token format'),
-  password: z.string().min(6, 'Password must be at least 6 characters').max(128),
+  password: z.string().min(10, 'Password must be at least 10 characters').max(128),
 }).strict();
 
 export async function POST(request: NextRequest) {
+  const rl = rateLimit(`reset:${getClientIp(request)}`, { limit: 10, windowSec: 15 * 60 });
+  if (!rl.success) {
+    return NextResponse.json({ error: 'Too many requests. Please try again later.' }, { status: 429 });
+  }
+
   try {
     const parsedBody = resetPasswordSchema.safeParse(await request.json());
     if (!parsedBody.success) {

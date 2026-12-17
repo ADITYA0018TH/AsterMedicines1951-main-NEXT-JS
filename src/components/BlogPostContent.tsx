@@ -1,6 +1,7 @@
 "use client";
 
 import JsonLd from "@/components/JsonLd";
+import { sanitizeHtml } from "@/lib/sanitizeHtml";
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -153,7 +154,7 @@ export default function BlogPostContent({ post }: { post: BlogPost }) {
           {/* Content — rendered as HTML from CMS */}
           <article
             className="prose prose-slate dark:prose-invert max-w-none prose-headings:font-bold prose-a:text-brand-accent prose-img:rounded-xl"
-            dangerouslySetInnerHTML={{ __html: post.content }}
+            dangerouslySetInnerHTML={{ __html: sanitizeHtml(post.content) }}
           />
 
           {/* Tags */}

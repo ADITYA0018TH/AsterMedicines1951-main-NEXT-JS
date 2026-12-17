@@ -6,12 +6,18 @@ import User from '@/models/User';
 import { sendPasswordResetEmail } from '@/lib/email';
 import { z } from 'zod';
 import { sanitizeEmail } from '@/lib/inputSecurity';
+import { rateLimit, getClientIp } from '@/lib/rateLimit';
 
 const forgotPasswordSchema = z.object({
   email: z.string().email('Invalid email address').transform((value) => sanitizeEmail(value)),
 }).strict();
 
 export async function POST(request: NextRequest) {
+  const rl = rateLimit(`forgot:${getClientIp(request)}`, { limit: 5, windowSec: 15 * 60 });
+  if (!rl.success) {
+    return NextResponse.json({ error: 'Too many requests. Please try again later.' }, { status: 429 });
+  }
+
   try {
     const parsedBody = forgotPasswordSchema.safeParse(await request.json());
     if (!parsedBody.success) {
@@ -33,9 +39,10 @@ export async function POST(request: NextRequest) {
     // Find user by email
     let user = await User.findOne({ email: normalizedEmail });
 
-    // If this is the hardcoded admin but no DB entry exists, create one
-    if (!user && isHardcodedAdmin) {
-      const hashedPassword = await bcrypt.hash(process.env.ADMIN_PASSWORD || 'admin123', 10);
+    // If this is the hardcoded admin but no DB entry exists, create one.
+    // Never invent a default password: without ADMIN_PASSWORD, nothing is created.
+    if (!user && isHardcodedAdmin && process.env.ADMIN_PASSWORD) {
+      const hashedPassword = await bcrypt.hash(process.env.ADMIN_PASSWORD, 10);
       user = new User({
         email: normalizedEmail,
         password: hashedPassword,

@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/authOptions';
+import { requireAdmin } from '@/lib/adminAuth';
 import connectDB from '@/lib/db';
 import BlogPost from '@/models/BlogPost';
 import { logAudit } from '@/lib/audit';
@@ -31,7 +33,13 @@ export async function GET(request: Request) {
     const page = toSafeInt(searchParams.get('page'), 1, 1, 10000);
     const limit = toSafeInt(searchParams.get('limit'), 10, 1, 50);
     const category = sanitizeSearchTerm(searchParams.get('category') || '', 100);
-    const adminView = searchParams.get('admin') === '1';
+    let adminView = false;
+    if (searchParams.get('admin') === '1') {
+      // Drafts and full content only for a signed-in admin.
+      const session = await getServerSession(authOptions);
+      adminView = session?.user?.role === 'admin';
+      if (!adminView) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+    }
 
     const query: Record<string, unknown> = {};
     if (!adminView) query.published = true;
@@ -58,10 +66,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const session = await getServerSession();
-  if (!session) {
-    return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireAdmin();
+  if (auth.response) return auth.response;
+  const session = auth.session;
 
   try {
     await connectDB();

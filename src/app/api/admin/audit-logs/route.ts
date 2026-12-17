@@ -1,14 +1,12 @@
 import { NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
+import { requireAdmin } from '@/lib/adminAuth';
 import connectDB from '@/lib/db';
 import AuditLog from '@/models/AuditLog';
 import { toSafeInt, sanitizeSearchTerm } from '@/lib/inputSecurity';
 
 export async function GET(request: Request) {
-  const session = await getServerSession();
-  if (!session) {
-    return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
-  }
+  const auth = await requireAdmin();
+  if (auth.response) return auth.response;
 
   try {
     await connectDB();

@@ -23,10 +23,10 @@ if (!process.env.MONGODB_URI) {
 }
 
 const rl = readline.createInterface({ input: stdin, output: stdout });
-const password = await rl.question(`Password for ${email} (min 8 chars): `);
+const password = await rl.question(`Password for ${email} (min 10 chars): `);
 rl.close();
-if (password.length < 8) {
-  console.error('Password must be at least 8 characters');
+if (password.length < 10) {
+  console.error('Password must be at least 10 characters');
   process.exit(1);
 }
 

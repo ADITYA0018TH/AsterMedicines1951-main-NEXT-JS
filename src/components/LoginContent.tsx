@@ -41,7 +41,9 @@ const LoginContent = () => {
 
       if (result?.error) {
         toast.error("Authentication Failed", {
-          description: "Invalid credentials for administrative access."
+          description: result.error.startsWith("Too many")
+            ? result.error
+            : "Invalid credentials for administrative access."
         });
       } else if (result?.ok) {
         toast.success("Identity Verified", {

@@ -40,9 +40,9 @@ function ResetPasswordContent() {
             return;
         }
 
-        if (password.length < 6) {
+        if (password.length < 10) {
             toast.error("Password Too Short", {
-                description: "Password must be at least 6 characters.",
+                description: "Password must be at least 10 characters.",
             });
             return;
         }
@@ -136,7 +136,7 @@ function ResetPasswordContent() {
                                 <span className="text-pulse-500">Reset</span>
                             </h2>
                             <p className="text-muted-foreground text-sm leading-relaxed">
-                                Choose a strong password with at least 6 characters. We recommend using a mix of letters, numbers, and symbols.
+                                Choose a strong password with at least 10 characters. We recommend using a mix of letters, numbers, and symbols.
                             </p>
                         </div>
 
@@ -182,7 +182,7 @@ function ResetPasswordContent() {
                                                 placeholder="••••••••"
                                                 className="w-full bg-background border border-border focus:border-pulse-500 focus:ring-1 focus:ring-pulse-500 py-3.5 pl-12 pr-12 rounded-[var(--radius)] outline-none transition-all text-sm"
                                                 required
-                                                minLength={6}
+                                                minLength={10}
                                             />
                                             <button
                                                 type="button"
@@ -208,7 +208,7 @@ function ResetPasswordContent() {
                                                 placeholder="••••••••"
                                                 className="w-full bg-background border border-border focus:border-pulse-500 focus:ring-1 focus:ring-pulse-500 py-3.5 pl-12 pr-12 rounded-[var(--radius)] outline-none transition-all text-sm"
                                                 required
-                                                minLength={6}
+                                                minLength={10}
                                             />
                                             <button
                                                 type="button"
