@@ -318,3 +318,7 @@
     transform: translateX(240%);
   }
 }
+
+/* Wide letter-spacing pulls Devanagari conjuncts and vowel signs apart, so the
+   Hindi version drops the tracking-* utilities. */
+html[lang="hi"] [class*="tracking-"] { letter-spacing: normal; }
