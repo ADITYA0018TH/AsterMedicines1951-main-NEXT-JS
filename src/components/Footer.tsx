@@ -119,7 +119,7 @@ export default function Footer({ setCursorVariant = () => { } }: FooterProps) {
           <div className="space-y-8">
             <motion.div className="relative inline-block" whileHover={{ scale: 1.02 }}>
               <h2 className="text-3xl font-black tracking-tighter">
-                <span className="text-brand-accent">ASTER</span>
+                <span className="text-brand-accent">{tx("ASTER")}</span>
                 <br />
                 <span className="text-foreground">{t('footer.brand_sub')}</span>
               </h2>
@@ -374,7 +374,7 @@ export default function Footer({ setCursorVariant = () => { } }: FooterProps) {
           whileInView={{ opacity: 1 }}
           transition={{ duration: 1 }}
         >
-          ASTER MEDICINES
+          {tx("ASTER MEDICINES")}
         </motion.h2>
       </div>
     </motion.footer>

@@ -16,7 +16,6 @@ import {
     FlaskConical,
     ShieldCheck,
     Microscope,
-    Activity,
     Layers
 } from "lucide-react";
 import gsap from "gsap";
@@ -203,15 +202,10 @@ const AboutContent = () => {
                     </div>
 
                     <div className="container mx-auto px-6 md:px-12 flex-grow flex flex-col justify-center relative z-10">
-                        <div className="max-w-5xl">
-                            <div className="inline-flex items-center gap-2 mb-8 border border-primary/20 bg-primary/5 px-4 py-1.5 rounded-full text-xs font-bold uppercase text-primary tracking-widest">
-                                <Activity className="w-4 h-4" />
-                                {tx("System Operational • Est 2008")}
-                            </div>
-
-                            <h1 className="text-[12vw] leading-[0.8] font-black tracking-tighter uppercase mb-8 text-foreground overflow-hidden">
+                        <div className="max-w-7xl">
+                            <h1 className="max-w-[7.2em] text-[clamp(3.1rem,12vw,11rem)] leading-[0.82] font-black tracking-tighter uppercase mb-8 text-foreground">
                                 <div className="hero-line block">{tx("Precision")}</div>
-                                <div className="hero-line block text-transparent bg-clip-text bg-gradient-to-r from-primary to-orange-600">{tx("Bio-Engineered.")}</div>
+                                <div className="hero-line block pb-2 text-transparent bg-clip-text bg-gradient-to-r from-primary to-orange-600">{tx("Bio-Engineered")}</div>
                             </h1>
 
                             <div className="flex flex-col md:flex-row gap-8 md:gap-16 border-l-2 border-primary pl-8">
