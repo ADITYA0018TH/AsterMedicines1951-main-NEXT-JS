@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, MapPin } from "lucide-react";
@@ -22,6 +22,19 @@ const tickerItems = [
 ];
 
 const Hero = ({ images }: { images?: HomepageImages }) => {
+  // The ticker slides by one copy's width. A pixel distance (not -50%) keeps the
+  // animation on the compositor in Chrome/Brave, so it stays smooth while the page is busy.
+  const tickerRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const track = tickerRef.current;
+    const copy = track?.firstElementChild as HTMLElement | null;
+    if (!track || !copy) return;
+    const setShift = () => track.style.setProperty("--ticker-shift", `-${copy.getBoundingClientRect().width}px`);
+    setShift();
+    const ro = new ResizeObserver(setShift);
+    ro.observe(copy);
+    return () => ro.disconnect();
+  }, []);
   const { settings } = useSettings();
   // Photos read on the server come first: the hero is the page's largest paint, so its
   // src must be in the first HTML and never change after hydration.
@@ -177,23 +190,29 @@ const Hero = ({ images }: { images?: HomepageImages }) => {
 
       {/* Continuous Formulation Ticker Tape */}
       <div className="border-t border-border bg-secondary/40 py-3 overflow-hidden select-none">
-        <div className="flex w-max animate-ticker gap-10 whitespace-nowrap text-xs font-mono uppercase tracking-[0.22em] text-muted-foreground">
-          {[...tickerItems, ...tickerItems].map((item, idx) => (
-            <span key={idx} className="inline-flex items-center gap-4">
-              <span className="h-1.5 w-1.5 rounded-full bg-brand-accent" />
-              <span>{item}</span>
-            </span>
+        {/* Two identical copies, each with the gap as trailing padding, so moving by exactly -50%
+            lands copy 2 where copy 1 started: no jump when the loop restarts. */}
+        <div ref={tickerRef} className="animate-ticker flex w-max whitespace-nowrap text-xs font-mono uppercase tracking-[0.22em] text-muted-foreground">
+          {[0, 1].map((copy) => (
+            <div key={copy} className="flex shrink-0 gap-10 pr-10" aria-hidden={copy === 1 || undefined}>
+              {tickerItems.map((item) => (
+                <span key={item} className="inline-flex items-center gap-4">
+                  <span className="h-1.5 w-1.5 rounded-full bg-brand-accent" />
+                  <span>{item}</span>
+                </span>
+              ))}
+            </div>
           ))}
         </div>
       </div>
 
       <style jsx>{`
         @keyframes ticker-scroll {
-          0% {
-            transform: translateX(0);
+          from {
+            transform: translate3d(0, 0, 0);
           }
-          100% {
-            transform: translateX(-50%);
+          to {
+            transform: translate3d(var(--ticker-shift, -50%), 0, 0);
           }
         }
         /* Movement only, no opacity: text stays visible from the first paint (CSS, so no wait for JS). */
@@ -214,8 +233,12 @@ const Hero = ({ images }: { images?: HomepageImages }) => {
             animation: none;
           }
         }
+        /* Own GPU layer: the strip slides on the compositor, so page work (hydration,
+           scrolling, the navbar's colour sampling) can't make it stutter. */
         .animate-ticker {
           animation: ticker-scroll 34s linear infinite;
+          will-change: transform;
+          backface-visibility: hidden;
         }
         .animate-ticker:hover {
           animation-play-state: paused;
