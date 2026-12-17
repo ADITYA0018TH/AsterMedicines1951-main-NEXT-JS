@@ -29,7 +29,7 @@ const features = [
     num: "02",
     title: msg("Regulatory & Tender Support"),
     description:
-      msg("Complete backing for COPP, WHO-GMP documentation, stability data, and institutional tender dossiers."),
+      msg("Complete backing for COPP, GMP documentation, stability data, and institutional tender dossiers."),
     icon: FileText,
     href: "/contact?manufacturing=hajipur#contact-form",
     cta: msg("Request docs"),

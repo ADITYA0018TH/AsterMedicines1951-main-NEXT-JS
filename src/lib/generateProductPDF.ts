@@ -1185,7 +1185,7 @@ function drawCatalogueCover(
   type(doc, 6.8, TOON.sun, "bold");
   tracked(
     doc,
-    "ASTER MEDICINES   *   WHO-GMP CERTIFIED   *   CARE FOR LIFE   *   EST. 1982",
+    "ASTER MEDICINES   *   GMP CERTIFIED   *   CARE FOR LIFE   *   EST. 1982",
     PAGE_W / 2,
     5.6,
     0.35,
@@ -1198,7 +1198,7 @@ function drawCatalogueCover(
   drawVectorLogo(doc, M + 5.5, topY + 2.8, 30.5, false);
 
   // Cheerful 14-point Comic Starburst Seal
-  drawComicStarburst(doc, RIGHT - 16, topY + 11, 13.5, 10.2, TOON.sun, "WHO-GMP", "CERTIFIED!");
+  drawComicStarburst(doc, RIGHT - 16, topY + 11, 13.5, 10.2, TOON.sun, "GMP", "CERTIFIED!");
 
   const edPill = comicButton(doc, RIGHT - 35, topY + 7.5, issueDate.toUpperCase(), {
     align: "right",
@@ -1350,7 +1350,7 @@ function drawCatalogueCover(
   const stripY = catBoxY + catBoxH + 5.5;
   const stripH = Math.max(14, 232.5 - stripY);
   const badgesRow = [
-    { title: "WHO-GMP PLANTS", sub: "Strict QC Batch Testing", fill: TOON.butter },
+    { title: "GMP PLANTS", sub: "Strict QC Batch Testing", fill: TOON.butter },
     { title: "HOSPITAL SUPPLY", sub: "Tender & Bulk Ready", fill: TOON.mint },
     { title: "PCD FRANCHISE", sub: "Pan-India Distribution", fill: TOON.sky },
   ];
@@ -1845,7 +1845,7 @@ async function drawCatalogueProductPage(
   doc.roundedRect(M + 3.5, ay + 2.4, 3.2, ah - 4.8, 1.6, 1.6, "S");
 
   type(doc, 6.4, C.green, "bold");
-  doc.text("WHO-GMP & SCHEDULE M CERTIFIED  *  BATCH COA READY", M + 9, ay + 5.5);
+  doc.text("GMP & SCHEDULE M CERTIFIED  *  BATCH COA READY", M + 9, ay + 5.5);
 
   type(doc, 6.9, TOON.ink, "bold");
   const phoneTxt = COMPANY_CONTACT.phone;
@@ -1942,7 +1942,7 @@ function drawCorporateNavPills(doc: jsPDF, pageNum: number, totalPages: number) 
 function drawCorporateFooter(doc: jsPDF, pageNum: number, totalPages: number) {
   hline(doc, M, RIGHT, 282.5, C.rule, 0.35);
   type(doc, 6.8, C.muted);
-  const left = "ASTER MEDICINES PVT. LTD.  |  WHO-GMP ALIGNED MANUFACTURING  |  ";
+  const left = "ASTER MEDICINES PVT. LTD.  |  GMP CERTIFIED MANUFACTURING  |  ";
   doc.text(left, M, 287.5);
   const linkX = M + doc.getTextWidth(left);
   doc.setTextColor(...C.navy);
@@ -2152,7 +2152,7 @@ async function drawCorporateProductPage(
   y += imgBoxH + 6;
 
   // Overview Card
-  const desc = asciiPdfText(realText(product.description) || `${prodName} pharmaceutical preparation formulated under WHO-GMP aligned sterile controls.`);
+  const desc = asciiPdfText(realText(product.description) || `${prodName} pharmaceutical preparation formulated under GMP sterile controls.`);
   box(doc, M, y, CW, 34, C.white, 2.5);
   doc.setDrawColor(...C.rule);
   doc.roundedRect(M, y, CW, 34, 2.5, 2.5, "S");
@@ -2855,7 +2855,7 @@ export async function generateProductCatalogue(
     // Bouncy Running Footer Pill
     comicCard(doc, M, 282.5, CW, 8.6, C.white, { border: 0.5, shadow: 1.2, r: 4.3 });
     type(doc, 6.4, TOON.ink, "bold");
-    const footLeft = "ASTER MEDICINES PVT. LTD.  *  WHO-GMP  *  ";
+    const footLeft = "ASTER MEDICINES PVT. LTD.  *  GMP  *  ";
     doc.text(footLeft, M + 4.5, 287.8);
     const webX = M + 4.5 + doc.getTextWidth(footLeft);
     doc.setTextColor(...TOON.blue);

@@ -110,7 +110,7 @@ export const organizationStructuredData = {
     "Beta-Lactam Antibiotics",
     "Non Beta-Lactam Injections",
     "GMP Compliance",
-    "WHO GMP Certification",
+    "GMP Certification",
     "ISO 9001:2015",
     "Third Party Manufacturing",
     "PCD Pharma Franchise",
@@ -224,7 +224,7 @@ export const faqStructuredData = {
       "name": "Is Aster Medicines GMP CERTIFIED?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes, Aster Medicines Pvt Ltd holds WHO-GMP (Good Manufacturing Practices) certification and ISO 9001:2015 certification. Our manufacturing facility in Hajipur follows strict quality control measures and international pharmaceutical manufacturing standards."
+        "text": "Yes, Aster Medicines Pvt Ltd holds GMP (Good Manufacturing Practices) certification and ISO 9001:2015 certification. Our manufacturing facility in Hajipur follows strict quality control measures and international pharmaceutical manufacturing standards."
       }
     },
     {

@@ -159,7 +159,7 @@ export default function ManufacturingEstimator({
             </div>
           </div>
           <Badge variant="outline" className="font-mono text-[11px]">
-            {tx("WHO-GMP Aligned Facility")}
+            {tx("GMP Certified Facility")}
           </Badge>
         </div>
       </CardHeader>

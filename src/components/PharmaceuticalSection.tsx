@@ -82,7 +82,7 @@ const divisions = [
       msg("Full Supplier Qualification Documentation"),
       msg("Located Near Patna Commercial Hub"),
     ],
-    presentations: [msg("WHO-GMP Aligned"), "ISO 9001:2015", msg("Bihar East Hub")],
+    presentations: [msg("GMP Certified"), "ISO 9001:2015", msg("Bihar East Hub")],
   },
 ];
 
