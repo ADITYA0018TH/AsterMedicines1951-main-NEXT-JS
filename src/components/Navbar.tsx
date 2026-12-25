@@ -101,7 +101,6 @@ const Navbar = () => {
                     width={80}
                     height={56}
                     className="w-full h-full transition-transform duration-300 group-hover:scale-105"
-                    onWhite
                   />
                 </div>
               </Link>
