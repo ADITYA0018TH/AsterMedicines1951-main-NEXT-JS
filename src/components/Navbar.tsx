@@ -1,7 +1,6 @@
 "use client";
 import { useState, useEffect, useRef, type CSSProperties } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion"; // Removed AnimatePresence as it was used for the old menu
 import {
@@ -11,6 +10,7 @@ import {
   Mail,
   BookOpen
 } from "lucide-react"; // Added icons for the bottom bar
+import AnimatedLogo from "./AnimatedLogo";
 import ThemeToggle from "./ThemeToggle";
 import { useLanguage } from "@/context/LanguageContext";
 import GlassSurface from "@/components/ui/GlassSurface";
@@ -97,13 +97,11 @@ const Navbar = () => {
             >
               <Link href="/" className="flex items-center gap-2 group">
                 <div className="relative h-14 w-20">
-                  <Image
-                    src="/uploads/logo.webp"
-                    alt="Aster Medicines Logo"
+                  <AnimatedLogo
                     width={80}
                     height={56}
-                    className="object-contain w-full h-full transition-transform duration-300 group-hover:scale-105"
-                    priority
+                    className="w-full h-full transition-transform duration-300 group-hover:scale-105"
+                    onWhite
                   />
                 </div>
               </Link>
@@ -112,13 +110,10 @@ const Navbar = () => {
             <div className="px-0 py-0 transition-all duration-300 rounded-full backdrop-blur-md bg-white/10 dark:bg-black/10 border border-white/20 dark:border-white/10">
               <Link href="/" className="flex items-center gap-2 group">
                 <div className="relative h-10 w-16 my-3 mx-4 py-0.5">
-                  <Image
-                    src="/uploads/logo.webp"
-                    alt="Aster Medicines Logo"
+                  <AnimatedLogo
                     width={96}
                     height={64}
-                    className="object-contain w-full h-full transition-transform duration-300 group-hover:scale-105"
-                    priority
+                    className="w-full h-full transition-transform duration-300 group-hover:scale-105"
                   />
                 </div>
               </Link>
