@@ -8,7 +8,8 @@ import Image from "next/image";
 
 interface ImageUploadProps {
     value?: string;
-    onChange: (url: string) => void;
+    /** file is the original upload, before the server re-encodes it. */
+    onChange: (url: string, file?: File) => void;
     disabled?: boolean;
     folder?: string;
     onUploadingChange?: (uploading: boolean) => void;
@@ -83,7 +84,7 @@ export function ImageUpload({ value, onChange, disabled, onUploadingChange, fold
 
             const data = await res.json();
             if (data.success && data.images && data.images.length > 0) {
-                onChange(data.images[0]);
+                onChange(data.images[0], file);
                 toast.success("Image uploaded successfully");
             } else {
                 throw new Error("No image URL returned");

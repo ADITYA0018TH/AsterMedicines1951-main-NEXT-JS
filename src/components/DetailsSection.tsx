@@ -15,23 +15,26 @@ import {
 } from "@/components/ui/select";
 import { trackWebsiteEvent } from "@/lib/enquiryAnalytics";
 import { submitContactForm } from "@/services/api";
+import { useLanguage } from "@/context/LanguageContext";
+import { msg } from "@/data/hindi";
 
 const serviceOptions = [
-  "Third Party Manufacturing",
-  "PCD Pharma Franchise",
-  "Government Tender Supply",
-  "Export Inquiry",
+  msg("Third Party Manufacturing"),
+  msg("PCD Pharma Franchise"),
+  msg("Government Tender Supply"),
+  msg("Export Inquiry"),
 ];
 
 const ledgerRows = [
-  { k: "Liquid Injections", v: "OPC Glass Ampoules (1–5 mL)" },
-  { k: "Dry Powder", v: "Sterile Vials (Beta & Non-Beta)" },
-  { k: "Manufacturing Unit", v: "Plot E/4, Industrial Area, Hajipur" },
-  { k: "Registered Office", v: "Govind Mitra Road, Patna 800004" },
+  { k: msg("Liquid Injections"), v: msg("OPC Glass Ampoules (1–5 mL)") },
+  { k: msg("Dry Powder"), v: msg("Sterile Vials (Beta & Non-Beta)") },
+  { k: msg("Manufacturing Unit"), v: msg("Plot E/4, Industrial Area, Hajipur") },
+  { k: msg("Registered Office"), v: msg("Govind Mitra Road, Patna 800004") },
 ];
 
 const DetailsSection = () => {
   const [loading, setLoading] = useState(false);
+  const { tx } = useLanguage();
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -56,7 +59,7 @@ const DetailsSection = () => {
         message: "Please call me about " + formData.service + ".",
       });
       trackWebsiteEvent("generate_lead", { enquiry_type: "enquiry" });
-      toast.success("Callback request received.");
+      toast.success(tx("Callback request received."));
       setFormData({
         name: "",
         email: "",
@@ -65,7 +68,7 @@ const DetailsSection = () => {
       });
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Could not send callback request."
+        error instanceof Error ? error.message : tx("Could not send callback request.")
       );
     } finally {
       setLoading(false);
@@ -83,16 +86,16 @@ const DetailsSection = () => {
           <div className="lg:col-span-6 space-y-8">
             <div className="space-y-4">
               <p className="text-xs font-mono uppercase tracking-[0.22em] text-brand-accent">
-                06 // Procurement &amp; Trade Desk
+                06 // {tx("Procurement & Trade Desk")}
               </p>
               <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-foreground leading-[1.08]">
-                Ready to Scale?{" "}
+                {tx("Ready to Scale?")}{" "}
                 <span className="italic font-normal text-muted-foreground">
-                  Let&apos;s Manufacture Together.
+                  {tx("Let's Manufacture Together.")}
                 </span>
               </h2>
               <p className="text-base text-muted-foreground leading-relaxed max-w-lg">
-                Whether you are commissioning contract injection manufacturing or launching a regional distribution franchise, connect directly with our Patna &amp; Hajipur team.
+                {tx("Whether you are commissioning contract injection manufacturing or launching a regional distribution franchise, connect directly with our Patna & Hajipur team.")}
               </p>
             </div>
 
@@ -104,9 +107,9 @@ const DetailsSection = () => {
                   className="flex flex-col sm:flex-row sm:items-center justify-between py-3.5 gap-1 text-sm"
                 >
                   <span className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
-                    {row.k}
+                    {tx(row.k)}
                   </span>
-                  <span className="font-semibold text-foreground">{row.v}</span>
+                  <span className="font-semibold text-foreground">{tx(row.v)}</span>
                 </div>
               ))}
             </div>
@@ -127,7 +130,7 @@ const DetailsSection = () => {
               </div>
               <div className="flex items-start gap-2.5">
                 <MapPin className="h-4 w-4 text-brand-accent shrink-0 mt-0.5" />
-                <span>Plot No E/4, Industrial Area, Hajipur, Bihar - 844101</span>
+                <span>{tx("Plot No E/4, Industrial Area, Hajipur, Bihar - 844101")}</span>
               </div>
             </div>
           </div>
@@ -137,10 +140,10 @@ const DetailsSection = () => {
             <div className="rounded-[2rem] border border-border bg-background p-7 sm:p-10 shadow-2xl shadow-black/5 dark:shadow-black/50">
               <div className="border-b border-border pb-6 mb-6">
                 <h3 className="font-display text-2xl sm:text-3xl font-bold text-foreground">
-                  Request a Quotation
+                  {tx("Request a Quotation")}
                 </h3>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Receive a direct callback from our Business Development Manager.
+                  {tx("Receive a direct callback from our Business Development Manager.")}
                 </p>
               </div>
 
@@ -150,7 +153,7 @@ const DetailsSection = () => {
                     htmlFor="quote-service"
                     className="text-xs font-mono uppercase tracking-wider text-muted-foreground"
                   >
-                    Enquiry Type
+                    {tx("Enquiry Type")}
                   </Label>
                   <Select
                     value={formData.service}
@@ -167,7 +170,7 @@ const DetailsSection = () => {
                     <SelectContent>
                       {serviceOptions.map(option => (
                         <SelectItem key={option} value={option}>
-                          {option}
+                          {tx(option)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -180,13 +183,13 @@ const DetailsSection = () => {
                       htmlFor="quote-name"
                       className="text-xs font-mono uppercase tracking-wider text-muted-foreground"
                     >
-                      Your Name
+                      {tx("Your Name")}
                     </Label>
                     <Input
                       id="quote-name"
                       type="text"
                       name="name"
-                      placeholder="Full name or firm"
+                      placeholder={tx("Full name or firm")}
                       required
                       value={formData.name}
                       onChange={handleChange}
@@ -198,7 +201,7 @@ const DetailsSection = () => {
                       htmlFor="quote-mobile"
                       className="text-xs font-mono uppercase tracking-wider text-muted-foreground"
                     >
-                      Mobile Number
+                      {tx("Mobile Number")}
                     </Label>
                     <Input
                       id="quote-mobile"
@@ -218,7 +221,7 @@ const DetailsSection = () => {
                     htmlFor="quote-email"
                     className="text-xs font-mono uppercase tracking-wider text-muted-foreground"
                   >
-                    Work Email
+                    {tx("Work Email")}
                   </Label>
                   <Input
                     id="quote-email"
@@ -236,16 +239,16 @@ const DetailsSection = () => {
                   type="submit"
                   size="lg"
                   disabled={loading}
-                  className="w-full h-12 rounded-full bg-brand-accent hover:bg-brand-accent/90 text-white font-semibold text-base shadow-lg shadow-orange-500/20"
+                  className="w-full h-12 rounded-full bg-brand-deep hover:bg-brand-deep/90 text-white font-semibold text-base shadow-lg shadow-orange-500/20"
                 >
                   {loading ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Sending...
+                      {tx("Sending...")}
                     </>
                   ) : (
                     <>
-                      Request Call Back
+                      {tx("Request Call Back")}
                       <ArrowRight className="ml-2 h-4 w-4" />
                     </>
                   )}

@@ -449,7 +449,45 @@ function productRef(product: Product): string {
 // ==========================================================================
 // SINGLE PRODUCT SPECIFICATION SHEET (content poora flow hota hai, kuch cut nahi)
 // ==========================================================================
-async function drawProductSheet(doc: jsPDF, product: Product) {
+/** One pack size listed on the spec sheet. */
+export interface SpecPackSize {
+  /** e.g. "200 mL" or "10 x 2 mL" */
+  label: string;
+  /** Product name for this size, e.g. "Astone TX Syrup 200 mL" */
+  name?: string;
+  /** Site path of this size's page, e.g. "/products/astone-tx/200-ml" */
+  href?: string;
+  /** The size this sheet was downloaded from. */
+  current?: boolean;
+}
+
+export interface ProductSheetOptions {
+  packSizes?: SpecPackSize[];
+}
+
+/** This product's name with its pack size swapped for another size's. */
+function nameForSize(name: string, label: string): string {
+  const sizeAtEnd = /\s*\d+(?:\.\d+)?\s*(ml|l|ltr|g|gm|kg|mg|mcg|tablets?|tabs?|capsules?|caps?|vials?|ampoules?)\.?\s*$/i;
+  return sizeAtEnd.test(name) ? `${name.replace(sizeAtEnd, "")} ${label}` : `${name} (${label})`;
+}
+
+/** Pack sizes for the sheet: the ones passed in, else the product's own pack variants. */
+function sheetPackSizes(product: Product, given?: SpecPackSize[]): SpecPackSize[] {
+  const source: SpecPackSize[] = given?.length
+    ? given
+    : (product.packVariants || []).map((v) => ({ label: v.label, name: v.name }));
+  const seen = new Set<string>();
+  return source
+    .map((s) => ({ ...s, label: decodeHtmlEntities(s.label).trim(), name: decodeHtmlEntities(s.name).trim() }))
+    .filter((s) => {
+      const key = s.label.toLowerCase();
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+}
+
+async function drawProductSheet(doc: jsPDF, product: Product, options: ProductSheetOptions = {}) {
   const firstPage = doc.getNumberOfPages();
   const accent = C.indigo;
   const BOTTOM = 275;
@@ -583,6 +621,72 @@ async function drawProductSheet(doc: jsPDF, product: Product) {
     if (i < facts.length - 1) hline(doc, factX + 6, factX + factW - 6, fy - 0.5, [40, 72, 156]);
   });
   y = heroY + heroH + 8;
+
+  // ---- Pack sizes & storage ----
+  const packSizes = sheetPackSizes(product, options.packSizes);
+  const packing = (product.packagingOptions || []).map((p) => decodeHtmlEntities(p)).filter(Boolean);
+  const strengths = (product.strengthVariants || []).map((p) => decodeHtmlEntities(p)).filter(Boolean);
+  if (packSizes.length > 1 || packing.length || strengths.length) {
+    ensure(30);
+    y = heading(doc, "Pack Sizes & Packing", M, y, accent);
+
+    if (packSizes.length > 1) {
+      const sizeW = 42;
+      const linkW = 30;
+      const nameW = CW - sizeW - linkW;
+      // Table header
+      box(doc, M, y - 1, CW, 7, C.navy, 1.5);
+      type(doc, 6.4, C.gold, "bold");
+      tracked(doc, "PACK SIZE", M + 4, y + 3.6, 0.4);
+      tracked(doc, "PRODUCT", M + sizeW + 2, y + 3.6, 0.4);
+      tracked(doc, "PRODUCT PAGE", RIGHT - 4, y + 3.6, 0.4, "right");
+      y += 7;
+      packSizes.forEach((size, i) => {
+        type(doc, 8.2, C.ink, size.current ? "bold" : "normal");
+        const nameLines: string[] = doc.splitTextToSize(size.name || nameForSize(name, size.label), nameW - 4);
+        const sizeLines: string[] = doc.splitTextToSize(size.label, sizeW - 6);
+        const rowH = Math.max(nameLines.length, sizeLines.length) * 4 + 3.4;
+        if (y + rowH > BOTTOM) newPage();
+        if (size.current) box(doc, M, y, CW, rowH, C.goldSoft);
+        else if (i % 2 === 1) box(doc, M, y, CW, rowH, C.paper);
+        type(doc, 8.2, C.navy, "bold");
+        doc.text(sizeLines, M + 4, y + 4.6, { lineHeightFactor: 1.35 });
+        type(doc, 8.2, C.ink, size.current ? "bold" : "normal");
+        doc.text(nameLines, M + sizeW + 2, y + 4.6, { lineHeightFactor: 1.35 });
+        if (size.current) {
+          type(doc, 6.6, C.amberInk, "bold");
+          doc.text("THIS SHEET", RIGHT - 4, y + 4.6, { align: "right" });
+        } else if (size.href) {
+          const url = /^https?:/i.test(size.href) ? size.href : `${SITE_ORIGIN}${size.href}`;
+          type(doc, 7.4, accent, "bold");
+          doc.text("View online", RIGHT - 4, y + 4.6, { align: "right" });
+          const w = doc.getTextWidth("View online");
+          doc.link(RIGHT - 4 - w, y + 1.4, w, 4.4, { url });
+        }
+        y += rowH;
+        hline(doc, M, RIGHT, y);
+      });
+      y += 5;
+    }
+
+    const rows = [
+      { label: "PACKING", val: packing.join("  |  ") },
+      { label: "STRENGTHS", val: strengths.join("  |  ") },
+    ].filter((r) => r.val);
+    const labelW = 34;
+    for (const r of rows) {
+      type(doc, 8.2, C.ink);
+      const lines: string[] = doc.splitTextToSize(r.val, CW - labelW - 4);
+      const rowH = lines.length * 4.2 + 2.6;
+      ensure(rowH);
+      type(doc, 6.4, accent, "bold");
+      tracked(doc, r.label, M, y + 3.4, 0.4);
+      type(doc, 8.2, C.ink);
+      doc.text(lines, M + labelW, y + 3.4, { lineHeightFactor: 1.4 });
+      y += rowH;
+    }
+    y += 5;
+  }
 
   // ---- Flowing content ----
   const section = (title: string, text: string) => {
@@ -1081,7 +1185,7 @@ function drawCatalogueCover(
   type(doc, 6.8, TOON.sun, "bold");
   tracked(
     doc,
-    "ASTER MEDICINES   *   WHO-GMP CERTIFIED   *   CARE FOR LIFE   *   EST. 1982",
+    "ASTER MEDICINES   *   GMP CERTIFIED   *   CARE FOR LIFE   *   EST. 1982",
     PAGE_W / 2,
     5.6,
     0.35,
@@ -1094,7 +1198,7 @@ function drawCatalogueCover(
   drawVectorLogo(doc, M + 5.5, topY + 2.8, 30.5, false);
 
   // Cheerful 14-point Comic Starburst Seal
-  drawComicStarburst(doc, RIGHT - 16, topY + 11, 13.5, 10.2, TOON.sun, "WHO-GMP", "CERTIFIED!");
+  drawComicStarburst(doc, RIGHT - 16, topY + 11, 13.5, 10.2, TOON.sun, "GMP", "CERTIFIED!");
 
   const edPill = comicButton(doc, RIGHT - 35, topY + 7.5, issueDate.toUpperCase(), {
     align: "right",
@@ -1246,7 +1350,7 @@ function drawCatalogueCover(
   const stripY = catBoxY + catBoxH + 5.5;
   const stripH = Math.max(14, 232.5 - stripY);
   const badgesRow = [
-    { title: "WHO-GMP PLANTS", sub: "Strict QC Batch Testing", fill: TOON.butter },
+    { title: "GMP PLANTS", sub: "Strict QC Batch Testing", fill: TOON.butter },
     { title: "HOSPITAL SUPPLY", sub: "Tender & Bulk Ready", fill: TOON.mint },
     { title: "PCD FRANCHISE", sub: "Pan-India Distribution", fill: TOON.sky },
   ];
@@ -1741,7 +1845,7 @@ async function drawCatalogueProductPage(
   doc.roundedRect(M + 3.5, ay + 2.4, 3.2, ah - 4.8, 1.6, 1.6, "S");
 
   type(doc, 6.4, C.green, "bold");
-  doc.text("WHO-GMP & SCHEDULE M CERTIFIED  *  BATCH COA READY", M + 9, ay + 5.5);
+  doc.text("GMP & SCHEDULE M CERTIFIED  *  BATCH COA READY", M + 9, ay + 5.5);
 
   type(doc, 6.9, TOON.ink, "bold");
   const phoneTxt = COMPANY_CONTACT.phone;
@@ -1777,9 +1881,9 @@ async function drawCatalogueProductPage(
   doc.link(smpBtn.x, smpBtn.y, smpBtn.w, smpBtn.h, { url: sampleUrl });
 }
 
-export async function generateProductPDF(product: Product): Promise<void> {
+export async function generateProductPDF(product: Product, options: ProductSheetOptions = {}): Promise<void> {
   const doc = new jsPDF({ compress: true });
-  await drawProductSheet(doc, product);
+  await drawProductSheet(doc, product, options);
   const cleanFileName = `${(product.slug || product.name)
     .replace(/[^a-zA-Z0-9]/g, "-")
     .toLowerCase()}-specification.pdf`;
@@ -1838,7 +1942,7 @@ function drawCorporateNavPills(doc: jsPDF, pageNum: number, totalPages: number) 
 function drawCorporateFooter(doc: jsPDF, pageNum: number, totalPages: number) {
   hline(doc, M, RIGHT, 282.5, C.rule, 0.35);
   type(doc, 6.8, C.muted);
-  const left = "ASTER MEDICINES PVT. LTD.  |  WHO-GMP ALIGNED MANUFACTURING  |  ";
+  const left = "ASTER MEDICINES PVT. LTD.  |  GMP CERTIFIED MANUFACTURING  |  ";
   doc.text(left, M, 287.5);
   const linkX = M + doc.getTextWidth(left);
   doc.setTextColor(...C.navy);
@@ -2048,7 +2152,7 @@ async function drawCorporateProductPage(
   y += imgBoxH + 6;
 
   // Overview Card
-  const desc = asciiPdfText(realText(product.description) || `${prodName} pharmaceutical preparation formulated under WHO-GMP aligned sterile controls.`);
+  const desc = asciiPdfText(realText(product.description) || `${prodName} pharmaceutical preparation formulated under GMP sterile controls.`);
   box(doc, M, y, CW, 34, C.white, 2.5);
   doc.setDrawColor(...C.rule);
   doc.roundedRect(M, y, CW, 34, 2.5, 2.5, "S");
@@ -2751,7 +2855,7 @@ export async function generateProductCatalogue(
     // Bouncy Running Footer Pill
     comicCard(doc, M, 282.5, CW, 8.6, C.white, { border: 0.5, shadow: 1.2, r: 4.3 });
     type(doc, 6.4, TOON.ink, "bold");
-    const footLeft = "ASTER MEDICINES PVT. LTD.  *  WHO-GMP  *  ";
+    const footLeft = "ASTER MEDICINES PVT. LTD.  *  GMP  *  ";
     doc.text(footLeft, M + 4.5, 287.8);
     const webX = M + 4.5 + doc.getTextWidth(footLeft);
     doc.setTextColor(...TOON.blue);

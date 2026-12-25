@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { v2 as cloudinary } from 'cloudinary';
 import { sanitizeCloudinaryFolder, sanitizeFilenameBase } from '@/lib/inputSecurity';
 import { randomUUID } from 'crypto';
+import { requireAdmin } from '@/lib/adminAuth';
 
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 const MAX_FILES_PER_REQUEST = 10;
@@ -64,6 +65,9 @@ cloudinary.config({
 });
 
 export async function POST(request: Request) {
+  const auth = await requireAdmin();
+  if (auth.response) return auth.response;
+
   try {
     const formData = await request.formData();
     const rawFiles = formData.getAll('images');

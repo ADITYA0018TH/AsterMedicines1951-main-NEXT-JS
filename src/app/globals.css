@@ -15,7 +15,8 @@
     --popover: 0 0% 100%;
     --popover-foreground: 0 0% 0%;
 
-    --primary: 25 100% 50%;
+    /* Deeper orange in light mode so orange text and white-on-orange buttons pass WCAG AA (4.5:1). */
+    --primary: 22 100% 37%;
     /* Vibrant Orange #FF6B00 */
     --primary-foreground: 0 0% 100%;
 
@@ -25,7 +26,8 @@
     --muted: 0 0% 96%;
     --muted-foreground: 0 0% 45%;
 
-    --accent: 25 100% 50%;
+    --accent: 22 100% 37%;
+    --accent-deep: 22 100% 37%;
     /* Vibrant Orange #FF6B00 */
     --accent-foreground: 0 0% 100%;
 
@@ -66,6 +68,8 @@
     --muted-foreground: 0 0% 65%;
 
     --accent: 25 100% 50%;
+    /* Bright orange stays for text on black; white text sits on this deeper shade. */
+    --accent-deep: 22 100% 37%;
     /* Vibrant Orange #FF6B00 */
     --accent-foreground: 0 0% 100%;
 
@@ -314,3 +318,7 @@
     transform: translateX(240%);
   }
 }
+
+/* Wide letter-spacing pulls Devanagari conjuncts and vowel signs apart, so the
+   Hindi version drops the tracking-* utilities. */
+html[lang="hi"] [class*="tracking-"] { letter-spacing: normal; }

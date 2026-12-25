@@ -6,17 +6,26 @@ import { products as staticProducts } from '@/data/products';
 import type { Product as StaticProduct } from '@/data/products';
 import { escapeHtml, isValidObjectId } from '@/lib/inputSecurity';
 import { decodeProductText } from '@/lib/productText';
+import { packHeading } from '@/lib/manufacturing';
+import { rankRelatedProducts, relatedReason } from '@/lib/relatedProducts';
 import {
   extractIdentifierFromProductSegment,
   getLegacyProductSlug,
+  getPackPages,
+  getPackPath,
+  getProductPath,
   getProductSlug,
   normalizeProductRouteSegment,
+  sizeFromName,
   slugifyProductName,
 } from '@/lib/productSlug';
 
 type ProductRecord = {
   carton?: Product['carton'];
+  container?: Product['container'];
   packVariants?: Product['packVariants'];
+  sizeGroup?: string;
+  packLabel?: string;
   _id: { toString(): string };
   slug?: string;
   name: string;
@@ -56,15 +65,20 @@ function buildProduct(product: ProductRecord, slug: string): Product {
   return {
     id: product._id.toString(),
     carton: product.carton,
+    container: product.container,
     packVariants: Array.isArray(product.packVariants)
       ? product.packVariants.map(variant => ({
+          ...(variant.name ? { name: variant.name } : {}),
           label: variant.label,
           ...(variant.price !== undefined ? { price: variant.price } : {}),
           ...(variant.stock !== undefined ? { stock: variant.stock } : {}),
           images: Array.isArray(variant.images) ? variant.images : [],
           ...(variant.carton !== undefined ? { carton: variant.carton } : {}),
+          ...(variant.container !== undefined ? { container: variant.container } : {}),
         }))
       : [],
+    ...(product.sizeGroup ? { sizeGroup: product.sizeGroup } : {}),
+    ...(product.packLabel ? { packLabel: product.packLabel } : {}),
     slug,
     name: product.name,
     description: product.description,
@@ -313,9 +327,6 @@ export async function getProduct(id: string): Promise<Product | null> {
   }
 
   const staticMatch = findStaticProduct(routeSegment);
-  if (staticMatch) {
-    return staticMatch;
-  }
 
   try {
     await connectDB();
@@ -323,6 +334,19 @@ export async function getProduct(id: string): Promise<Product | null> {
     const slugProduct = await ProductModel.findOne({ slug: routeSegment });
     if (slugProduct) {
       return transformProduct(toProductRecord(slugProduct));
+    }
+
+    // The built-in catalogue is a fallback for when the database is down. Its old
+    // URLs (e.g. /products/aster-ad-vitamin-baby-massage-oil-340ml) took the plain
+    // slugs, so the database copies were saved with "-2". When the database has the
+    // same product, serve that one: the page then redirects to its own URL.
+    if (staticMatch) {
+      const dbCopy = await ProductModel.findOne({ name: staticMatch.name });
+      if (dbCopy) {
+        const record = toProductRecord(dbCopy);
+        return buildProduct(record, await ensureDbProductSlug(record));
+      }
+      return staticMatch;
     }
 
     const directObjectId = isValidObjectId(routeSegment) ? routeSegment : null;
@@ -364,6 +388,7 @@ export async function getProduct(id: string): Promise<Product | null> {
     return buildProduct(slugMatchedRecord, slug);
   } catch (error) {
     console.error('Error in getProduct:', error);
+    if (staticMatch) return staticMatch;
     throw error;
   }
 }
@@ -377,56 +402,74 @@ export async function getProductCategoryFilter(category: string) {
   return { $in: [label, ...stored.filter(value => value !== label && decodeProductText(value) === label)] };
 }
 
-export async function getRelatedProducts(category: string, currentProductId: string, limit: number = 4): Promise<Product[]> {
-  // Get related from static data
-  const staticRelated = staticProducts
-    .filter(p => p.category === category && p.id.toString() !== currentProductId)
-    .slice(0, limit)
-    .map(transformStaticProduct);
+export type RelatedProduct = Product & {
+  /** Why it is listed, e.g. "Also contains Ondansetron". */
+  relatedBy: string;
+};
+
+/**
+ * Up to `limit` other products that share a molecule with `product` (ranked
+ * first) or its category. Its own linked sizes are left out, as the page lists them.
+ */
+export async function getRelatedProducts(product: Product, limit: number = 4): Promise<RelatedProduct[]> {
+  const current = {
+    id: product.id,
+    name: product.name,
+    category: product.category,
+    composition: product.composition,
+    sizeGroup: product.sizeGroup,
+  };
+  const staticCandidates = staticProducts.map(item => ({
+    id: item.id.toString(),
+    name: item.name,
+    category: item.category,
+    composition: item.composition,
+    load: async () => transformStaticProduct(item),
+  }));
+  const pick = async (candidates: typeof staticCandidates) =>
+    Promise.all(rankRelatedProducts(current, candidates, limit).map(async match => ({
+      ...(await match.product.load()),
+      relatedBy: relatedReason(match, product.category),
+    })));
 
   try {
     await connectDB();
-    const query: Record<string, unknown> = { category: await getProductCategoryFilter(category) };
-    if (isValidObjectId(currentProductId)) {
-      query._id = { $ne: new mongoose.Types.ObjectId(currentProductId) };
-    }
+    const records = await ProductModel.find(
+      {},
+      '_id name slug description category composition sizeGroup images price stock strengthVariants isQualityAssured isGmpCertified isWhoApproved',
+    ).sort({ createdAt: -1 });
 
-    const products = await ProductModel.find({
-      ...query,
-    }).limit(limit);
+    const dbCandidates = records.map(toProductRecord).map(record => ({
+      id: record._id.toString(),
+      name: record.name,
+      category: record.category,
+      composition: record.composition,
+      sizeGroup: record.sizeGroup,
+      load: async (): Promise<Product> => ({
+        id: record._id.toString(),
+        slug: await ensureDbProductSlug(record),
+        name: record.name,
+        description: record.description,
+        category: record.category,
+        dosage: record.strengthVariants?.join(', ') || '',
+        features: [], // Minimal data for card
+        images: record.images,
+        price: record.price,
+        availability: record.stock && record.stock > 0 ? 'In Stock' : 'Out of Stock',
+        isQualityAssured: record.isQualityAssured,
+        isGmpCertified: record.isGmpCertified,
+        isWhoApproved: record.isWhoApproved,
+      }),
+    }));
 
-    const dbRelated = await Promise.all(
-      products.map(async (product) => {
-        const record = toProductRecord(product);
-        const slug = await ensureDbProductSlug(record);
-
-        return {
-          id: record._id.toString(),
-          slug,
-          name: record.name,
-          description: record.description,
-          category: record.category,
-          dosage: product.strengthVariants?.join(', ') || '',
-          features: [], // Minimal data for card
-          images: record.images,
-          price: record.price,
-          availability: record.stock && record.stock > 0 ? 'In Stock' : 'Out of Stock',
-          isQualityAssured: record.isQualityAssured,
-          isGmpCertified: record.isGmpCertified,
-          isWhoApproved: record.isWhoApproved,
-        } as Product;
-      })
-    );
-
-    // Combine and limit
-    return [...staticRelated, ...dbRelated].slice(0, limit);
+    return await pick(dbCandidates.length ? dbCandidates : staticCandidates);
   } catch (error) {
     console.error('Error in getRelatedProducts:', error);
-    return staticRelated;
+    return pick(staticCandidates);
   }
 }
 
-export async function getAllProducts(): Promise<{ id: string; name: string; slug: string; updatedAt?: Date }[]> {
+export async function getAllProducts(): Promise<{ id: string; name: string; slug: string; updatedAt?: Date; packLabels?: string[] }[]> {
   const staticIds = staticProducts.map(p => ({
     id: p.id.toString(),
     name: p.name,
@@ -435,7 +478,7 @@ export async function getAllProducts(): Promise<{ id: string; name: string; slug
 
   try {
     await connectDB();
-    const products = await ProductModel.find({}, '_id name slug updatedAt');
+    const products = await ProductModel.find({}, '_id name slug updatedAt packVariants.label');
     const dbIds = await Promise.all(
       products.map(async (product) => {
         const record = toProductRecord(product);
@@ -446,11 +489,12 @@ export async function getAllProducts(): Promise<{ id: string; name: string; slug
           name: record.name,
           slug,
           updatedAt: record.updatedAt ? new Date(record.updatedAt) : undefined,
+          packLabels: (record.packVariants || []).map(pack => pack.label).filter(Boolean),
         };
       })
     );
 
-    return [...staticIds, ...dbIds];
+    return dbIds.length ? dbIds : staticIds;
   } catch (error) {
     console.error('Error in getAllProducts:', error);
     return staticIds;
@@ -482,9 +526,56 @@ export async function getAllProductsFull(): Promise<Product[]> {
       })
     );
 
-    return [...staticFull, ...dbFull];
+    return dbFull.length ? dbFull : staticFull;
   } catch (error) {
     console.error('Error in getAllProductsFull:', error);
     return staticFull;
   }
+}
+
+/** Separate products linked as other sizes of this product, this one included, smallest first. */
+export async function getLinkedSizes(product: Product): Promise<{ id: string; label: string; href: string }[]> {
+  if (!product.sizeGroup) return [];
+  try {
+    await connectDB();
+    const members = await ProductModel.find({ sizeGroup: product.sizeGroup }, '_id name slug packLabel');
+    if (members.length < 2) return [];
+    return members
+      .map(member => {
+        const record = toProductRecord(member);
+        return {
+          id: record._id.toString(),
+          label: record.packLabel?.trim() || sizeFromName(record.name) || record.name,
+          href: getProductPath({ name: record.name, slug: record.slug }),
+        };
+      })
+      .sort((a, b) => (parseFloat(a.label) || Infinity) - (parseFloat(b.label) || Infinity) || a.label.localeCompare(b.label));
+  } catch (error) {
+    console.error('Error loading linked sizes:', error);
+    return [];
+  }
+}
+
+/**
+ * Catalogue cards: each product, followed by one card per packing that has its
+ * own page, so every size can be found and opened from the catalogue.
+ */
+export function withPackCards(products: Product[]): Product[] {
+  return products.flatMap(product => [
+    product,
+    ...getPackPages(product.packVariants).map(({ pack, slug }) => ({
+      ...product,
+      id: `${product.id}-${slug}`,
+      path: getPackPath(product, pack),
+      name: packHeading(product, pack),
+      images: pack.images?.length ? pack.images : product.images,
+      ...(pack.carton !== undefined ? { carton: pack.carton } : {}),
+      ...(pack.container !== undefined ? { container: pack.container } : {}),
+      ...(pack.price !== undefined ? { price: pack.price } : {}),
+      ...(pack.stock !== undefined
+        ? { stock: pack.stock, availability: pack.stock > 0 ? 'In Stock' : 'Out of Stock' }
+        : {}),
+      packVariants: [],
+    })),
+  ]);
 }

@@ -12,61 +12,64 @@ import {
   Truck,
   Users,
 } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
+import { msg } from "@/data/hindi";
 
 const features = [
   {
     num: "01",
-    title: "Cost-Effective Manufacturing",
+    title: msg("Cost-Effective Manufacturing"),
     description:
-      "Reduce capital expenditure with dependable end-to-end contract manufacturing and competitive bulk pricing on injection runs.",
+      msg("Reduce capital expenditure with dependable end-to-end contract manufacturing and competitive bulk pricing on injection runs."),
     icon: Coins,
     href: "/manufacturing/third-party-injections",
-    cta: "Contract terms",
+    cta: msg("Contract terms"),
   },
   {
     num: "02",
-    title: "Regulatory & Tender Support",
+    title: msg("Regulatory & Tender Support"),
     description:
-      "Complete backing for COPP, WHO-GMP documentation, stability data, and institutional tender dossiers.",
+      msg("Complete backing for COPP, GMP documentation, stability data, and institutional tender dossiers."),
     icon: FileText,
     href: "/contact?manufacturing=hajipur#contact-form",
-    cta: "Request docs",
+    cta: msg("Request docs"),
   },
   {
     num: "03",
-    title: "PAN-India Supply Network",
+    title: msg("PAN-India Supply Network"),
     description:
-      "Fast dispatch logistics serving Bihar, Jharkhand, West Bengal, Uttar Pradesh, and major state medical corporations.",
+      msg("Fast dispatch logistics serving Bihar, Jharkhand, West Bengal, Uttar Pradesh, and major state medical corporations."),
     icon: Truck,
   },
   {
     num: "04",
-    title: "Scalable Ampoule & Vial Capacity",
+    title: msg("Scalable Ampoule & Vial Capacity"),
     description:
-      "Automated sterile filling lines built to fulfill large hospital tenders and urgent seasonal demand.",
+      msg("Automated sterile filling lines built to fulfill large hospital tenders and urgent seasonal demand."),
     icon: TrendingUp,
     href: "/products",
-    cta: "View SKUs",
+    cta: msg("View SKUs"),
   },
   {
     num: "05",
-    title: "Pharma-Grade Packaging",
+    title: msg("Pharma-Grade Packaging"),
     description:
-      "Tamper-evident flip-off seals, OPC ampoule cutting rings, and humidity-protective unit cartons.",
+      msg("Tamper-evident flip-off seals, OPC ampoule cutting rings, and humidity-protective unit cartons."),
     icon: PackageCheck,
   },
   {
     num: "06",
-    title: "PCD Franchise Enablement",
+    title: msg("PCD Franchise Enablement"),
     description:
-      "Exclusive regional monopoly support, visual aids, and practical minimum order quantities for distribution partners.",
+      msg("Exclusive regional monopoly support, visual aids, and practical minimum order quantities for distribution partners."),
     icon: Users,
     href: "/contact#contact-form",
-    cta: "Start franchise",
+    cta: msg("Start franchise"),
   },
 ];
 
 const Features = () => {
+  const { tx } = useLanguage();
   return (
     <section
       id="why-choose-us"
@@ -76,17 +79,17 @@ const Features = () => {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14">
           <div className="max-w-2xl space-y-3">
             <p className="text-xs font-mono uppercase tracking-[0.22em] text-brand-accent">
-              04 // Partner Advantage
+              04 // {tx("Partner Advantage")}
             </p>
             <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-foreground leading-[1.08]">
-              Your Growth.{" "}
+              {tx("Your Growth.")}{" "}
               <span className="italic font-normal text-brand-accent">
-                Our Infrastructure.
+                {tx("Our Infrastructure.")}
               </span>
             </h2>
           </div>
           <p className="max-w-md text-sm sm:text-base text-muted-foreground">
-            We handle aseptic manufacturing, QA compliance, and packaging logistics so your brand scales with confidence.
+            {tx("We handle aseptic manufacturing, QA compliance, and packaging logistics so your brand scales with confidence.")}
           </p>
         </div>
 
@@ -115,10 +118,10 @@ const Features = () => {
 
                   <div className="space-y-2">
                     <h3 className="font-display text-xl sm:text-2xl font-bold text-foreground">
-                      {feature.title}
+                      {tx(feature.title)}
                     </h3>
                     <p className="text-sm text-muted-foreground leading-relaxed">
-                      {feature.description}
+                      {tx(feature.description)}
                     </p>
                   </div>
                 </div>
@@ -129,14 +132,14 @@ const Features = () => {
                       href={feature.href}
                       className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider font-semibold text-foreground group-hover:text-brand-accent transition-colors"
                     >
-                      <span>{feature.cta}</span>
+                      <span>{tx(feature.cta)}</span>
                       <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
                     </Link>
                   </div>
                 ) : (
                   <div className="mt-6 pt-4 border-t border-border/60">
                     <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground/70">
-                      Aster Quality Standard
+                      {tx("Aster Quality Standard")}
                     </span>
                   </div>
                 )}

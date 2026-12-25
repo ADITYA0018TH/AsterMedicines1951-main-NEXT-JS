@@ -1,11 +1,15 @@
 import mongoose, { Document, Schema } from 'mongoose';
 import { cartonFaces, type ProductCarton } from '@/data/productCartons';
+import { containerFills, containerGlasses, containerKinds, type ProductContainer } from '@/data/productContainers';
 import type { ProductPackVariant } from '@/types/product';
 import { decodeProductText } from '@/lib/productText';
 
 export interface IProduct extends Document {
   carton?: ProductCarton | null;
+  container?: ProductContainer | null;
   packVariants?: ProductPackVariant[];
+  sizeGroup?: string;
+  packLabel?: string;
   slug?: string;
   name: string;
   description: string;
@@ -42,12 +46,28 @@ const cartonSubSchema = new Schema({
   faces: Object.fromEntries(cartonFaces.map(face => [face, { type: String, required: face === 'front' }])),
 }, { _id: false });
 
+const containerSubSchema = new Schema({
+  kind: { type: String, enum: containerKinds, required: true },
+  sizeMl: { type: Number, required: true, min: 0.1 },
+  diameterMm: { type: Number, min: 3 },
+  heightMm: { type: Number, min: 10 },
+  glass: { type: String, enum: containerGlasses },
+  fill: { type: String, enum: containerFills },
+  accentColor: String,
+  label: { type: String, required: true },
+  labelWidthMm: { type: Number, min: 1 },
+  labelHeightMm: { type: Number, min: 1 },
+  packLabel: String,
+}, { _id: false });
+
 const packVariantSubSchema = new Schema({
+  name: { type: String, trim: true },
   label: { type: String, required: true, trim: true },
   price: { type: Number, min: 0 },
   stock: { type: Number, min: 0 },
   images: { type: [String], default: [] },
   carton: { type: cartonSubSchema, default: undefined },
+  container: { type: containerSubSchema, default: undefined },
 }, { _id: false });
 
 const ProductSchema: Schema = new Schema({
@@ -55,10 +75,16 @@ const ProductSchema: Schema = new Schema({
     type: cartonSubSchema,
     default: undefined,
   },
+  container: {
+    type: containerSubSchema,
+    default: undefined,
+  },
   packVariants: {
     type: [packVariantSubSchema],
     default: [],
   },
+  sizeGroup: { type: String, index: true },
+  packLabel: { type: String, trim: true },
   slug: {
     type: String,
     required: false,

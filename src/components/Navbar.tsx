@@ -1,7 +1,6 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, type CSSProperties } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion"; // Removed AnimatePresence as it was used for the old menu
 import {
@@ -11,16 +10,38 @@ import {
   Mail,
   BookOpen
 } from "lucide-react"; // Added icons for the bottom bar
+import AnimatedLogo from "./AnimatedLogo";
 import ThemeToggle from "./ThemeToggle";
+import { useLanguage } from "@/context/LanguageContext";
 import GlassSurface from "@/components/ui/GlassSurface";
 import { cn } from "@/lib/utils";
+import { useBackdropTones, type BackdropTone } from "@/hooks/use-backdrop-tone";
+
+// Orange that stays readable on the backdrop: the brighter one on dark, the deeper one on light.
+const accentFor = (tone: BackdropTone | null): CSSProperties | undefined =>
+  tone ? ({ "--accent": tone === "dark" ? "25 100% 50%" : "22 100% 37%" } as CSSProperties) : undefined;
 
 const Navbar = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   // Removed isMobileMenuOpen state as it is no longer needed
   const pathname = usePathname();
+  const { tx } = useLanguage();
   const [hoveredLink, setHoveredLink] = useState<string | null>(null);
   const [isDesktop, setIsDesktop] = useState(false);
+
+  // The navbars are see-through, so pick text colour from whatever is painted behind them.
+  const desktopLinksRef = useRef<HTMLDivElement>(null);
+  const mobileBarRef = useRef<HTMLDivElement>(null);
+  const desktopTones = useBackdropTones(desktopLinksRef, "[data-nav-item]", [pathname, isDesktop]);
+  const mobileTones = useBackdropTones(mobileBarRef, "[data-nav-item]", [pathname, isDesktop]);
+  const textFor = (tone: BackdropTone | null | undefined) =>
+    tone === "dark" ? "text-white" : tone === "light" ? "text-black" : "text-black dark:text-white";
+  // Active label: bright orange only on dark backdrops; on light ones the deeper brand
+  // orange keeps the 10px label readable (WCAG AA 4.5:1).
+  const activeFor = (tone: BackdropTone | null | undefined) =>
+    tone === "dark" ? "text-[#FE5C02]" : tone === "light" ? "text-[#BD4500]" : "text-[#BD4500] dark:text-[#FE5C02]";
+  const mutedFor = (tone: BackdropTone | null | undefined) =>
+    tone === "dark" ? "text-gray-300" : tone === "light" ? "text-gray-600" : "text-gray-500 dark:text-gray-400";
 
   useEffect(() => {
     const handleScroll = () => {
@@ -76,13 +97,10 @@ const Navbar = () => {
             >
               <Link href="/" className="flex items-center gap-2 group">
                 <div className="relative h-14 w-20">
-                  <Image
-                    src="/uploads/logo.webp"
-                    alt="Aster Medicines Logo"
+                  <AnimatedLogo
                     width={80}
                     height={56}
-                    className="object-contain w-full h-full transition-transform duration-300 group-hover:scale-105"
-                    priority
+                    className="w-full h-full transition-transform duration-300 group-hover:scale-105"
                   />
                 </div>
               </Link>
@@ -91,13 +109,10 @@ const Navbar = () => {
             <div className="px-0 py-0 transition-all duration-300 rounded-full backdrop-blur-md bg-white/10 dark:bg-black/10 border border-white/20 dark:border-white/10">
               <Link href="/" className="flex items-center gap-2 group">
                 <div className="relative h-10 w-16 my-3 mx-4 py-0.5">
-                  <Image
-                    src="/uploads/logo.webp"
-                    alt="Aster Medicines Logo"
+                  <AnimatedLogo
                     width={96}
                     height={64}
-                    className="object-contain w-full h-full transition-transform duration-300 group-hover:scale-105"
-                    priority
+                    className="w-full h-full transition-transform duration-300 group-hover:scale-105"
                   />
                 </div>
               </Link>
@@ -117,8 +132,12 @@ const Navbar = () => {
             className="hidden md:flex flex-1 px-6 py-2 items-center justify-center gap-8 transition-all duration-300"
             id="navbar-content-surface"
           >
-            <div className="flex items-center space-x-8 relative" onMouseLeave={() => setHoveredLink(null)}>
-              {navLinks.map((link) => (
+            <div
+              ref={desktopLinksRef}
+              className="flex items-center space-x-8 relative"
+              onMouseLeave={() => setHoveredLink(null)}
+            >
+              {navLinks.map((link, i) => (
                 <Link
                   key={link.name}
                   href={link.href}
@@ -126,7 +145,10 @@ const Navbar = () => {
                   onMouseEnter={() => setHoveredLink(link.href)}
                 >
                   <div
-                    className={`relative inline-flex items-center justify-center px-4 py-2 text-sm font-medium transition-colors hover:text-brand-accent dark:hover:text-brand-accent ${pathname === link.href ? "text-brand-accent" : "text-black dark:text-white"
+                    data-nav-item
+                    data-backdrop={desktopTones[i] ?? undefined}
+                    style={accentFor(desktopTones[i])}
+                    className={`relative inline-flex items-center justify-center px-4 py-2 text-sm font-medium transition-colors hover:text-brand-accent dark:hover:text-brand-accent ${pathname === link.href ? "text-brand-accent" : textFor(desktopTones[i])
                       }`}
                   >
                     {pathname === link.href && isDesktop && (
@@ -165,7 +187,7 @@ const Navbar = () => {
                         />
                       </motion.div>
                     )}
-                    {link.name}
+                    {tx(link.name)}
                   </div>
                 </Link>
               ))}
@@ -177,7 +199,10 @@ const Navbar = () => {
       </motion.nav>
 
       {/* --- NEW: MOBILE BOTTOM NAVIGATION (Transparent) --- */}
-      <div className="md:hidden fixed bottom-6 left-0 right-0 z-50 px-4">
+      <div
+        ref={mobileBarRef}
+        className="md:hidden fixed bottom-6 left-0 right-0 z-50 px-4"
+      >
         <GlassSurface
           width="100%"
           height="auto"
@@ -187,7 +212,7 @@ const Navbar = () => {
           blur={15}                 // Frosted effect
           className="flex items-center justify-between px-2 py-3 shadow-lg"
         >
-          {navLinks.map((link) => {
+          {navLinks.map((link, i) => {
             const isActive = pathname === link.href;
             const Icon = link.icon;
 
@@ -203,14 +228,18 @@ const Navbar = () => {
                     scale: isActive ? 1.1 : 1,
                     y: isActive ? -4 : 0
                   }}
+                  data-nav-item
+                  data-backdrop={mobileTones[i] ?? undefined}
                   className={cn(
                     "flex flex-col items-center transition-colors duration-300",
-                    isActive ? "text-[#FE5C02]" : "text-gray-500 dark:text-gray-400"
+                    isActive
+                      ? activeFor(mobileTones[i])
+                      : mutedFor(mobileTones[i])
                   )}
                 >
                   <Icon className="w-6 h-6 stroke-[1.5]" />
-                  <span className="text-[10px] font-bold uppercase tracking-tighter opacity-80">
-                    {link.name}
+                  <span className="text-[10px] font-bold uppercase tracking-tighter">
+                    {tx(link.name)}
                   </span>
                 </motion.div>
 
@@ -226,7 +255,12 @@ const Navbar = () => {
           })}
 
           {/* Vertical Divider */}
-          <div className="h-8 w-[1px] bg-black/10 dark:bg-white/10 mx-1" />
+          <div
+            className={cn(
+              "h-8 w-[1px] mx-1",
+              mobileTones[2] === "dark" ? "bg-white/15" : mobileTones[2] === "light" ? "bg-black/10" : "bg-black/10 dark:bg-white/10"
+            )}
+          />
 
           {/* Theme Toggle in Bottom Bar */}
           <div className="flex-1 flex justify-center">

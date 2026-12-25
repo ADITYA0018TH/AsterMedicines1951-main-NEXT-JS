@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Playfair_Display, Roboto_Slab, Saira_Stencil_One } from "next/font/google";
+import { Inter, Noto_Sans_Devanagari, Playfair_Display, Roboto_Slab, Saira_Stencil_One } from "next/font/google";
 import "./globals.css";
 import Providers from "@/components/Providers";
 import { siteName, siteUrl } from "@/lib/pageMetadata";
@@ -23,6 +23,14 @@ const robotoSlab = Roboto_Slab({
   subsets: ["latin"],
   variable: "--font-roboto-slab",
   display: "swap",
+});
+
+// Hindi text. Not preloaded: the browser fetches it only when Devanagari appears on the page.
+const devanagari = Noto_Sans_Devanagari({
+  subsets: ["devanagari"],
+  variable: "--font-devanagari",
+  display: "swap",
+  preload: false,
 });
 
 const sairaStencil = Saira_Stencil_One({
@@ -94,7 +102,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${playfair.variable} ${robotoSlab.variable} ${sairaStencil.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${playfair.variable} ${robotoSlab.variable} ${sairaStencil.variable} ${devanagari.variable}`}>
       <body suppressHydrationWarning>
         <GoogleAnalytics />
         <Providers>

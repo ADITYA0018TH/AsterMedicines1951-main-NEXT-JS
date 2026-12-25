@@ -2,13 +2,14 @@ import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { getProductPath } from '@/lib/productSlug';
 import connectDB from '@/lib/db';
+import { requireAdmin } from '@/lib/adminAuth';
 import Product from '@/models/Product';
 import { generateUniqueProductSlug, getProduct } from '@/lib/products';
 import { logAudit } from '@/lib/audit';
 import { getClientIp } from '@/lib/rateLimit';
 import { z } from 'zod';
 import { requiredProductText, optionalProductText } from '@/lib/productText';
-import { cartonSchema, packVariantsSchema } from '@/lib/cartonSchema';
+import { cartonSchema, containerSchema, packVariantsSchema } from '@/lib/cartonSchema';
 import {
   isValidObjectId,
   sanitizeAssetPath,
@@ -28,6 +29,7 @@ const productImageSchema = z.string().min(1).max(2048).transform((value) => {
 
 const productUpdateSchema = z.object({
   carton: cartonSchema,
+  container: containerSchema,
   packVariants: packVariantsSchema.optional(),
   name: requiredProductText(200).optional(),
   description: requiredProductText(5000).optional(),
@@ -74,6 +76,9 @@ export async function PUT(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const auth = await requireAdmin();
+  if (auth.response) return auth.response;
+
   try {
     await connectDB();
     const { id } = await params;
@@ -101,6 +106,10 @@ export async function PUT(
     }
 
     const unset: Record<string, 1> = {};
+    // Fields the request left out stay as they are.
+    for (const [field, value] of Object.entries(updatePayload)) {
+      if (value === undefined && !Object.hasOwn(body, field)) delete updatePayload[field];
+    }
     for (const field of ["storageConditions", "shelfLife"]) {
       if (Object.hasOwn(body, field) && updatePayload[field] === undefined) {
         delete updatePayload[field];
@@ -119,6 +128,9 @@ export async function PUT(
     }
 
     revalidatePath(getProductPath({ name: updatedProduct.name, slug: updatedProduct.slug }));
+    // The catalogue and homepage are cached pages built from the product list.
+    revalidatePath('/products');
+    revalidatePath('/');
 
     await logAudit({
       action: 'product.update',
@@ -141,6 +153,9 @@ export async function DELETE(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const auth = await requireAdmin();
+  if (auth.response) return auth.response;
+
   try {
     await connectDB();
     const { id } = await params;
@@ -164,6 +179,8 @@ export async function DELETE(
       ip: getClientIp(request),
     });
 
+    revalidatePath('/products');
+    revalidatePath('/');
     return NextResponse.json({ message: 'Product deleted successfully' });
   } catch (error) {
     console.error('Error deleting product:', error);

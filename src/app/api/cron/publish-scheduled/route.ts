@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'crypto';
 import { NextResponse } from 'next/server';
 import connectDB from '@/lib/db';
 import BlogPost from '@/models/BlogPost';
@@ -10,15 +11,23 @@ import BlogPost from '@/models/BlogPost';
  *   - cron-job.org (free)
  *   - GitHub Actions schedule
  *
- * Protect with CRON_SECRET env var so only your cron service can trigger it.
+ * Requires CRON_SECRET: send it as `Authorization: Bearer <CRON_SECRET>` (what
+ * Vercel Cron sends) or an `x-cron-secret` header. Without CRON_SECRET set the
+ * endpoint refuses to run.
  *
  * Example vercel.json:
  *   "crons": [{ "path": "/api/cron/publish-scheduled", "schedule": "0,10,20,30,40,50 * * * *" }]
  */
 export async function GET(request: Request) {
-  const secret = request.headers.get('x-cron-secret') || new URL(request.url).searchParams.get('secret');
-
-  if (process.env.CRON_SECRET && secret !== process.env.CRON_SECRET) {
+  const expected = process.env.CRON_SECRET;
+  if (!expected) {
+    return NextResponse.json({ message: 'CRON_SECRET is not set' }, { status: 503 });
+  }
+  const header = request.headers.get('authorization') || '';
+  const given = header.startsWith('Bearer ') ? header.slice(7) : request.headers.get('x-cron-secret') || '';
+  const a = Buffer.from(given);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) {
     return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
   }
 

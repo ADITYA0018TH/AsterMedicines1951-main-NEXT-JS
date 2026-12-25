@@ -8,9 +8,11 @@ import { Button } from "@/components/ui/button";
 import { products } from "@/data/products";
 import { findSimilarProducts, FuzzyMatchResult } from "@/lib/fuzzyMatch";
 import { getProductPath } from "@/lib/productSlug";
+import { useLanguage } from "@/context/LanguageContext";
 
 const NotFound = () => {
     const pathname = usePathname();
+    const { tx } = useLanguage();
     const [suggestions, setSuggestions] = useState<FuzzyMatchResult | null>(null);
 
     // Extract potential product slug from pathname
@@ -60,13 +62,13 @@ const NotFound = () => {
                 </div>
 
                 <h2 className="text-2xl md:text-4xl font-bold mb-4 font-display">
-                    {isProductRoute ? "Product Not Found" : "Out of Stock?"}
+                    {isProductRoute ? tx("Product Not Found") : tx("Out of Stock?")}
                 </h2>
 
                 <p className="text-lg text-muted-foreground mb-6 max-w-md mx-auto leading-relaxed">
                     {isProductRoute 
-                        ? "We couldn't find the product you're looking for. It may have been discontinued or moved."
-                        : "The page you are looking for seems to have been discontinued or moved."
+                        ? tx("We couldn't find the product you're looking for. It may have been discontinued or moved.")
+                        : tx("The page you are looking for seems to have been discontinued or moved.")
                     }
                 </p>
 
@@ -74,7 +76,7 @@ const NotFound = () => {
                 {hasSuggestions && (
                     <div className="mb-10 animate-in fade-in slide-in-from-bottom-4 duration-700">
                         <p className="text-sm text-muted-foreground mb-4 font-medium">
-                            Did you mean one of these products?
+                            {tx("Did you mean one of these products?")}
                         </p>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-lg mx-auto">
                             {suggestions.exactMatch && (
@@ -119,21 +121,21 @@ const NotFound = () => {
                     <Link href="/">
                         <Button size="lg" className="rounded-full bg-foreground text-background hover:bg-foreground/90 font-semibold gap-2 px-8">
                             <Home className="w-4 h-4" />
-                            Return Home
+                            {tx("Return Home")}
                         </Button>
                     </Link>
 
                     <Link href="/products">
                         <Button size="lg" variant="outline" className="rounded-full border-border hover:bg-secondary gap-2 px-8">
                             <Search className="w-4 h-4" />
-                            Browse Products
+                            {tx("Browse Products")}
                         </Button>
                     </Link>
                 </div>
 
                 {/* Footer Help Link */}
                 <div className="mt-12 text-sm text-muted-foreground animate-in fade-in slide-in-from-bottom-8 duration-700 delay-300">
-                    Need urgent assistance? <Link href="/contact" className="text-orange-500 hover:underline font-medium inline-flex items-center gap-1">Contact Support <Mail className="w-3 h-3" /></Link>
+                    {tx("Need urgent assistance?")} <Link href="/contact" className="text-orange-500 hover:underline font-medium inline-flex items-center gap-1">{tx("Contact Support")} <Mail className="w-3 h-3" /></Link>
                 </div>
             </div>
         </div>

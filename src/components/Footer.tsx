@@ -1,12 +1,13 @@
 "use client"
 
 import { motion, useScroll, useTransform, AnimatePresence } from "framer-motion"
-import { Facebook, Instagram, Linkedin, Twitter, Youtube, ArrowUp, Heart, MapPin, Phone, Mail, Globe, Check, ChevronUp } from "lucide-react"
+import { Facebook, Instagram, Linkedin, Twitter, Youtube, ArrowUp, Heart, MapPin, Phone, Mail, Globe, Check, ChevronUp, ShieldCheck } from "lucide-react"
 import { useRef, useState } from "react"
 import Link from "next/link"
 import { registeredOffice, factoryAddress } from "@/data/companyLocations";
 import { useSettings } from "@/context/SettingsContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { isCertificateValid, isoCertificate } from "@/data/certifications";
 
 interface FooterProps {
   setCursorVariant?: (variant: "default" | "text" | string) => void
@@ -28,12 +29,12 @@ export default function Footer({ setCursorVariant = () => { } }: FooterProps) {
     rows.push({ label: /^accounts@/i.test(email) ? "accounts" : role!, value: email, href: "mailto:" + email });
   }
 
-  const { language, setLanguage, t } = useLanguage();
+  const { language, setLanguage, t, tx } = useLanguage();
   const [isLangOpen, setIsLangOpen] = useState(false)
 
   const languages = [
-    { code: "en", label: "English", flag: "🇺🇸" },
-    { code: "hi", label: "Hindi", flag: "🇮🇳" }
+    { code: "en", label: "English", flag: "🇬🇧" },
+    { code: "hi", label: "हिंदी", flag: "🇮🇳" }
   ]
 
   const socialLinks = [
@@ -44,13 +45,17 @@ export default function Footer({ setCursorVariant = () => { } }: FooterProps) {
     { icon: Youtube, href: settings.social.youtube, label: "Youtube" },
   ].filter(link => link.href); // Only show links that are set
 
-  const navLinks: Array<{ label: string; href: string; translate?: boolean }> = [
+  const isoValid = isCertificateValid(isoCertificate)
+
+  const navLinks: Array<{ label: string; href: string }> = [
     { label: "Home", href: "/" },
     { label: "About Us", href: "/about" },
     { label: "Products", href: "/products" },
     { label: "Blog", href: "/blog" },
-    { label: "Batch & Quality Check", href: "/product-issues", translate: false },
+    { label: "Batch & Quality Check", href: "/product-issues" },
+    ...(isoValid ? [{ label: "Quality & Certifications", href: "/quality" }] : []),
     { label: "Contact", href: "/contact" },
+    { label: "Privacy Policy", href: "/privacy-policy" },
   ]
 
   const { scrollYProgress } = useScroll({
@@ -88,23 +93,9 @@ export default function Footer({ setCursorVariant = () => { } }: FooterProps) {
         />
       </div>
 
-      {/* Glowing orbs */}
-      <motion.div
-        className="absolute -top-20 left-1/4 w-60 h-60 bg-brand-accent/10 rounded-full blur-[120px] pointer-events-none"
-        animate={{
-          scale: [1, 1.2, 1],
-          opacity: [0.2, 0.4, 0.2],
-        }}
-        transition={{ duration: 4, repeat: Number.POSITIVE_INFINITY }}
-      />
-      <motion.div
-        className="absolute bottom-0 right-0 w-80 h-80 bg-red-500/5 rounded-full blur-[150px] pointer-events-none"
-        animate={{
-          scale: [1.2, 1, 1.2],
-          opacity: [0.1, 0.3, 0.1],
-        }}
-        transition={{ duration: 5, repeat: Number.POSITIVE_INFINITY }}
-      />
+      {/* Glowing orbs: static. Animating scale/opacity on a 120px blur repainted the blur every frame on every page. */}
+      <div className="absolute -top-20 left-1/4 w-60 h-60 bg-brand-accent/10 rounded-full blur-[120px] pointer-events-none opacity-30" aria-hidden="true" />
+      <div className="absolute bottom-0 right-0 w-80 h-80 bg-red-500/5 rounded-full blur-[150px] pointer-events-none opacity-20" aria-hidden="true" />
 
       <div className="relative z-10 max-w-7xl mx-auto px-6 lg:px-8">
         {/* Main footer content - 4 Column Layout */}
@@ -113,11 +104,11 @@ export default function Footer({ setCursorVariant = () => { } }: FooterProps) {
           {/* Column 1: Brand & Info */}
           <div className="space-y-8">
             <motion.div className="relative inline-block" whileHover={{ scale: 1.02 }}>
-              <h3 className="text-3xl font-black tracking-tighter">
-                <span className="text-brand-accent">ASTER</span>
+              <h2 className="text-3xl font-black tracking-tighter">
+                <span className="text-brand-accent">{tx("ASTER")}</span>
                 <br />
                 <span className="text-foreground">{t('footer.brand_sub')}</span>
-              </h3>
+              </h2>
               <motion.div
                 className="absolute -bottom-2 left-0 h-[3px] bg-gradient-to-r from-brand-accent to-transparent"
                 initial={{ width: 0 }}
@@ -146,7 +137,7 @@ export default function Footer({ setCursorVariant = () => { } }: FooterProps) {
 
           {/* Column 2: Navigation */}
           <div className="lg:pl-8">
-            <h4 className="text-xs font-mono text-muted-foreground uppercase tracking-[0.3em] mb-8">{t('footer.nav_title')}</h4>
+            <h3 className="text-xs font-mono text-muted-foreground uppercase tracking-[0.3em] mb-8">{t('footer.nav_title')}</h3>
             <nav className="flex flex-col gap-4">
               {navLinks.map((link, index) => (
                 <motion.div
@@ -168,11 +159,7 @@ export default function Footer({ setCursorVariant = () => { } }: FooterProps) {
                     }}
                   >
                     <span className="text-muted-foreground text-sm font-medium transition-colors group-hover:text-brand-accent">
-                      {link.translate === false
-                        ? link.label
-                        : t(`nav.${link.label.toLowerCase().replace(" ", "_")}`) === `nav.${link.label.toLowerCase().replace(" ", "_")}`
-                        ? link.label
-                        : t(`nav.${link.label.toLowerCase().replace(" ", "_")}`)}
+                      {tx(link.label)}
                     </span>
                     <motion.span
                       className="text-brand-accent text-xs absolute -left-4"
@@ -192,7 +179,7 @@ export default function Footer({ setCursorVariant = () => { } }: FooterProps) {
 
           {/* Column 3: Contact Info */}
           <div className="space-y-6">
-            <h4 className="text-xs font-mono text-muted-foreground uppercase tracking-[0.3em] mb-8">{t('footer.contact_title')}</h4>
+            <h3 className="text-xs font-mono text-muted-foreground uppercase tracking-[0.3em] mb-8">{t('footer.contact_title')}</h3>
             <div className="space-y-6">
               <address className="flex gap-3 text-sm text-muted-foreground not-italic">
                 <MapPin className="mt-1 h-5 w-5 shrink-0 text-brand-accent" />
@@ -215,7 +202,7 @@ export default function Footer({ setCursorVariant = () => { } }: FooterProps) {
           {/* Column 4: Connect & Actions */}
           <div className="flex flex-col justify-between">
             <div>
-              <h4 className="text-xs font-mono text-muted-foreground uppercase tracking-[0.3em] mb-8">{t('footer.connect_title')}</h4>
+              <h3 className="text-xs font-mono text-muted-foreground uppercase tracking-[0.3em] mb-8">{t('footer.connect_title')}</h3>
               <div className="flex gap-4 flex-wrap">
                 {socialLinks.map((social, index) => (
                   <motion.a
@@ -249,7 +236,7 @@ export default function Footer({ setCursorVariant = () => { } }: FooterProps) {
               whileHover={{ x: 5 }}
               onMouseEnter={handleMouseEnter}
               onMouseLeave={handleMouseLeave}
-              aria-label="Back to top"
+              aria-label={t("footer.back_to_top")}
             >
               <div className="p-3 border border-border rounded-lg bg-secondary/50 transition-all group-hover:border-brand-accent/50 group-hover:bg-brand-accent/10">
                 <ArrowUp className="w-4 h-4 text-muted-foreground group-hover:text-brand-accent transition-colors" aria-hidden="true" />
@@ -293,7 +280,7 @@ export default function Footer({ setCursorVariant = () => { } }: FooterProps) {
           </motion.p>
 
           {/* Tech badges & Language */}
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-center gap-3">
             {/* Language Selector */}
             <div className="relative">
               <motion.button
@@ -324,7 +311,7 @@ export default function Footer({ setCursorVariant = () => { } }: FooterProps) {
                         <button
                           key={l.code}
                           onClick={() => {
-                            setLanguage(l.code as any)
+                            setLanguage(l.code as "en" | "hi")
                             setIsLangOpen(false)
                           }}
                           className={`w-full flex items-center justify-between px-3 py-2 text-xs transition-colors ${language === l.code
@@ -348,6 +335,17 @@ export default function Footer({ setCursorVariant = () => { } }: FooterProps) {
             {/* Separator */}
             <div className="h-4 w-px bg-border hidden sm:block" />
 
+            {isoValid && (
+              <Link
+                href="/quality"
+                title={`${isoCertificate.standard} · ${isoCertificate.body} · No. ${isoCertificate.number}`}
+                className="inline-flex items-center gap-1.5 rounded border border-brand-accent/40 bg-brand-accent/10 px-3 py-1 text-[10px] font-mono font-bold uppercase tracking-wider text-brand-accent transition-colors hover:bg-brand-accent/20"
+              >
+                <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                <span>{isoCertificate.standard} {tx("Certified")}</span>
+              </Link>
+            )}
+
             <span className="rounded border border-border px-3 py-1 text-[10px] font-mono text-muted-foreground">CIN U24230BR2008PTC013937</span>
           </div>
         </div>
@@ -362,7 +360,7 @@ export default function Footer({ setCursorVariant = () => { } }: FooterProps) {
           whileInView={{ opacity: 1 }}
           transition={{ duration: 1 }}
         >
-          ASTER MEDICINES
+          {tx("ASTER MEDICINES")}
         </motion.h2>
       </div>
     </motion.footer>

@@ -12,6 +12,8 @@ import {
 } from "@/components/ui/select";
 import { cartonFaces, type CartonFace, type ProductCarton } from "@/data/productCartons";
 import styles from "./ProductCartonViewer.module.css";
+import { useLanguage } from "@/context/LanguageContext";
+import { msg } from "@/data/hindi";
 
 const initialView = { pitch: -15, yaw: 23 };
 const revolutionMs = 18000;
@@ -36,13 +38,14 @@ const faceViews: Record<CartonFace, typeof initialView> = {
   bottom: { pitch: 90, yaw: 0 },
 };
 const turnButtons = [
-  { label: "Rotate left", icon: ChevronLeft, pitch: 0, yaw: -45 },
-  { label: "Rotate right", icon: ChevronRight, pitch: 0, yaw: 45 },
-  { label: "Tilt up", icon: ChevronUp, pitch: -45, yaw: 0 },
-  { label: "Tilt down", icon: ChevronDown, pitch: 45, yaw: 0 },
+  { label: msg("Rotate left"), icon: ChevronLeft, pitch: 0, yaw: -45 },
+  { label: msg("Rotate right"), icon: ChevronRight, pitch: 0, yaw: 45 },
+  { label: msg("Tilt up"), icon: ChevronUp, pitch: -45, yaw: 0 },
+  { label: msg("Tilt down"), icon: ChevronDown, pitch: 45, yaw: 0 },
 ];
 
 export default function ProductCartonViewer({ carton, name }: { carton: ProductCarton; name: string }) {
+  const { tx } = useLanguage();
   const [view, setView] = useState(initialView);
   const allowAutoplay = useSyncExternalStore(subscribeToMotionPreference, () => window.matchMedia(motionQuery).matches, () => false);
   const [rotationChoice, setRotationChoice] = useState<boolean | null>(null);
@@ -81,7 +84,19 @@ export default function ProductCartonViewer({ carton, name }: { carton: ProductC
       { transform: cartonTransform({ ...view, yaw: view.yaw + 360 }) },
     ], { duration: revolutionMs, iterations: Infinity, easing: "linear" });
     spin.current = animation;
+    // Only spend GPU/CPU on the spin while someone can see it: pause when the carton
+    // scrolls off-screen or the tab is in the background, resume where it left off.
+    let onScreen = true;
+    const sync = () => (onScreen && document.visibilityState === "visible" ? animation.play() : animation.pause());
+    const observer = new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting;
+      sync();
+    });
+    observer.observe(cartonElement.current);
+    document.addEventListener("visibilitychange", sync);
     return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", sync);
       animation.cancel();
       spin.current = null;
     };
@@ -162,7 +177,7 @@ export default function ProductCartonViewer({ carton, name }: { carton: ProductC
 
       <div className="space-y-2.5 border-t border-border bg-background px-3 py-3.5 sm:px-6 sm:py-4">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <span className="text-xs sm:text-sm font-semibold">{carton.packLabel || "Carton dimensions"}</span>
+          <span className="text-xs sm:text-sm font-semibold">{carton.packLabel || tx("Carton dimensions")}</span>
           <span className="flex items-center gap-1.5 text-xs sm:text-sm tabular-nums text-muted-foreground">
             <Ruler size={15} aria-hidden="true" />
             <span aria-label={`Length ${lengthMm}, breadth ${breadthMm}, height ${heightMm} millimetres`}>{lengthMm} × {breadthMm} × {heightMm} mm</span>
@@ -184,26 +199,26 @@ export default function ProductCartonViewer({ carton, name }: { carton: ProductC
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="free">Free view</SelectItem>
+                <SelectItem value="free">{tx("Free view")}</SelectItem>
                 {cartonFaces.map(face => (
                   <SelectItem key={face} value={face}>
-                    {face[0].toUpperCase() + face.slice(1)}
+                    {tx(face[0].toUpperCase() + face.slice(1))}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            <p id={instructions} className="text-xs sm:text-sm text-muted-foreground">Drag to rotate<span className="sr-only">, or use the arrow keys. Press Home to reset.</span></p>
+            <p id={instructions} className="text-xs sm:text-sm text-muted-foreground">{tx("Drag to rotate")}<span className="sr-only">{tx(", or use the arrow keys. Press Home to reset.")}</span></p>
           </div>
           <div className="flex items-center" role="group" aria-label="Carton view controls">
-            <button className={styles.control} type="button" aria-label="Auto-rotate" aria-pressed={rotating}
-              title={rotating ? "Pause auto-rotation" : "Start auto-rotation"}
+            <button className={styles.control} type="button" aria-label={tx("Auto-rotate")} aria-pressed={rotating}
+              title={rotating ? tx("Pause auto-rotation") : tx("Start auto-rotation")}
               onClick={() => rotating ? chooseView(currentView()) : setRotationChoice(true)}>
               {rotating ? <Pause size={16} /> : <Play size={16} />}
             </button>
             {turnButtons.map(({ label, icon: Icon, pitch, yaw }) => (
-              <button className={styles.control} type="button" key={label} aria-label={label} title={label} onClick={() => turn(pitch, yaw)}><Icon size={18} /></button>
+              <button className={styles.control} type="button" key={label} aria-label={tx(label)} title={tx(label)} onClick={() => turn(pitch, yaw)}><Icon size={18} /></button>
             ))}
-            <button className={styles.control} type="button" aria-label="Reset view" title="Reset view" onClick={() => chooseView(initialView)}><RotateCcw size={16} /></button>
+            <button className={styles.control} type="button" aria-label={tx("Reset view")} title={tx("Reset view")} onClick={() => chooseView(initialView)}><RotateCcw size={16} /></button>
           </div>
         </div>
       </div>

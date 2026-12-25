@@ -96,7 +96,7 @@ export const translations = {
                 {
                     title: "GMP CERTIFIED",
                     subtitle: "Quality Standards",
-                    description: "Our WHO-GMP & ISO 9001:2015 certified plant in Hajipur, Bihar sets the industry benchmark. Rigorous quality control for every liquid and dry injection.",
+                    description: "Our GMP & ISO 9001:2015 certified plant in Hajipur, Bihar sets the industry benchmark. Rigorous quality control for every liquid and dry injection.",
                     stats: ["ISO 9001:2015", "GLP Certified"]
                 },
                 {
@@ -247,9 +247,9 @@ export const translations = {
                     stats: ["50+ फॉर्मूलेशन", "क्रिटिकल केयर"]
                 },
                 {
-                    title: "WHO-GMP प्रमाणित",
+                    title: "GMP प्रमाणित",
                     subtitle: "गुणवत्ता मानक",
-                    description: "हाजीपुर, बिहार में हमारा WHO-GMP और ISO 9001:2015 प्रमाणित संयंत्र उद्योग के मानक स्थापित करता है। हर तरल और सूखे इंजेक्शन के लिए कठोर गुणवत्ता नियंत्रण।",
+                    description: "हाजीपुर, बिहार में हमारा GMP और ISO 9001:2015 प्रमाणित संयंत्र उद्योग के मानक स्थापित करता है। हर तरल और सूखे इंजेक्शन के लिए कठोर गुणवत्ता नियंत्रण।",
                     stats: ["ISO 9001:2015", "GLP प्रमाणित"]
                 },
                 {
@@ -300,7 +300,7 @@ export const translations = {
                 },
                 {
                     title: "PCD फ्रैंचाइज़ी सहायता",
-                    description: "ए एकाधिकार अधिकार, विपणन सामग्री (LBL, विज़ुअल एड्स), और नए भागीदारों के लिए कम MOQ।"
+                    description: "एकाधिकार अधिकार, विपणन सामग्री (LBL, विज़ुअल एड्स), और नए भागीदारों के लिए कम MOQ।"
                 }
             ]
         }

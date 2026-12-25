@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import connectDB from '@/lib/db';
+import { requireAdmin } from '@/lib/adminAuth';
 import Contact from '@/models/Contact';
 import { z } from 'zod';
 import { sanitizeObjectIdArray } from '@/lib/inputSecurity';
@@ -19,6 +20,9 @@ const bulkContactSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const auth = await requireAdmin();
+  if (auth.response) return auth.response;
+
     try {
         await connectDB();
                 const parsedBody = bulkContactSchema.safeParse(await request.json());

@@ -19,6 +19,7 @@ import { toast } from "sonner";
 import { trackWebsiteEvent } from "@/lib/enquiryAnalytics";
 import { submitContactForm } from "@/services/api";
 import { z } from "zod";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface BulkInquiryFormProps {
   selectedProducts: Product[];
@@ -40,6 +41,7 @@ const inquirySchema = z.object({
 
 const BulkInquiryContentInner: React.FC<{ selectedProducts: Product[] }> = ({ selectedProducts }) => {
   const { setIsOpen } = useMorphingDialog();
+  const { tx } = useLanguage();
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -80,7 +82,7 @@ const BulkInquiryContentInner: React.FC<{ selectedProducts: Product[] }> = ({ se
         message: [formData.company, fullMessage].filter(Boolean).join("\n"),
       });
       trackWebsiteEvent("generate_lead", { enquiry_type: "bulk", product_count: selectedProducts.length });
-      toast.success("Bulk enquiry received.");
+      toast.success(tx("Bulk enquiry received."));
       setIsOpen(false);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -91,9 +93,9 @@ const BulkInquiryContentInner: React.FC<{ selectedProducts: Product[] }> = ({ se
           }
         });
         setErrors(newErrors);
-        toast.error("Please fix the errors in the form");
+        toast.error(tx("Please fix the errors in the form"));
       } else {
-        toast.error(error instanceof Error ? error.message : "Could not send enquiry. Please try again.");
+        toast.error(error instanceof Error ? error.message : tx("Could not send enquiry. Please try again."));
       }
     } finally {
       setIsSubmitting(false);
@@ -116,14 +118,14 @@ const BulkInquiryContentInner: React.FC<{ selectedProducts: Product[] }> = ({ se
       <div className="relative"> {/* Content Wrapper */}
         <MorphingDialogClose />
         <MorphingDialogTitle className="text-2xl font-display font-bold text-brand-accent">
-          Bulk Product Inquiry
+          {tx("Bulk Product Inquiry")}
         </MorphingDialogTitle>
         <MorphingDialogDescription className="text-muted-foreground mb-4">
-          Request information or quotes for {selectedProducts.length} selected products
+          {tx("Request information or quotes for {count} selected products", { count: selectedProducts.length })}
         </MorphingDialogDescription>
 
         <div className="mb-6 p-4 bg-secondary/50 rounded-xl border border-border">
-          <h4 className="font-semibold mb-3 text-foreground">Selected Products:</h4>
+          <h4 className="font-semibold mb-3 text-foreground">{tx("Selected Products:")}</h4>
           <ul className="space-y-2">
             {selectedProducts.map((product) => (
               <li key={product.id} className="flex items-center text-sm text-foreground/90">
@@ -139,7 +141,7 @@ const BulkInquiryContentInner: React.FC<{ selectedProducts: Product[] }> = ({ se
             <div>
               <Label htmlFor="name" className="flex items-center gap-2 mb-2 text-sm font-medium text-muted-foreground">
                 <User className="w-4 h-4" />
-                Full Name *
+                {tx("Full Name")} *
               </Label>
               <Input
                 id="name"
@@ -147,18 +149,18 @@ const BulkInquiryContentInner: React.FC<{ selectedProducts: Product[] }> = ({ se
                 required
                 value={formData.name}
                 onChange={handleChange}
-                placeholder="Full name"
+                placeholder={tx("Full name")}
                 className={`w-full px-4 py-3 h-auto rounded-lg bg-secondary border border-border text-foreground focus:border-brand-accent focus:ring-1 focus:ring-brand-accent transition-all outline-none placeholder:text-muted-foreground ${errors.name ? "border-destructive" : ""}`}
               />
               {errors.name && (
-                <p className="text-sm text-destructive mt-1">{errors.name}</p>
+                <p className="text-sm text-destructive mt-1">{tx(errors.name)}</p>
               )}
             </div>
 
             <div>
               <Label htmlFor="email" className="flex items-center gap-2 mb-2 text-sm font-medium text-muted-foreground">
                 <Mail className="w-4 h-4" />
-                Email Address *
+                {tx("Email Address")} *
               </Label>
               <Input
                 id="email"
@@ -171,7 +173,7 @@ const BulkInquiryContentInner: React.FC<{ selectedProducts: Product[] }> = ({ se
                 className={`w-full px-4 py-3 h-auto rounded-lg bg-secondary border border-border text-foreground focus:border-brand-accent focus:ring-1 focus:ring-brand-accent transition-all outline-none placeholder:text-muted-foreground ${errors.email ? "border-destructive" : ""}`}
               />
               {errors.email && (
-                <p className="text-sm text-destructive mt-1">{errors.email}</p>
+                <p className="text-sm text-destructive mt-1">{tx(errors.email)}</p>
               )}
             </div>
           </div>
@@ -180,7 +182,7 @@ const BulkInquiryContentInner: React.FC<{ selectedProducts: Product[] }> = ({ se
             <div>
               <Label htmlFor="phone" className="flex items-center gap-2 mb-2 text-sm font-medium text-muted-foreground">
                 <Phone className="w-4 h-4" />
-                Phone Number *
+                {tx("Phone Number")} *
               </Label>
               <Input
                 id="phone"
@@ -193,21 +195,21 @@ const BulkInquiryContentInner: React.FC<{ selectedProducts: Product[] }> = ({ se
                 className={`w-full px-4 py-3 h-auto rounded-lg bg-secondary border border-border text-foreground focus:border-brand-accent focus:ring-1 focus:ring-brand-accent transition-all outline-none placeholder:text-muted-foreground ${errors.phone ? "border-destructive" : ""}`}
               />
               {errors.phone && (
-                <p className="text-sm text-destructive mt-1">{errors.phone}</p>
+                <p className="text-sm text-destructive mt-1">{tx(errors.phone)}</p>
               )}
             </div>
 
             <div>
               <Label htmlFor="company" className="flex items-center gap-2 mb-2 text-sm font-medium text-muted-foreground">
                 <Building className="w-4 h-4" />
-                Company Name (Optional)
+                {tx("Company Name (Optional)")}
               </Label>
               <Input
                 id="company"
                 name="company"
                 value={formData.company}
                 onChange={handleChange}
-                placeholder="Your Company name"
+                placeholder={tx("Your Company name")}
                 className={`w-full px-4 py-3 h-auto rounded-lg bg-secondary border border-border text-foreground focus:border-brand-accent focus:ring-1 focus:ring-brand-accent transition-all outline-none placeholder:text-muted-foreground ${errors.company ? "border-destructive" : ""}`}
               />
             </div>
@@ -216,7 +218,7 @@ const BulkInquiryContentInner: React.FC<{ selectedProducts: Product[] }> = ({ se
           <div>
             <Label htmlFor="message" className="flex items-center gap-2 mb-2 text-sm font-medium text-muted-foreground">
               <MessageSquare className="w-4 h-4" />
-              Message / Requirements *
+              {tx("Message / Requirements")} *
             </Label>
             <Textarea
               id="message"
@@ -224,12 +226,12 @@ const BulkInquiryContentInner: React.FC<{ selectedProducts: Product[] }> = ({ se
               required
               value={formData.message}
               onChange={handleChange}
-              placeholder="Please provide details about your inquiry, required quantities, delivery location, etc."
+              placeholder={tx("Please provide details about your inquiry, required quantities, delivery location, etc.")}
               rows={5}
               className={`w-full px-4 py-3 rounded-lg bg-secondary border border-border text-foreground focus:border-brand-accent focus:ring-1 focus:ring-brand-accent transition-all outline-none placeholder:text-muted-foreground resize-none ${errors.message ? "border-destructive" : ""}`}
             />
             {errors.message && (
-              <p className="text-sm text-destructive mt-1">{errors.message}</p>
+              <p className="text-sm text-destructive mt-1">{tx(errors.message)}</p>
             )}
           </div>
 
@@ -240,7 +242,7 @@ const BulkInquiryContentInner: React.FC<{ selectedProducts: Product[] }> = ({ se
               onClick={() => setIsOpen(false)}
               className="px-6 py-6 h-auto border-border hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"
             >
-              Cancel
+              {tx("Cancel")}
             </Button>
             <Button
               type="submit"
@@ -250,11 +252,11 @@ const BulkInquiryContentInner: React.FC<{ selectedProducts: Product[] }> = ({ se
               {isSubmitting ? (
                 <>
                   <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                  Sending...
+                  {tx("Sending...")}
                 </>
               ) : (
                 <>
-                  {whatsappNumber ? "Continue to WhatsApp" : "Send bulk enquiry"}
+                  {whatsappNumber ? tx("Continue to WhatsApp") : tx("Send bulk enquiry")}
                   <Send className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
                 </>
               )}

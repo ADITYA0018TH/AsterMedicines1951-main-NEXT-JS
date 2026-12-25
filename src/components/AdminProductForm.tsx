@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useQueryClient, useMutation } from "@tanstack/react-query";
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,14 +21,21 @@ import { toast } from "sonner";
 import ImageDropzone from "@/components/ImageDropzone";
 
 import CartonEditor from "@/components/CartonEditor";
+import ContainerEditor from "@/components/ContainerEditor";
 import PackVariantsEditor from "@/components/PackVariantsEditor";
+import LinkedSizesEditor, { type LinkableProduct, type SizeLink } from "@/components/LinkedSizesEditor";
+import { getPackSlug } from "@/lib/productSlug";
 import { getProductCarton, type ProductCarton } from "@/data/productCartons";
+import type { ProductContainer } from "@/data/productContainers";
 import type { ProductPackVariant } from "@/types/product";
 
 interface Product {
     slug?: string;
     carton?: ProductCarton | null;
+    container?: ProductContainer | null;
     packVariants?: ProductPackVariant[];
+    sizeGroup?: string;
+    packLabel?: string;
     _id: string;
     name: string;
     description: string;
@@ -56,6 +63,8 @@ interface AdminProductFormProps {
     trigger: React.ReactNode;
     triggerClassName?: string;
     triggerStyle?: React.CSSProperties;
+    /** Open with this packing selected in Different Packings. */
+    initialPackIndex?: number;
 }
 
 function validationMessage(body: { message?: string; errors?: Record<string, { _errors?: string[] } | string[]> }, fallback: string) {
@@ -65,14 +74,55 @@ function validationMessage(body: { message?: string; errors?: Record<string, { _
     return details.join(" · ") || body.message || fallback;
 }
 
-const ProductFormContent = ({ product }: { product?: Product }) => {
+const ProductFormContent = ({ product, initialPackIndex }: { product?: Product; initialPackIndex?: number }) => {
     const { setIsOpen } = useMorphingDialog();
     const queryClient = useQueryClient();
 
     const initialCarton = product ? getProductCarton(product) : null;
     const [carton, setCarton] = useState(initialCarton);
+    const initialContainer = product?.container ?? null;
+    const [container, setContainer] = useState(initialContainer);
     const [packVariants, setPackVariants] = useState<ProductPackVariant[]>(product?.packVariants || []);
     const [uploadingCarton, setUploadingCarton] = useState(false);
+
+    // Separate products that are other sizes of this one.
+    const { data: linkableProducts = [], isLoading: loadingLinkable, isSuccess: linkableLoaded } = useQuery({
+        queryKey: ["admin-products-linkable"],
+        queryFn: async (): Promise<LinkableProduct[]> => {
+            const response = await fetch("/api/products");
+            if (!response.ok) throw new Error("Failed to load products");
+            const items: LinkableProduct[] = await response.json();
+            return items.map(item => ({ id: item.id, name: item.name, slug: item.slug, sizeGroup: item.sizeGroup, packLabel: item.packLabel }));
+        },
+    });
+    const [packLabel, setPackLabel] = useState(product?.packLabel || "");
+    // Until the admin edits the links, show the products already in this product's size group.
+    const [editedSizeLinks, setSizeLinks] = useState<SizeLink[] | null>(null);
+    const sizeLinksReady = !product?.sizeGroup || !loadingLinkable;
+    const sizeLinks: SizeLink[] = editedSizeLinks ?? (product?.sizeGroup
+        ? linkableProducts
+            .filter(item => item.sizeGroup === product.sizeGroup && item.id !== product._id)
+            .map(item => ({ productId: item.id, label: item.packLabel || "" }))
+        : []);
+
+    const saveSizeLinks = async (productId: string) => {
+        const changed = editedSizeLinks !== null || packLabel.trim() !== (product?.packLabel || "");
+        // Never save links that were not loaded: that would unlink the existing sizes.
+        if (!changed || (product?.sizeGroup && !linkableLoaded)) return;
+        const response = await fetch("/api/admin/products/size-links", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                productId,
+                packLabel: packLabel.trim(),
+                links: sizeLinks.map(link => ({ productId: link.productId, label: link.label.trim() })),
+            }),
+        });
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error("Product saved, but linking the other sizes failed: " + validationMessage(errorData, "please try again"));
+        }
+    };
 
     // Initial state based on product prop (if editing)
     const [formData, setFormData] = useState({
@@ -108,11 +158,14 @@ const ProductFormContent = ({ product }: { product?: Product }) => {
                 const errorData = await response.json();
                 throw new Error(validationMessage(errorData, "Failed to create product"));
             }
-            return response.json();
+            const body = await response.json();
+            await saveSizeLinks(String(body.product._id));
+            return body;
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["admin-products"] });
             queryClient.invalidateQueries({ queryKey: ["products"] });
+            queryClient.invalidateQueries({ queryKey: ["admin-products-linkable"] });
             toast.success("Product created successfully");
             setIsOpen(false);
         },
@@ -130,11 +183,14 @@ const ProductFormContent = ({ product }: { product?: Product }) => {
                 const errorData = await response.json();
                 throw new Error(validationMessage(errorData, "Failed to update product"));
             }
-            return response.json();
+            const body = await response.json();
+            await saveSizeLinks(id);
+            return body;
         },
         onSuccess: (data, variables) => {
             queryClient.invalidateQueries({ queryKey: ["admin-products"] });
             queryClient.invalidateQueries({ queryKey: ["products"] });
+            queryClient.invalidateQueries({ queryKey: ["admin-products-linkable"] });
             queryClient.invalidateQueries({ queryKey: ["product", variables.id] });
             toast.success("Product updated successfully");
             setIsOpen(false);
@@ -155,23 +211,41 @@ const ProductFormContent = ({ product }: { product?: Product }) => {
             toast.error("Upload the front panel artwork before saving the 360° carton.");
             return;
         }
+        if (container && (!container.label || !(container.sizeMl > 0))) {
+            toast.error("Enter the fill volume and upload the label artwork before saving the 3D ampoule or vial.");
+            return;
+        }
+        const seenPackSlugs = new Set<string>();
         for (let i = 0; i < packVariants.length; i++) {
             const variant = packVariants[i];
             if (!variant.label.trim()) {
                 toast.error(`Enter a pack size label for packing ${i + 1}.`);
                 return;
             }
+            // Each packing gets its own page at /products/<product>/<pack size>, so sizes must differ.
+            const packSlug = getPackSlug(variant);
+            if (seenPackSlugs.has(packSlug)) {
+                toast.error(`Two packings share the pack size "${variant.label.trim()}". Give each packing a different pack size.`);
+                return;
+            }
+            seenPackSlugs.add(packSlug);
             if (variant.carton && !variant.carton.faces.front) {
                 toast.error(`Upload the front panel artwork for "${variant.label.trim()}".`);
                 return;
             }
+            if (variant.container && (!variant.container.label || !(variant.container.sizeMl > 0))) {
+                toast.error(`Enter the fill volume and upload the label artwork for the 3D ${variant.container.kind} of "${variant.label.trim()}".`);
+                return;
+            }
         }
         const cleanedVariants = packVariants.map(variant => ({
+            ...(variant.name?.trim() ? { name: variant.name.trim() } : {}),
             label: variant.label.trim(),
             ...(variant.price !== undefined && !Number.isNaN(variant.price) ? { price: variant.price } : {}),
             ...(variant.stock !== undefined && !Number.isNaN(variant.stock) ? { stock: variant.stock } : {}),
             images: variant.images || [],
             ...(variant.carton !== undefined ? { carton: variant.carton } : {}),
+            ...(variant.container !== undefined ? { container: variant.container } : {}),
         }));
         const data = {
             ...formData,
@@ -179,6 +253,7 @@ const ProductFormContent = ({ product }: { product?: Product }) => {
             strengthVariants: formData.strengthVariants.split("\n").map(value => value.trim()).filter(Boolean),
             packagingOptions: formData.packagingOptions.split("\n").map(value => value.trim()).filter(Boolean),
             carton: carton === initialCarton ? undefined : carton,
+            container: container === initialContainer ? undefined : container,
             packVariants: cleanedVariants,
             price: parseFloat(formData.price),
             stock: parseInt(formData.stock),
@@ -316,16 +391,28 @@ const ProductFormContent = ({ product }: { product?: Product }) => {
                     <p className="text-sm text-muted-foreground">Copy the wording from the approved label for this presentation. Enter each strength and pack size on a separate line.</p>
                     <div className="grid gap-4 sm:grid-cols-2">
                         {([
-                            ["strengthVariants", "Strengths"],
-                            ["packagingOptions", "Pack sizes"],
-                            ["storageConditions", "Storage conditions"],
-                            ["shelfLife", "Shelf life"],
-                        ] as const).map(([field, label]) => (
+                            ["strengthVariants", "Strengths", "e.g. 1g Vial\n500mg Vial"],
+                            ["packagingOptions", "Pack sizes", "e.g. 10 vials/box\n1 vial/box"],
+                            ["storageConditions", "Storage conditions", "Enter storage conditions..."],
+                            ["shelfLife", "Shelf life", "Enter shelf life (e.g. 24 months)..."],
+                        ] as const).map(([field, label, placeholder]) => (
                             <div key={field}>
-                                <Label htmlFor={field}>{label}</Label>
-                                <Textarea id={field} value={formData[field]} rows={2}
+                                <Label
+                                    htmlFor={field}
+                                    className="flex items-center gap-2 mb-2 text-sm font-medium text-muted-foreground"
+                                >
+                                    <FileText className="w-4 h-4" />
+                                    {label}
+                                </Label>
+                                <Textarea
+                                    id={field}
+                                    value={formData[field]}
+                                    rows={2}
                                     maxLength={field === "storageConditions" ? 500 : field === "shelfLife" ? 100 : undefined}
-                                    onChange={e => setFormData({ ...formData, [field]: e.target.value })} />
+                                    onChange={e => setFormData({ ...formData, [field]: e.target.value })}
+                                    className="w-full px-4 py-3 rounded-lg bg-secondary border border-border text-foreground focus:border-brand-accent focus:ring-1 focus:ring-brand-accent transition-all outline-none placeholder:text-muted-foreground resize-none"
+                                    placeholder={placeholder}
+                                />
                             </div>
                         ))}
                     </div>
@@ -374,11 +461,24 @@ const ProductFormContent = ({ product }: { product?: Product }) => {
                     />
                 </div>
                 <CartonEditor carton={carton} onChange={setCarton} busy={uploadingCarton || isSubmitting} onUploadChange={setUploadingCarton} />
+                <ContainerEditor container={container} onChange={setContainer} busy={uploadingCarton || isSubmitting} onUploadChange={setUploadingCarton} />
                 <PackVariantsEditor
+                    initialIndex={initialPackIndex}
                     variants={packVariants}
                     onChange={setPackVariants}
                     busy={uploadingCarton || isSubmitting}
                     onUploadChange={setUploadingCarton}
+                />
+                <LinkedSizesEditor
+                    productId={product?._id}
+                    sizeGroup={product?.sizeGroup}
+                    products={linkableProducts}
+                    loading={loadingLinkable || !sizeLinksReady}
+                    packLabel={packLabel}
+                    onPackLabelChange={setPackLabel}
+                    links={sizeLinks}
+                    onChange={setSizeLinks}
+                    busy={uploadingCarton || isSubmitting}
                 />
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4">
                     <div className="flex items-center space-x-2 bg-secondary/50 p-4 rounded-xl border border-border">
@@ -442,7 +542,7 @@ const ProductFormContent = ({ product }: { product?: Product }) => {
     );
 };
 
-export default function AdminProductForm({ product, trigger, triggerClassName, triggerStyle }: AdminProductFormProps) {
+export default function AdminProductForm({ product, trigger, triggerClassName, triggerStyle, initialPackIndex }: AdminProductFormProps) {
     return (
         <MorphingDialog transition={{ type: 'spring', bounce: 0.05, duration: 0.25 }}>
             <MorphingDialogTrigger className={triggerClassName} style={triggerStyle}>
@@ -450,7 +550,7 @@ export default function AdminProductForm({ product, trigger, triggerClassName, t
             </MorphingDialogTrigger>
             <MorphingDialogContainer>
                 <MorphingDialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto overflow-x-hidden w-[95vw] sm:w-full rounded-2xl backdrop-blur-xl bg-background/95 border-brand-accent/20 shadow-2xl p-6 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-track]:my-4 [&::-webkit-scrollbar-thumb]:bg-orange-500 [&::-webkit-scrollbar-thumb]:rounded-full">
-                    <ProductFormContent product={product} />
+                    <ProductFormContent product={product} initialPackIndex={initialPackIndex} />
                 </MorphingDialogContent>
             </MorphingDialogContainer>
         </MorphingDialog>

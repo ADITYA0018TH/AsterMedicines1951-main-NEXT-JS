@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/authOptions';
+import { requireAdmin } from '@/lib/adminAuth';
 import connectDB from '@/lib/db';
 import BlogPost from '@/models/BlogPost';
 import { logAudit } from '@/lib/audit';
@@ -32,6 +34,13 @@ export async function GET(
     const { slug } = await params;
     const post = await BlogPost.findOne({ slug });
     if (!post) return NextResponse.json({ message: 'Post not found' }, { status: 404 });
+    if (!post.published) {
+      // Unpublished drafts are visible to admins only.
+      const session = await getServerSession(authOptions);
+      if (session?.user?.role !== 'admin') {
+        return NextResponse.json({ message: 'Post not found' }, { status: 404 });
+      }
+    }
     return NextResponse.json(post);
   } catch (error) {
     return NextResponse.json({ message: 'Error fetching post' }, { status: 500 });
@@ -42,8 +51,9 @@ export async function PUT(
   request: Request,
   { params }: { params: Promise<{ slug: string }> }
 ) {
-  const session = await getServerSession();
-  if (!session) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+  const auth = await requireAdmin();
+  if (auth.response) return auth.response;
+  const session = auth.session;
 
   try {
     await connectDB();
@@ -88,8 +98,9 @@ export async function DELETE(
   request: Request,
   { params }: { params: Promise<{ slug: string }> }
 ) {
-  const session = await getServerSession();
-  if (!session) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+  const auth = await requireAdmin();
+  if (auth.response) return auth.response;
+  const session = auth.session;
 
   try {
     await connectDB();

@@ -21,6 +21,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useLanguage } from "@/context/LanguageContext";
+import { msg } from "@/data/hindi";
 
 export type DosageFormKey = "dry-powder" | "liquid-ampoule" | "syrup-oil";
 
@@ -33,34 +35,34 @@ interface DosageConfig {
 
 const DOSAGE_CONFIGS: Record<DosageFormKey, DosageConfig> = {
   "dry-powder": {
-    label: "Dry Powder Injection (Vial)",
+    label: msg("Dry Powder Injection (Vial)"),
     packOptions: [
-      "500 mg / 1 g Vial + Tray",
-      "1.5 g Combi-Pack + SWFI",
-      "4.5 g Hospital Critical Care Pack",
-      "Custom Vial Strength / Carton",
+      msg("500 mg / 1 g Vial + Tray"),
+      msg("1.5 g Combi-Pack + SWFI"),
+      msg("4.5 g Hospital Critical Care Pack"),
+      msg("Custom Vial Strength / Carton"),
     ],
     minMoqUnits: 5000,
     baseLeadDays: [30, 40],
   },
   "liquid-ampoule": {
-    label: "Liquid Injection (Glass Ampoule)",
+    label: msg("Liquid Injection (Glass Ampoule)"),
     packOptions: [
-      "2 mL x 10 Ampoules Dispo-Tray",
-      "3 mL / 5 mL x 5 Ampoules Tray",
-      "10 mL Institutional Pack",
-      "Multi-dose Sterile Vial",
+      msg("2 mL x 10 Ampoules Dispo-Tray"),
+      msg("3 mL / 5 mL x 5 Ampoules Tray"),
+      msg("10 mL Institutional Pack"),
+      msg("Multi-dose Sterile Vial"),
     ],
     minMoqUnits: 10000,
     baseLeadDays: [25, 35],
   },
   "syrup-oil": {
-    label: "Oral Liquid / Syrup / Baby Oil",
+    label: msg("Oral Liquid / Syrup / Baby Oil"),
     packOptions: [
-      "60 mL Bottle + Measuring Cap",
-      "100 mL PET / Amber Glass Bottle",
-      "170 mL / 200 mL Outer Mono-Carton",
-      "340 mL Family Economy Pack",
+      msg("60 mL Bottle + Measuring Cap"),
+      msg("100 mL PET / Amber Glass Bottle"),
+      msg("170 mL / 200 mL Outer Mono-Carton"),
+      msg("340 mL Family Economy Pack"),
     ],
     minMoqUnits: 3000,
     baseLeadDays: [20, 30],
@@ -68,9 +70,9 @@ const DOSAGE_CONFIGS: Record<DosageFormKey, DosageConfig> = {
 };
 
 const QUANTITY_TIERS = [
-  { id: "pilot", label: "Pilot Launch (5,000 - 10,000 units)", units: 5000, leadDelta: 0 },
-  { id: "commercial", label: "Commercial Batch (15,000 - 25,000 units)", units: 15000, leadDelta: 3 },
-  { id: "tender", label: "Institutional Tender (50,000+ units)", units: 50000, leadDelta: 7 },
+  { id: "pilot", label: msg("Pilot Launch (5,000 - 10,000 units)"), units: 5000, leadDelta: 0 },
+  { id: "commercial", label: msg("Commercial Batch (15,000 - 25,000 units)"), units: 15000, leadDelta: 3 },
+  { id: "tender", label: msg("Institutional Tender (50,000+ units)"), units: 50000, leadDelta: 7 },
 ] as const;
 
 export default function ManufacturingEstimator({
@@ -78,6 +80,7 @@ export default function ManufacturingEstimator({
 }: {
   defaultForm?: DosageFormKey;
 }) {
+  const { tx } = useLanguage();
   const [dosageForm, setDosageForm] = useState<DosageFormKey>(defaultForm);
   const [packSize, setPackSize] = useState(DOSAGE_CONFIGS[defaultForm].packOptions[0]);
   const [tierId, setTierId] = useState<(typeof QUANTITY_TIERS)[number]["id"]>("commercial");
@@ -97,12 +100,13 @@ export default function ManufacturingEstimator({
     return {
       moq,
       leadRange: `${minDays}-${maxDays} working days`,
+      leadDays: `${minDays}-${maxDays}`,
       batchReadiness:
         dosageForm === "dry-powder"
-          ? "Grade-A aseptic dry-powder filling + CoA & stability support"
+          ? msg("Grade-A aseptic dry-powder filling + CoA & stability support")
           : dosageForm === "liquid-ampoule"
-          ? "Automated ampoule washing, sealing & optical inspection"
-          : "Batch compounding, bottle filling & Tamper-evident induction seal",
+          ? msg("Automated ampoule washing, sealing & optical inspection")
+          : msg("Batch compounding, bottle filling & Tamper-evident induction seal"),
     };
   }, [config, tier, artworkMode, dosageForm]);
 
@@ -147,15 +151,15 @@ export default function ManufacturingEstimator({
             </div>
             <div>
               <CardTitle className="text-xl font-bold">
-                Third-Party Manufacturing Quote Estimator
+                {tx("Third-Party Manufacturing Quote Estimator")}
               </CardTitle>
               <CardDescription>
-                Configure dosage form, pack size, and batch volume for instant MOQ &amp; lead-time planning at our Hajipur plant.
+                {tx("Configure dosage form, pack size, and batch volume for instant MOQ & lead-time planning at our Hajipur plant.")}
               </CardDescription>
             </div>
           </div>
           <Badge variant="outline" className="font-mono text-[11px]">
-            WHO-GMP Aligned Facility
+            {tx("GMP Certified Facility")}
           </Badge>
         </div>
       </CardHeader>
@@ -163,7 +167,7 @@ export default function ManufacturingEstimator({
       <CardContent className="space-y-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <Label htmlFor="est-dosage">Dosage Form</Label>
+            <Label htmlFor="est-dosage">{tx("Dosage Form")}</Label>
             <Select
               value={dosageForm}
               onValueChange={(value) => {
@@ -178,7 +182,7 @@ export default function ManufacturingEstimator({
               <SelectContent>
                 {Object.entries(DOSAGE_CONFIGS).map(([key, cfg]) => (
                   <SelectItem key={key} value={key}>
-                    {cfg.label}
+                    {tx(cfg.label)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -186,18 +190,18 @@ export default function ManufacturingEstimator({
           </div>
 
           <div>
-            <Label htmlFor="est-molecule">Molecule / Brand Name (Optional)</Label>
+            <Label htmlFor="est-molecule">{tx("Molecule / Brand Name (Optional)")}</Label>
             <Input
               id="est-molecule"
               value={moleculeName}
               onChange={(e) => setMoleculeName(e.target.value)}
-              placeholder="e.g. Meropenem 1g or Ceftriaxone + Sulbactam"
+              placeholder={tx("e.g. Meropenem 1g or Ceftriaxone + Sulbactam")}
               className="mt-1.5"
             />
           </div>
 
           <div>
-            <Label htmlFor="est-pack">Pack Presentation</Label>
+            <Label htmlFor="est-pack">{tx("Pack Presentation")}</Label>
             <Select value={packSize} onValueChange={setPackSize}>
               <SelectTrigger id="est-pack" className="mt-1.5">
                 <SelectValue />
@@ -205,7 +209,7 @@ export default function ManufacturingEstimator({
               <SelectContent>
                 {config.packOptions.map((option) => (
                   <SelectItem key={option} value={option}>
-                    {option}
+                    {tx(option)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -213,7 +217,7 @@ export default function ManufacturingEstimator({
           </div>
 
           <div>
-            <Label htmlFor="est-tier">Batch Volume Tier</Label>
+            <Label htmlFor="est-tier">{tx("Batch Volume Tier")}</Label>
             <Select
               value={tierId}
               onValueChange={(value) => setTierId(value as (typeof QUANTITY_TIERS)[number]["id"])}
@@ -224,7 +228,7 @@ export default function ManufacturingEstimator({
               <SelectContent>
                 {QUANTITY_TIERS.map((q) => (
                   <SelectItem key={q.id} value={q.id}>
-                    {q.label}
+                    {tx(q.label)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -232,7 +236,7 @@ export default function ManufacturingEstimator({
           </div>
 
           <div>
-            <Label htmlFor="est-artwork">Carton &amp; Label Artwork</Label>
+            <Label htmlFor="est-artwork">{tx("Carton & Label Artwork")}</Label>
             <Select
               value={artworkMode}
               onValueChange={(value) => setArtworkMode(value as "client-ready" | "need-design")}
@@ -241,14 +245,14 @@ export default function ManufacturingEstimator({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="client-ready">Client CDR / PDF Artwork Ready</SelectItem>
-                <SelectItem value="need-design">Need Aster Design &amp; Regulatory Layout</SelectItem>
+                <SelectItem value="client-ready">{tx("Client CDR / PDF Artwork Ready")}</SelectItem>
+                <SelectItem value="need-design">{tx("Need Aster Design & Regulatory Layout")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           <div>
-            <Label htmlFor="est-region">Dispatch Destination</Label>
+            <Label htmlFor="est-region">{tx("Dispatch Destination")}</Label>
             <Select
               value={deliveryRegion}
               onValueChange={(value) => setDeliveryRegion(value as "eastern-india" | "pan-india")}
@@ -257,8 +261,8 @@ export default function ManufacturingEstimator({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="eastern-india">Bihar / Jharkhand / Eastern India</SelectItem>
-                <SelectItem value="pan-india">Pan-India Institutional Logistics</SelectItem>
+                <SelectItem value="eastern-india">{tx("Bihar / Jharkhand / Eastern India")}</SelectItem>
+                <SelectItem value="pan-india">{tx("Pan-India Institutional Logistics")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -268,26 +272,26 @@ export default function ManufacturingEstimator({
           <div className="space-y-1">
             <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
               <Package className="h-3.5 w-3.5 text-brand-accent" />
-              Indicative MOQ
+              {tx("Indicative MOQ")}
             </div>
             <p className="text-lg font-bold text-foreground">
-              {estimate.moq.toLocaleString("en-IN")} units
+              {tx("{count} units", { count: estimate.moq.toLocaleString("en-IN") })}
             </p>
           </div>
           <div className="space-y-1">
             <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
               <Clock className="h-3.5 w-3.5 text-brand-accent" />
-              Production Lead Time
+              {tx("Production Lead Time")}
             </div>
-            <p className="text-lg font-bold text-foreground">{estimate.leadRange}</p>
+            <p className="text-lg font-bold text-foreground">{tx("{days} working days", { days: estimate.leadDays })}</p>
           </div>
           <div className="space-y-1">
             <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
               <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
-              Quality Dossier
+              {tx("Quality Dossier")}
             </div>
             <p className="text-xs font-medium text-foreground leading-snug">
-              {estimate.batchReadiness}
+              {tx(estimate.batchReadiness)}
             </p>
           </div>
         </div>
@@ -295,11 +299,11 @@ export default function ManufacturingEstimator({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
           <p className="text-xs text-muted-foreground flex items-center gap-1.5">
             <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-            Final unit rate depends on API market cost and custom packaging foils.
+            {tx("Final unit rate depends on API market cost and custom packaging foils.")}
           </p>
           <Button asChild className="button-primary gap-2 shrink-0">
             <Link href={contactHref}>
-              Pre-Fill Commercial Quotation Request
+              {tx("Pre-Fill Commercial Quotation Request")}
               <ArrowRight className="h-4 w-4" />
             </Link>
           </Button>

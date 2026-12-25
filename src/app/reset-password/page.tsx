@@ -1,12 +1,12 @@
 "use client";
 
 import { useState, useEffect, Suspense } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Lock, Loader2, ChevronRight, Eye, EyeOff, ShieldCheck, CheckCircle } from "lucide-react";
 import { motion } from "framer-motion";
+import AnimatedLogo from "@/components/AnimatedLogo";
 import ThemeToggle from "@/components/ThemeToggle";
 import Navbar from "@/components/Navbar";
 
@@ -40,9 +40,9 @@ function ResetPasswordContent() {
             return;
         }
 
-        if (password.length < 6) {
+        if (password.length < 10) {
             toast.error("Password Too Short", {
-                description: "Password must be at least 6 characters.",
+                description: "Password must be at least 10 characters.",
             });
             return;
         }
@@ -110,14 +110,7 @@ function ResetPasswordContent() {
                     animate={{ opacity: 1, y: 0 }}
                     className="flex flex-col items-center mb-12"
                 >
-                    <Image
-                        src="/uploads/logo.webp"
-                        alt="Aster Medicines Logo"
-                        width={180}
-                        height={120}
-                        className="h-24 w-auto mb-6"
-                        priority
-                    />
+                    <AnimatedLogo width={164} height={96} className="h-24 w-[164px] mb-6" />
                     <div className="flex items-center gap-3 bg-secondary px-4 py-1.5 rounded-full border border-border">
                         <div className="w-2 h-2 rounded-full bg-pulse-500 animate-pulse" />
                         <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
@@ -136,7 +129,7 @@ function ResetPasswordContent() {
                                 <span className="text-pulse-500">Reset</span>
                             </h2>
                             <p className="text-muted-foreground text-sm leading-relaxed">
-                                Choose a strong password with at least 6 characters. We recommend using a mix of letters, numbers, and symbols.
+                                Choose a strong password with at least 10 characters. We recommend using a mix of letters, numbers, and symbols.
                             </p>
                         </div>
 
@@ -182,7 +175,7 @@ function ResetPasswordContent() {
                                                 placeholder="••••••••"
                                                 className="w-full bg-background border border-border focus:border-pulse-500 focus:ring-1 focus:ring-pulse-500 py-3.5 pl-12 pr-12 rounded-[var(--radius)] outline-none transition-all text-sm"
                                                 required
-                                                minLength={6}
+                                                minLength={10}
                                             />
                                             <button
                                                 type="button"
@@ -208,7 +201,7 @@ function ResetPasswordContent() {
                                                 placeholder="••••••••"
                                                 className="w-full bg-background border border-border focus:border-pulse-500 focus:ring-1 focus:ring-pulse-500 py-3.5 pl-12 pr-12 rounded-[var(--radius)] outline-none transition-all text-sm"
                                                 required
-                                                minLength={6}
+                                                minLength={10}
                                             />
                                             <button
                                                 type="button"

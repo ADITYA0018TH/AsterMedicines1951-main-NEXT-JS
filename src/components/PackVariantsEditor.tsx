@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Image as ImageIcon, Layers, PackagePlus, Trash2 } from "lucide-react";
 import CartonEditor from "@/components/CartonEditor";
+import ContainerEditor from "@/components/ContainerEditor";
 import ImageDropzone from "@/components/ImageDropzone";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -24,6 +25,7 @@ interface Props {
   onChange: (variants: ProductPackVariant[]) => void;
   busy: boolean;
   onUploadChange: (busy: boolean) => void;
+  initialIndex?: number;
 }
 
 const fieldInputClass =
@@ -34,8 +36,16 @@ export default function PackVariantsEditor({
   onChange,
   busy,
   onUploadChange,
+  initialIndex,
 }: Props) {
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [activeIndex, setActiveIndex] = useState(initialIndex ?? 0);
+  const cardRef = useRef<HTMLDivElement>(null);
+  // Opened from a packing's row in the product list: bring that packing into view.
+  useEffect(() => {
+    if (initialIndex === undefined) return;
+    const timer = window.setTimeout(() => cardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 350);
+    return () => window.clearTimeout(timer);
+  }, [initialIndex]);
   const enabled = variants.length > 0;
   const safeIndex = Math.min(activeIndex, Math.max(variants.length - 1, 0));
   const current = variants[safeIndex];
@@ -70,7 +80,7 @@ export default function PackVariantsEditor({
   };
 
   return (
-    <Card className="bg-secondary/50 border-border rounded-xl shadow-none">
+    <Card ref={cardRef} className="bg-secondary/50 border-border rounded-xl shadow-none">
       <CardHeader className="p-4 sm:p-5">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
@@ -89,7 +99,7 @@ export default function PackVariantsEditor({
                 )}
               </div>
               <CardDescription className="text-xs text-muted-foreground">
-                Upload different pack sizes (e.g. 100 mL, 170 mL, 1 g) for a single product page
+                Add each pack size (e.g. 100 mL, 170 mL, 1 g). Every packing gets its own product page
               </CardDescription>
             </div>
           </div>
@@ -159,6 +169,27 @@ export default function PackVariantsEditor({
           </div>
 
           {/* Active Packing Fields */}
+          <div>
+            <Label
+              htmlFor={`pack-name-${safeIndex}`}
+              className="block mb-2 text-sm font-medium text-muted-foreground"
+            >
+              Product name for this packing (optional)
+            </Label>
+            <Input
+              id={`pack-name-${safeIndex}`}
+              maxLength={200}
+              disabled={busy}
+              value={current.name ?? ""}
+              placeholder="e.g. Astone TX Syrup 200 mL"
+              className={fieldInputClass}
+              onChange={e => updateCurrent({ name: e.target.value })}
+            />
+            <p className="mt-1.5 text-xs text-muted-foreground">
+              Shown as the heading of this packing&apos;s page. Leave empty to use the product name with the pack size.
+            </p>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <Label
@@ -244,6 +275,15 @@ export default function PackVariantsEditor({
             key={`pack-carton-${safeIndex}`}
             carton={current.carton ?? null}
             onChange={carton => updateCurrent({ carton })}
+            busy={busy}
+            onUploadChange={onUploadChange}
+          />
+
+          <ContainerEditor
+            key={`pack-container-${safeIndex}`}
+            idPrefix={`pack-container-${safeIndex}`}
+            container={current.container ?? null}
+            onChange={container => updateCurrent({ container })}
             busy={busy}
             onUploadChange={onUploadChange}
           />

@@ -1,6 +1,7 @@
 import { leadSources, publicEntryPath } from "@/lib/enquiryOrigin";
 import { NextResponse } from 'next/server';
 import connectDB from '@/lib/db';
+import { requireAdmin } from '@/lib/adminAuth';
 import Contact from '@/models/Contact';
 import { z } from 'zod';
 import { rateLimit, getClientIp } from '@/lib/rateLimit';
@@ -41,6 +42,9 @@ const contactPatchSchema = z.object({
 const allowedStatuses = new Set(['New', 'Read', 'Replied']);
 
 export async function GET(request: Request) {
+  const auth = await requireAdmin();
+  if (auth.response) return auth.response;
+
   try {
     await connectDB();
     const { searchParams } = new URL(request.url);
@@ -92,6 +96,9 @@ export async function GET(request: Request) {
 }
 
 export async function PATCH(request: Request) {
+  const auth = await requireAdmin();
+  if (auth.response) return auth.response;
+
   try {
     await connectDB();
     const parsedBody = contactPatchSchema.safeParse(await request.json());

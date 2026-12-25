@@ -12,12 +12,14 @@ import DetailsSection from "@/components/DetailsSection";
 import FAQSection from "@/components/FAQSection";
 import Footer from "@/components/Footer";
 import type { Product } from "@/types/product";
+import type { HomepageImages } from "@/data/homepageImages";
 
 interface HomeContentProps {
   products?: Product[];
+  homepageImages?: HomepageImages;
 }
 
-const HomeContent = ({ products = [] }: HomeContentProps) => {
+const HomeContent = ({ products = [], homepageImages }: HomeContentProps) => {
   useEffect(() => {
     const anchors = Array.from(document.querySelectorAll('a[href^="#"]'));
     const handler = (e: Event) => {
@@ -45,10 +47,10 @@ const HomeContent = ({ products = [] }: HomeContentProps) => {
       <Navbar />
 
       <main id="main-content" className="flex-grow">
-        <Hero />
+        <Hero images={homepageImages} />
         <PharmaceuticalSection />
         <SpecsSection products={products} />
-        <ImageShowcaseSection />
+        <ImageShowcaseSection images={homepageImages} />
         <Features />
         <VideoShowcase />
         <DetailsSection />

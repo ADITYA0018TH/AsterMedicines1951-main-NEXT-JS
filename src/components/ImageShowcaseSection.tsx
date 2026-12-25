@@ -6,33 +6,37 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, Droplets, Shield, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { homepageImage } from "@/data/homepageImages";
+import { homepageImage, type HomepageImages } from "@/data/homepageImages";
 import { useSettings } from "@/context/SettingsContext";
+import { useLanguage } from "@/context/LanguageContext";
+import { msg } from "@/data/hindi";
 
 const pillars = [
   {
     num: "01",
     icon: Shield,
-    title: "Class 100 Clean Rooms",
-    desc: "HEPA-filtered aseptic filling suites engineered for zero-contamination parenteral vials and dry powder lines.",
+    title: msg("Class 100 Clean Rooms"),
+    desc: msg("HEPA-filtered aseptic filling suites engineered for zero-contamination parenteral vials and dry powder lines."),
   },
   {
     num: "02",
     icon: Droplets,
-    title: "WFI Generation Plant",
-    desc: "Double Pass RO + EDI purified water loop producing IP/BP grade Water For Injection.",
+    title: msg("WFI Generation Plant"),
+    desc: msg("Double Pass RO + EDI purified water loop producing IP/BP grade Water For Injection."),
   },
   {
     num: "03",
     icon: Zap,
-    title: "High-Speed Vial & Ampoule Lines",
-    desc: "Automated washing, depyrogenation tunnels, liquid/powder filling, and seal inspection.",
+    title: msg("High-Speed Vial & Ampoule Lines"),
+    desc: msg("Automated washing, depyrogenation tunnels, liquid/powder filling, and seal inspection."),
   },
 ];
 
-const ImageShowcaseSection = () => {
+const ImageShowcaseSection = ({ images }: { images?: HomepageImages }) => {
   const { settings } = useSettings();
-  const photo = homepageImage(settings.homepageImages, "manufacturing");
+  const { tx } = useLanguage();
+  // Server-read photos first, so the image never swaps after load.
+  const photo = homepageImage(images ?? settings.homepageImages, "manufacturing");
 
   return (
     <section
@@ -58,22 +62,18 @@ const ImageShowcaseSection = () => {
             <div className="space-y-4">
               <div className="inline-flex items-center gap-2.5 text-xs font-mono uppercase tracking-[0.22em] text-orange-400">
                 <span className="h-2 w-2 rounded-full bg-orange-400" />
-                <span>03 // Hajipur GMP Unit</span>
+                <span>03 // {tx("Hajipur GMP Unit")}</span>
               </div>
 
               <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight leading-[1.08] text-white">
-                Sterile Infrastructure.{" "}
+                {tx("Sterile Infrastructure.")}{" "}
                 <span className="italic font-normal text-zinc-400">
-                  Zero Compromise.
+                  {tx("Zero Compromise.")}
                 </span>
               </h2>
 
               <p className="text-base sm:text-lg text-zinc-400 leading-relaxed max-w-xl">
-                Operating from{" "}
-                <span className="text-white font-medium">
-                  Plot No. E/4, Industrial Area, Hajipur
-                </span>
-                , every injectable batch goes through controlled airlock cascading, automated sterile filling, and validated QC quarantine.
+                {tx("Operating from Plot No. E/4, Industrial Area, Hajipur, every injectable batch goes through controlled airlock cascading, automated sterile filling, and validated QC quarantine.")}
               </p>
             </div>
 
@@ -94,10 +94,10 @@ const ImageShowcaseSection = () => {
                     </div>
                     <div>
                       <h3 className="text-base font-semibold text-white group-hover:text-orange-400 transition-colors">
-                        {pillar.title}
+                        {tx(pillar.title)}
                       </h3>
                       <p className="text-sm text-zinc-400 mt-1 leading-relaxed">
-                        {pillar.desc}
+                        {tx(pillar.desc)}
                       </p>
                     </div>
                   </div>
@@ -112,7 +112,7 @@ const ImageShowcaseSection = () => {
                 className="rounded-full bg-white text-black hover:bg-orange-500 hover:text-white font-semibold px-6 transition-colors"
               >
                 <Link href="/manufacturing/hajipur" className="gap-2">
-                  Explore Hajipur Plant
+                  {tx("Explore Hajipur Plant")}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>
@@ -120,7 +120,7 @@ const ImageShowcaseSection = () => {
                 href="/about"
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-zinc-300 hover:text-orange-400 transition-colors"
               >
-                <span>Our 1982 Story</span>
+                <span>{tx("Our 1982 Story")}</span>
                 <ArrowUpRight className="h-4 w-4" />
               </Link>
             </div>
@@ -147,10 +147,10 @@ const ImageShowcaseSection = () => {
                 <div className="absolute bottom-5 left-5 right-5 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-orange-400">
-                      Manufacturing Unit
+                      {tx("Manufacturing Unit")}
                     </p>
                     <p className="text-lg font-display font-semibold text-white">
-                      Plot No. E/4 • Hajipur, Bihar
+                      {tx("Plot No. E/4 • Hajipur, Bihar")}
                     </p>
                   </div>
                   <span className="rounded-full border border-white/20 bg-black/60 backdrop-blur-md px-3.5 py-1.5 text-xs font-mono text-white">

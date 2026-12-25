@@ -47,6 +47,11 @@ export function productHeading(product: Product) {
   return product.name;
 }
 
+/** Heading for a packing's own page: its product name, or the product name with the pack size. */
+export function packHeading(product: Product, pack: { name?: string; label: string }) {
+  return pack.name?.trim() || `${productHeading(product)} ${pack.label.trim()}`;
+}
+
 export function productPresentation(product: Product) {
   const recorded = product.dosage || product.strengthVariants?.join(", ");
   // Preserve the units as written in the catalogue, including the concentration denominator.

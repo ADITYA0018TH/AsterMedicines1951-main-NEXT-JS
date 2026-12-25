@@ -1,5 +1,5 @@
 import JsonLd from "@/components/JsonLd";
-import { getCatalogueProducts } from "@/lib/products";
+import { getCatalogueProducts, withPackCards } from "@/lib/products";
 import { pageMetadata } from "@/lib/pageMetadata";
 import type { Metadata } from "next";
 import ProductsContent from "@/components/ProductsContent";
@@ -12,13 +12,16 @@ export const metadata: Metadata = pageMetadata(
     "/products"
 );
 
-export default async function ProductsPage({ searchParams }: {
-  searchParams: Promise<{ q?: string; category?: string }>;
-}) {
-  const [products, filters] = await Promise.all([getCatalogueProducts(), searchParams]);
+// Cached and served as static HTML (refreshed hourly, and whenever a product is saved).
+// The search box and category filter read the URL in the browser, so the server never
+// needs the query string: reading it here made every visit wait for the database.
+export const revalidate = 3600;
+
+export default async function ProductsPage() {
+  const products = await getCatalogueProducts().then(withPackCards);
   return (
     <>
-      {!filters.q && !filters.category && <JsonLd data={generateProductCatalogData(products)} />}
+      <JsonLd data={generateProductCatalogData(products)} />
       <BreadcrumbJsonLd items={[{ name: "Home", item: "/" }, { name: "Products", item: "/products" }]} />
       <ProductsContent products={products} />
     </>

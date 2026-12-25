@@ -6,6 +6,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUpRight, Play, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/context/LanguageContext";
+import { msg } from "@/data/hindi";
 
 const videos = [
   {
@@ -13,7 +15,7 @@ const videos = [
     title: "नन्हे सितारों की कोमल त्वचा के लिए... Aster का स्पर्श",
     thumbnail: "https://img.youtube.com/vi/bJf-X2QSWdw/hqdefault.jpg",
     videoId: "bJf-X2QSWdw",
-    desc: "Aster Baby Care Ad - Gentle Protection",
+    desc: msg("Aster Baby Care Ad - Gentle Protection"),
     className: "lg:col-span-2 lg:row-span-2 min-h-[300px] lg:min-h-[430px]",
   },
   {
@@ -21,21 +23,22 @@ const videos = [
     title: "BABY CARE ASTER AD OIL",
     thumbnail: "https://img.youtube.com/vi/kiS6EiIzNhA/hqdefault.jpg",
     videoId: "kiS6EiIzNhA",
-    desc: "Essential Care for Delicate Skin",
+    desc: msg("Essential Care for Delicate Skin"),
     className: "lg:col-span-1 lg:row-span-1 min-h-[210px]",
   },
   {
     id: "3",
-    title: "Aster Medicines - Latest Update",
+    title: msg("Aster Medicines - Latest Update"),
     thumbnail: "https://img.youtube.com/vi/iizGan_HXj8/hqdefault.jpg",
     videoId: "iizGan_HXj8",
-    desc: "Corporate Highlights & Updates",
+    desc: msg("Corporate Highlights & Updates"),
     className: "lg:col-span-1 lg:row-span-1 min-h-[210px]",
   },
 ];
 
 const VideoShowcase = () => {
   const [activeVideo, setActiveVideo] = useState<string | null>(null);
+  const { tx } = useLanguage();
 
   useEffect(() => {
     if (!activeVideo) return;
@@ -55,10 +58,10 @@ const VideoShowcase = () => {
         <div className="mb-12 flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-border pb-8">
           <div className="max-w-2xl space-y-2">
             <p className="text-xs font-mono uppercase tracking-[0.22em] text-brand-accent">
-              05 // Media &amp; Campaigns
+              05 // {tx("Media & Campaigns")}
             </p>
             <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-foreground">
-              Visual <span className="italic font-normal text-muted-foreground">Stories.</span>
+              {tx("Visual")} <span className="italic font-normal text-muted-foreground">{tx("Stories.")}</span>
             </h2>
           </div>
 
@@ -68,7 +71,7 @@ const VideoShowcase = () => {
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground border-b border-foreground/30 pb-1 w-fit hover:border-brand-accent hover:text-brand-accent transition-colors"
           >
-            <span>@astermedicines13 on YouTube</span>
+            <span>{tx("@astermedicines13 on YouTube")}</span>
             <ArrowUpRight className="h-4 w-4" />
           </a>
         </div>
@@ -91,14 +94,14 @@ const VideoShowcase = () => {
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
 
                 <div className="absolute inset-x-0 bottom-0 p-6 flex flex-col items-start justify-end">
-                  <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-brand-accent text-white shadow-lg transition-transform duration-300 group-hover:scale-110">
+                  <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-brand-deep text-white shadow-lg transition-transform duration-300 group-hover:scale-110">
                     <Play className="h-4 w-4 ml-0.5 fill-current" />
                   </div>
                   <h3 className="text-lg sm:text-xl font-display font-bold text-white leading-snug">
-                    {video.title}
+                    {tx(video.title)}
                   </h3>
                   <p className="text-xs text-white/75 mt-1 line-clamp-1">
-                    {video.desc}
+                    {tx(video.desc)}
                   </p>
                 </div>
               </div>
@@ -121,7 +124,7 @@ const VideoShowcase = () => {
               type="button"
               variant="secondary"
               size="icon"
-              aria-label="Close video modal"
+              aria-label={tx("Close video")}
               className="absolute top-6 right-6 rounded-full h-11 w-11"
               onClick={e => {
                 e.stopPropagation();

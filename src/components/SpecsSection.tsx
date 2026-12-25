@@ -15,12 +15,14 @@ import {
 import { getProductPath } from "@/lib/productSlug";
 import { cn } from "@/lib/utils";
 import type { Product } from "@/types/product";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface SpecsSectionProps {
   products?: Product[];
 }
 
 export default function SpecsSection({ products = [] }: SpecsSectionProps) {
+  const { tx } = useLanguage();
   const interactiveCartons = useMemo(() => {
     const dynamicItems: { id: string; label: string; sub: string; carton: ProductCarton; href: string }[] = [];
 
@@ -92,24 +94,24 @@ export default function SpecsSection({ products = [] }: SpecsSectionProps) {
           <div className="lg:col-span-5 space-y-6">
             <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-[0.2em] text-brand-accent">
               <Box className="h-3.5 w-3.5" />
-              <span>02 // Interactive 360° Packaging</span>
+              <span>02 // {tx("Interactive 360° Packaging")}</span>
             </div>
 
             <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-foreground leading-[1.08]">
-              Inspect Every Carton{" "}
+              {tx("Inspect Every Carton")}{" "}
               <span className="italic font-normal text-muted-foreground">
-                Before You Order.
+                {tx("Before You Order.")}
               </span>
             </h2>
 
             <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-              Rotate our real production cartons in 360°. Preparing a supplier qualification file or tender? Request batch COAs, COPP, and stability dossiers directly from our Hajipur QA team.
+              {tx("Rotate our real production cartons in 360°. Preparing a supplier qualification file or tender? Request batch COAs, COPP, and stability dossiers directly from our Hajipur QA team.")}
             </p>
 
             {/* Interactive Carton Selector */}
             <div className="space-y-2 pt-1">
               <p className="text-[11px] font-mono uppercase tracking-widest text-muted-foreground">
-                Select Presentation
+                {tx("Select Presentation")}
               </p>
               <div className="flex flex-wrap gap-2">
                 {interactiveCartons.map((item, idx) => {
@@ -137,16 +139,16 @@ export default function SpecsSection({ products = [] }: SpecsSectionProps) {
               <Button
                 asChild
                 size="lg"
-                className="rounded-full bg-brand-accent hover:bg-brand-accent/90 text-white font-semibold"
+                className="rounded-full bg-brand-deep hover:bg-brand-deep/90 text-white font-semibold"
               >
                 <Link href="/contact?manufacturing=hajipur#contact-form" className="gap-2">
                   <FileCheck2 className="h-4 w-4" />
-                  Request QA Dossier
+                  {tx("Request QA Dossier")}
                 </Link>
               </Button>
               <Button asChild variant="outline" size="lg" className="rounded-full">
                 <Link href={currentCarton.href} className="gap-1.5">
-                  Product Spec Sheet
+                  {tx("Product Spec Sheet")}
                   <ArrowUpRight className="h-4 w-4" />
                 </Link>
               </Button>
@@ -179,17 +181,17 @@ export default function SpecsSection({ products = [] }: SpecsSectionProps) {
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
               <div>
                 <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-brand-accent mb-1">
-                  Active Formulations
+                  {tx("Active Formulations")}
                 </p>
                 <h3 className="font-display text-2xl sm:text-3xl font-bold text-foreground">
-                  Featured Hospital &amp; Trade Range
+                  {tx("Featured Hospital & Trade Range")}
                 </h3>
               </div>
               <Link
                 href="/catalogue"
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground hover:text-brand-accent transition-colors"
               >
-                <span>Open Digital Catalogue</span>
+                <span>{tx("Open Digital Catalogue")}</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
@@ -213,7 +215,7 @@ export default function SpecsSection({ products = [] }: SpecsSectionProps) {
                         />
                       ) : (
                         <div className="flex h-full items-center justify-center text-xs font-mono text-muted-foreground">
-                          Aster Formulation
+                          {tx("Aster Formulation")}
                         </div>
                       )}
                     </div>
@@ -226,7 +228,7 @@ export default function SpecsSection({ products = [] }: SpecsSectionProps) {
                   </div>
 
                   <div className="mt-4 flex items-center justify-between border-t border-border/60 pt-3 text-xs text-muted-foreground">
-                    <span className="truncate">{product.dosage || "Pharmacopoeial Spec"}</span>
+                    <span className="truncate">{product.dosage || tx("Pharmacopoeial Spec")}</span>
                     <ArrowUpRight className="h-4 w-4 shrink-0 text-foreground group-hover:text-brand-accent" />
                   </div>
                 </Link>

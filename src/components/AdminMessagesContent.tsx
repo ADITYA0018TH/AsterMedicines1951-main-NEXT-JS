@@ -259,7 +259,7 @@ const AdminMessagesContent = () => {
             buyerEmail: msg.email,
             buyerPhone: msg.mobileNumber,
             referenceSubject: msg.subject || "Bulk Pharmaceutical Enquiry",
-            dispatchFrom: "Hajipur WHO-GMP Plant / Patna Head Office",
+            dispatchFrom: "Hajipur GMP Plant / Patna Head Office",
             paymentTerms: "50% Advance with Purchase Order, balance before dispatch",
             deliveryLeadTime: "7-14 working days (ready stock) / 30-45 days (third-party)",
             notes: "Institutional pricing subject to final artwork approval and GST applicable as per schedule.",

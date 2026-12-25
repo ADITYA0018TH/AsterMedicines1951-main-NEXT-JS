@@ -10,6 +10,8 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Search, Calendar, ArrowRight, BookOpen, Download, Loader2 } from "lucide-react";
 import { format } from "date-fns";
+import { hi } from "date-fns/locale";
+import { useLanguage } from "@/context/LanguageContext";
 import { toast } from "sonner";
 import GradientASCII from "@/components/ui/GradientASCII";
 
@@ -32,6 +34,7 @@ const CATEGORIES = ["All", "Manufacturing", "PCD Franchise", "Drug Profiles", "R
 
 export default function BlogListContent({ initialPosts }: { initialPosts?: BlogPost[] }) {
   const [search, setSearch] = useState("");
+  const { language, t, tx } = useLanguage();
   const [category, setCategory] = useState("All");
   const [downloadingSlug, setDownloadingSlug] = useState<string | null>(null);
 
@@ -62,7 +65,7 @@ export default function BlogListContent({ initialPosts }: { initialPosts?: BlogP
       a.click();
       a.remove();
       window.URL.revokeObjectURL(url);
-      toast.success("Photo downloaded successfully");
+      toast.success(tx("Photo downloaded successfully"));
     } catch {
       window.open(imageUrl, "_blank");
     } finally {
@@ -94,12 +97,12 @@ export default function BlogListContent({ initialPosts }: { initialPosts?: BlogP
 
           {/* Header */}
           <div className="mb-12 text-center">
-            <Badge variant="outline" className="text-brand-accent border-brand-accent/30 mb-4">Knowledge Hub</Badge>
+            <Badge variant="outline" className="text-brand-accent border-brand-accent/30 mb-4">{t("blog.title")}</Badge>
             <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-4">
-              Pharma <span className="text-brand-accent">Insights</span>
+              {tx("Pharma")} <span className="text-brand-accent">{tx("Insights")}</span>
             </h1>
             <p className="text-muted-foreground max-w-xl mx-auto">
-              Expert articles on pharmaceutical manufacturing, PCD franchise, drug profiles, and regulatory compliance.
+              {tx("Expert articles on pharmaceutical manufacturing, PCD franchise, drug profiles, and regulatory compliance.")}
             </p>
           </div>
 
@@ -108,7 +111,7 @@ export default function BlogListContent({ initialPosts }: { initialPosts?: BlogP
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
-                placeholder="Search articles..."
+                placeholder={tx("Search articles...")}
                 className="pl-9"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -121,11 +124,11 @@ export default function BlogListContent({ initialPosts }: { initialPosts?: BlogP
                   onClick={() => setCategory(cat)}
                   className={`px-4 py-2 rounded-full text-sm font-medium transition-colors cursor-pointer ${
                     category === cat
-                      ? "bg-brand-accent text-white"
+                      ? "bg-brand-deep text-white"
                       : "bg-secondary text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  {cat}
+                  {tx(cat)}
                 </button>
               ))}
             </div>
@@ -141,7 +144,7 @@ export default function BlogListContent({ initialPosts }: { initialPosts?: BlogP
           ) : posts.length === 0 ? (
             <div className="text-center py-20 text-muted-foreground">
               <BookOpen className="w-12 h-12 mx-auto mb-4 opacity-30" />
-              <p className="text-lg">No articles yet. Check back soon.</p>
+              <p className="text-lg">{tx("No articles yet. Check back soon.")}</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -183,7 +186,7 @@ export default function BlogListContent({ initialPosts }: { initialPosts?: BlogP
                           onClick={(e) => handleDownloadPhoto(e, (post.downloadImage || post.coverImage)!, post.slug)}
                           disabled={downloadingSlug === post.slug}
                           className="group/btn absolute top-3 right-3 z-20 flex items-center h-9 w-9 hover:w-[105px] rounded-full bg-black/85 hover:bg-black text-white backdrop-blur-md border border-white/20 shadow-md transition-all duration-300 ease-out cursor-pointer disabled:opacity-70 p-0 hover:px-2.5 overflow-hidden hover:scale-105 active:scale-95"
-                          title="Download photo"
+                          title={tx("Download photo")}
                         >
                           <div className="flex items-center justify-center w-9 h-9 shrink-0">
                             {downloadingSlug === post.slug ? (
@@ -193,7 +196,7 @@ export default function BlogListContent({ initialPosts }: { initialPosts?: BlogP
                             )}
                           </div>
                           <span className="max-w-0 opacity-0 group-hover/btn:max-w-[65px] group-hover/btn:opacity-100 transition-all duration-300 ease-out whitespace-nowrap text-[11px] font-semibold overflow-hidden">
-                            Download
+                            {tx("Download")}
                           </span>
                         </button>
                       )}
@@ -205,7 +208,7 @@ export default function BlogListContent({ initialPosts }: { initialPosts?: BlogP
                   )}
                   <div className="p-6">
                     <div className="flex items-center gap-2 mb-3">
-                      <Badge variant="secondary" className="text-xs">{post.category}</Badge>
+                      <Badge variant="secondary" className="text-xs">{tx(post.category)}</Badge>
                     </div>
                     <h2 className="font-bold text-foreground mb-2 line-clamp-2 group-hover:text-brand-accent transition-colors">
                       {post.title}
@@ -214,10 +217,10 @@ export default function BlogListContent({ initialPosts }: { initialPosts?: BlogP
                     <div className="flex items-center justify-between text-xs text-muted-foreground">
                       <span className="flex items-center gap-1">
                         <Calendar className="w-3 h-3" />
-                        {format(new Date(post.publishedAt || post.createdAt), "dd MMM yyyy")}
+                        {format(new Date(post.publishedAt || post.createdAt), "dd MMM yyyy", language === "hi" ? { locale: hi } : undefined)}
                       </span>
                       <span className="flex items-center gap-1 text-brand-accent font-medium">
-                        Read <ArrowRight className="w-3 h-3" />
+                        {tx("Read")} <ArrowRight className="w-3 h-3" />
                       </span>
                     </div>
                   </div>

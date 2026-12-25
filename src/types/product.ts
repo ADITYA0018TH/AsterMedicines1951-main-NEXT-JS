@@ -1,18 +1,30 @@
 import type { ProductCarton } from "@/data/productCartons";
+import type { ProductContainer } from "@/data/productContainers";
 
 export interface ProductPackVariant {
+    /** Product name shown on this packing's own page, e.g. "Astone TX Syrup 200 mL" */
+    name?: string;
     label: string;
     price?: number;
     stock?: number;
     images?: string[];
     carton?: ProductCarton | null;
+    container?: ProductContainer | null;
 }
 
 export interface Product {
     carton?: ProductCarton | null;
+    /** 3D ampoule or vial with the label wrapped round it. */
+    container?: ProductContainer | null;
     packVariants?: ProductPackVariant[];
+    /** Separate products that are other sizes of this one share the same group id. */
+    sizeGroup?: string;
+    /** This product's own size, shown on the size links, e.g. "200 mL". */
+    packLabel?: string;
     id: string;
     slug?: string;
+    /** Catalogue card for one packing: link to that packing's own page. */
+    path?: string;
     name: string;
     description: string;
     category: string;

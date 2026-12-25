@@ -2,12 +2,12 @@
 
 import { useState, useEffect } from "react";
 import { signIn } from "next-auth/react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Eye, EyeOff, Mail, Lock, Loader2, ChevronRight, Fingerprint } from "lucide-react";
 import { motion } from "framer-motion";
+import AnimatedLogo from "@/components/AnimatedLogo";
 import ThemeToggle from "@/components/ThemeToggle";
 import Navbar from "@/components/Navbar";
 import { Globe } from "@/components/ui/Globe";
@@ -41,7 +41,9 @@ const LoginContent = () => {
 
       if (result?.error) {
         toast.error("Authentication Failed", {
-          description: "Invalid credentials for administrative access."
+          description: result.error.startsWith("Too many")
+            ? result.error
+            : "Invalid credentials for administrative access."
         });
       } else if (result?.ok) {
         toast.success("Identity Verified", {
@@ -95,14 +97,7 @@ const LoginContent = () => {
           animate={{ opacity: 1, y: 0 }}
           className="flex flex-col items-center mb-12"
         >
-          <Image
-            src="/uploads/logo.webp"
-            alt="Aster Medicines Logo"
-            width={180}
-            height={120}
-            className="h-24 w-auto mb-6"
-            priority
-          />
+          <AnimatedLogo width={164} height={96} className="h-24 w-[164px] mb-6" />
           <div className="flex items-center gap-3 bg-secondary px-4 py-1.5 rounded-full border border-border">
             <div className="w-2 h-2 rounded-full bg-pulse-500 animate-pulse" />
             <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">

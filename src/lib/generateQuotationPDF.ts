@@ -122,7 +122,7 @@ export function formatQuotationWhatsAppSummary(data: QuotationData): string {
     `Subtotal: Rs.${subtotal.toFixed(2)}`,
     `GST: Rs.${totalGst.toFixed(2)}`,
     `Grand Total: Rs.${grandTotal.toFixed(2)}`,
-    `Dispatch: ${data.dispatchFrom || "Hajipur (WHO-GMP Facility) / Patna HO"}`,
+    `Dispatch: ${data.dispatchFrom || "Hajipur (GMP Facility) / Patna HO"}`,
     `Lead Time: ${data.deliveryLeadTime || "7-14 working days (stock) / 30-45 days (third-party)"}`,
     `Valid Until: ${data.validUntil}`,
     "",
@@ -387,7 +387,7 @@ export function generateQuotationPDF(data: QuotationData, options?: { save?: boo
   doc.setFontSize(7.8);
   doc.setTextColor(SLATE[0], SLATE[1], SLATE[2]);
   const termsLines = [
-    `* Dispatch Point: ${sanitizeAscii(data.dispatchFrom || "Hajipur WHO-GMP Plant / Patna Head Office")}`,
+    `* Dispatch Point: ${sanitizeAscii(data.dispatchFrom || "Hajipur GMP Plant / Patna Head Office")}`,
     `* Payment Terms: ${sanitizeAscii(data.paymentTerms || "50% Advance with PO, balance before dispatch")}`,
     `* Delivery Lead Time: ${sanitizeAscii(data.deliveryLeadTime || "7-14 working days (ready stock) / 30-45 days (custom)")}`,
     `* Freight & Insurance: Ex-works Hajipur / Patna unless specified; cold-chain where applicable.`,

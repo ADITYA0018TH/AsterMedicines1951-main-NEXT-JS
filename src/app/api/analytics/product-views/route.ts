@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/db';
 import ProductView from '@/models/ProductView';
+import { requireAdmin } from '@/lib/adminAuth';
 import { z } from 'zod';
 import {
     normalizeString,
@@ -69,6 +70,9 @@ export async function POST(req: NextRequest) {
 
 // Get product analytics (admin only)
 export async function GET(req: NextRequest) {
+    const auth = await requireAdmin();
+    if (auth.response) return auth.response;
+
     try {
         await connectDB();
 

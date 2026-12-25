@@ -1,12 +1,11 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { homepageImage } from "@/data/homepageImages";
+import { homepageImage, type HomepageImages } from "@/data/homepageImages";
 import { useLanguage } from "@/context/LanguageContext";
 import { useSettings } from "@/context/SettingsContext";
 
@@ -18,14 +17,29 @@ const tickerItems = [
   "PHENOVIL 2 mL AMPOULES",
   "STERILE DRY POWDER VIALS",
   "THIRD PARTY MANUFACTURING",
-  "WHO-GMP CERTIFIED UNIT",
+  "GMP CERTIFIED UNIT",
   "HAJIPUR & PATNA, BIHAR",
 ];
 
-const Hero = () => {
+const Hero = ({ images }: { images?: HomepageImages }) => {
+  // The ticker slides by one copy's width. A pixel distance (not -50%) keeps the
+  // animation on the compositor in Chrome/Brave, so it stays smooth while the page is busy.
+  const tickerRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const track = tickerRef.current;
+    const copy = track?.firstElementChild as HTMLElement | null;
+    if (!track || !copy) return;
+    const setShift = () => track.style.setProperty("--ticker-shift", `-${copy.getBoundingClientRect().width}px`);
+    setShift();
+    const ro = new ResizeObserver(setShift);
+    ro.observe(copy);
+    return () => ro.disconnect();
+  }, []);
   const { settings } = useSettings();
-  const photo = homepageImage(settings.homepageImages, "hero");
-  const { t } = useLanguage();
+  // Photos read on the server come first: the hero is the page's largest paint, so its
+  // src must be in the first HTML and never change after hydration.
+  const photo = homepageImage(images ?? settings.homepageImages, "hero");
+  const { t, tx } = useLanguage();
 
   return (
     <section
@@ -40,11 +54,8 @@ const Hero = () => {
 
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         {/* Top Editorial Ledger Strip */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
-          className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4 text-[11px] font-mono uppercase tracking-[0.2em] text-muted-foreground"
+        <div
+          className="hero-rise flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4 text-[11px] font-mono uppercase tracking-[0.2em] text-muted-foreground"
         >
           <span className="inline-flex items-center gap-2 text-foreground font-medium">
             <span className="h-2 w-2 rounded-full bg-brand-accent" />
@@ -52,20 +63,15 @@ const Hero = () => {
             {t("hero.est")}
           </span>
           <div className="hidden sm:flex items-center gap-6">
-            <span>Schedule-M &amp; ISO 9001:2015</span>
-            <span className="text-brand-accent font-semibold">Est. 1982</span>
+            <span>{tx("Schedule-M & ISO 9001:2015")}</span>
+            <span className="text-brand-accent font-semibold">{tx("Est. 1982")}</span>
           </div>
-        </motion.div>
+        </div>
 
         {/* Main Asymmetric Composition */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 py-10 sm:py-14 lg:py-16 items-end">
           {/* Left Typographic Monolith */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, ease: "easeOut" }}
-            className="lg:col-span-7 flex flex-col justify-between"
-          >
+          <div className="hero-rise lg:col-span-7 flex flex-col justify-between">
             <h1 className="font-display font-bold tracking-[-0.025em] text-foreground leading-[0.98]">
               <span className="block text-[2.9rem] sm:text-[4.5rem] lg:text-[5.25rem] xl:text-[5.75rem]">
                 {t("hero.title_start")}
@@ -98,10 +104,10 @@ const Hero = () => {
                   asChild
                   variant="ghost"
                   size="lg"
-                  className="h-12 rounded-full px-4 font-semibold hover:text-brand-accent"
+                  className="h-12 rounded-full px-4 font-semibold hover:text-white"
                 >
                   <Link href="/products" className="gap-1.5">
-                    Catalogue
+                    {tx("Catalogue")}
                     <ArrowUpRight className="h-4 w-4" />
                   </Link>
                 </Button>
@@ -112,53 +118,50 @@ const Hero = () => {
             <div className="mt-8 grid grid-cols-3 border-t border-border pt-6 gap-4">
               <div>
                 <p className="text-[11px] font-mono uppercase tracking-widest text-muted-foreground">
-                  Legacy
+                  {tx("Legacy")}
                 </p>
                 <p className="mt-1 text-lg sm:text-2xl font-display font-bold text-foreground">
-                  40+ Years
+                  {tx("40+ Years")}
                 </p>
               </div>
               <div className="border-l border-border pl-4">
                 <p className="text-[11px] font-mono uppercase tracking-widest text-muted-foreground">
-                  Portfolio
+                  {tx("Portfolio")}
                 </p>
                 <p className="mt-1 text-lg sm:text-2xl font-display font-bold text-foreground">
-                  50+ SKUs
+                  {tx("50+ SKUs")}
                 </p>
               </div>
               <div className="border-l border-border pl-4">
                 <p className="text-[11px] font-mono uppercase tracking-widest text-muted-foreground">
-                  Plant
+                  {tx("Plant")}
                 </p>
                 <p className="mt-1 text-lg sm:text-2xl font-display font-bold text-foreground">
-                  Hajipur, BR
+                  {tx("Hajipur, BR")}
                 </p>
               </div>
             </div>
-          </motion.div>
+          </div>
 
           {/* Right Editorial Visual Stage */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.1, ease: "easeOut" }}
-            className="lg:col-span-5"
-          >
+          {/* No entrance fade here: the photo is the LCP element and must paint at once. */}
+          <div className="lg:col-span-5">
             <div className="relative overflow-hidden rounded-[2rem] border border-border bg-muted">
               <div className="relative aspect-[4/4.4] sm:aspect-[4/3.6] w-full overflow-hidden">
                 <Image
                   src={photo.src}
                   alt={photo.alt}
                   fill
-                  priority
-                  sizes="(max-width: 1024px) 100vw, 42vw"
+                  preload
+                  fetchPriority="high"
+                  sizes="(max-width: 640px) calc(100vw - 2rem), (max-width: 1024px) calc(100vw - 3rem), 42vw"
                   className="object-cover transition-transform duration-700 hover:scale-[1.03]"
                 />
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
 
                 <div className="absolute top-4 left-4 right-4 flex items-center justify-between">
                   <span className="rounded-full bg-black/70 backdrop-blur-md border border-white/15 px-3 py-1 text-[11px] font-mono uppercase tracking-wider text-white">
-                    Sterile Injectables &amp; Baby Care
+                    {tx("Sterile Injectables & Baby Care")}
                   </span>
                   <span className="h-2.5 w-2.5 rounded-full bg-brand-accent ring-4 ring-brand-accent/25" />
                 </div>
@@ -169,10 +172,10 @@ const Hero = () => {
                 >
                   <div>
                     <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-orange-300">
-                      Industrial Area E/4 • Hajipur
+                      {tx("Industrial Area E/4 • Hajipur")}
                     </p>
                     <p className="mt-1 text-base sm:text-lg font-display font-semibold">
-                      {t("hero.facility")} — Parenteral Division
+                      {t("hero.facility")} — {tx("Parenteral Division")}
                     </p>
                   </div>
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-black transition-colors group-hover:bg-brand-accent group-hover:text-white">
@@ -181,33 +184,61 @@ const Hero = () => {
                 </Link>
               </div>
             </div>
-          </motion.div>
+          </div>
         </div>
       </div>
 
       {/* Continuous Formulation Ticker Tape */}
       <div className="border-t border-border bg-secondary/40 py-3 overflow-hidden select-none">
-        <div className="flex w-max animate-ticker gap-10 whitespace-nowrap text-xs font-mono uppercase tracking-[0.22em] text-muted-foreground">
-          {[...tickerItems, ...tickerItems].map((item, idx) => (
-            <span key={idx} className="inline-flex items-center gap-4">
-              <span className="h-1.5 w-1.5 rounded-full bg-brand-accent" />
-              <span>{item}</span>
-            </span>
+        {/* Two identical copies, each with the gap as trailing padding, so moving by exactly -50%
+            lands copy 2 where copy 1 started: no jump when the loop restarts. */}
+        <div ref={tickerRef} className="animate-ticker flex w-max whitespace-nowrap text-xs font-mono uppercase tracking-[0.22em] text-muted-foreground">
+          {[0, 1].map((copy) => (
+            <div key={copy} className="flex shrink-0 gap-10 pr-10" aria-hidden={copy === 1 || undefined}>
+              {tickerItems.map((item) => (
+                <span key={item} className="inline-flex items-center gap-4">
+                  <span className="h-1.5 w-1.5 rounded-full bg-brand-accent" />
+                  <span>{item}</span>
+                </span>
+              ))}
+            </div>
           ))}
         </div>
       </div>
 
       <style jsx>{`
         @keyframes ticker-scroll {
-          0% {
-            transform: translateX(0);
+          from {
+            transform: translate3d(0, 0, 0);
           }
-          100% {
-            transform: translateX(-50%);
+          to {
+            transform: translate3d(var(--ticker-shift, -50%), 0, 0);
           }
         }
+        /* Movement only, no opacity: text stays visible from the first paint (CSS, so no wait for JS). */
+        @keyframes hero-rise {
+          from {
+            transform: translateY(14px);
+          }
+          to {
+            transform: translateY(0);
+          }
+        }
+        .hero-rise {
+          animation: hero-rise 0.5s ease-out both;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .hero-rise,
+          .animate-ticker {
+            animation: none;
+          }
+        }
+        /* Own GPU layer: the strip slides on the compositor, so page work (hydration,
+           scrolling, the navbar's colour sampling) can't make it stutter. */
         .animate-ticker {
           animation: ticker-scroll 34s linear infinite;
+          will-change: transform;
+          backface-visibility: hidden;
         }
         .animate-ticker:hover {
           animation-play-state: paused;

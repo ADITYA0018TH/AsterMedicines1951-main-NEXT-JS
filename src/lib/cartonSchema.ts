@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { sanitizeAssetPath, sanitizeUrl } from '@/lib/inputSecurity';
+import { containerFills, containerGlasses, containerKinds } from '@/data/productContainers';
 
 const dimension = z.number().finite().min(0.1).max(5000);
 const artwork = z.string().trim().max(2048).refine(value => {
@@ -28,6 +29,20 @@ export const cartonSchema = z.object({
   }).strict(),
 }).strict().nullable().optional();
 
+export const containerSchema = z.object({
+  kind: z.enum(containerKinds),
+  sizeMl: z.number().finite().min(0.1).max(500),
+  diameterMm: z.number().finite().min(3).max(200).optional(),
+  heightMm: z.number().finite().min(10).max(400).optional(),
+  glass: z.enum(containerGlasses).optional(),
+  fill: z.enum(containerFills).optional(),
+  accentColor: z.string().regex(/^#[0-9a-f]{6}$/i, 'Use a colour like #1f6fd1.').optional(),
+  label: artwork,
+  labelWidthMm: z.number().finite().min(1).max(1000).optional(),
+  labelHeightMm: z.number().finite().min(1).max(400).optional(),
+  packLabel: z.string().trim().max(100).optional(),
+}).strict().nullable().optional();
+
 const variantImageSchema = z.string().min(1).max(2048).transform((value) => {
   const safeUrl = sanitizeUrl(value, 2048);
   if (safeUrl) return safeUrl;
@@ -36,6 +51,7 @@ const variantImageSchema = z.string().min(1).max(2048).transform((value) => {
 
 export const packVariantsSchema = z.array(
   z.object({
+    name: z.string().trim().max(200).optional(),
     label: z.string().trim().min(1, 'Pack size label is required').max(100),
     price: z.preprocess(
       (value) => (value === '' || value === null || value === undefined ? undefined : Number(value)),
@@ -47,5 +63,6 @@ export const packVariantsSchema = z.array(
     ),
     images: z.array(variantImageSchema).max(20).optional().default([]),
     carton: cartonSchema,
+    container: containerSchema,
   }).strict()
 ).max(20);

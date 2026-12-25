@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect, useCallback } from "react";
+import React, { useState, useMemo, useEffect, useCallback, Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams, usePathname } from "next/navigation";
@@ -32,6 +32,8 @@ import { toast } from "sonner";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
+import { useLanguage } from "@/context/LanguageContext";
+import { featureText } from "@/data/hindi";
 
 // Dynamic Imports
 const ProductComparison = dynamic(() => import("@/components/ProductComparison"), { ssr: false });
@@ -40,12 +42,13 @@ const BulkInquiryForm = dynamic(() => import("@/components/BulkInquiryForm"), { 
 // --- Sub-Component: Technical Image Placeholder ---
 const ProductImage = ({ src, alt }: { src: string; alt: string }) => {
     const [error, setError] = useState(false);
+    const { tx } = useLanguage();
 
     if (error || !src) {
         return (
             <div className="w-full h-full flex flex-col items-center justify-center bg-secondary/20 border border-dashed border-border/50 text-muted-foreground/40">
                 <FlaskConical className="w-10 h-10 mb-2 opacity-50" />
-                <span className="text-[10px] font-mono uppercase tracking-widest">No Preview</span>
+                <span className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">{tx("No Preview")}</span>
             </div>
         );
     }
@@ -71,16 +74,18 @@ const FilterSidebar = ({
     categories: string[],
     selectedCategory: string,
     onSelect: (c: string) => void
-}) => (
+}) => {
+    const { tx } = useLanguage();
+    return (
     <div className="space-y-8">
-        <nav aria-label="Injection catalogues" className="grid gap-2">
-            {manufacturingSections.slice(2).map(page => <Link key={page.slug} className="text-sm underline" href={manufacturingPath(page.slug)}>{page.link}</Link>)}
+        <nav aria-label={tx("Injection catalogues")} className="grid gap-2">
+            {manufacturingSections.slice(2).map(page => <Link key={page.slug} className="text-sm underline" href={manufacturingPath(page.slug)}>{tx(page.link)}</Link>)}
         </nav>
         <div>
-            <h3 className="text-xs font-mono font-semibold text-muted-foreground uppercase tracking-widest mb-6 flex items-center gap-2">
+            <h2 className="text-xs font-mono font-semibold text-muted-foreground uppercase tracking-widest mb-6 flex items-center gap-2">
                 <Filter className="w-3 h-3" />
-                Classification
-            </h3>
+                {tx("Classification")}
+            </h2>
             <div className="space-y-1 border-l border-border/50 ml-1.5">
                 {categories.map((category) => (
                     <button
@@ -93,7 +98,7 @@ const FilterSidebar = ({
                                 : "border-transparent text-muted-foreground hover:text-foreground hover:border-border"
                         )}
                     >
-                        {category}
+                        {tx(category)}
                         {selectedCategory === category && (
                             <span className="w-1.5 h-1.5 rounded-full bg-brand-accent animate-pulse" />
                         )}
@@ -105,32 +110,45 @@ const FilterSidebar = ({
         <div className="p-5 bg-card border border-border rounded-lg shadow-sm">
             <div className="flex items-center gap-2 mb-3 text-foreground">
                 <Microscope className="w-4 h-4" />
-                <h4 className="text-sm font-semibold">Lab Services</h4>
+                <h3 className="text-sm font-semibold">{tx("Lab Services")}</h3>
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed mb-4">
-                Require a custom compound? We offer white-label manufacturing and custom dosage formulation.
+                {tx("Require a custom compound? We offer white-label manufacturing and custom dosage formulation.")}
             </p>
             <Button asChild variant="outline" size="sm" className="w-full text-xs h-8 border-border hover:bg-secondary">
-                <Link href="/contact?request=formulary#contact-form">Request Formulary</Link>
+                <Link href="/contact?request=formulary#contact-form">{tx("Request Formulary")}</Link>
             </Button>
         </div>
     </div>
-);
+    );
+};
+
+// Reads ?q= and ?category= in the browser and hands them to the catalogue. It sits in its own
+// Suspense boundary so the rest of the page can be served as static HTML: useSearchParams
+// would otherwise make Next render the whole catalogue in the browser.
+const SearchParamsSync = ({ onChange }: { onChange: (query: string, category: string) => void }) => {
+    const searchParams = useSearchParams();
+    useEffect(() => {
+        onChange(searchParams.get("q") || "", searchParams.get("category") || "All");
+    }, [searchParams, onChange]);
+    return null;
+};
 
 const selectionKey = "aster.catalogue.selectedProductIds";
 const selectionLimit = 10;
 
 // --- Main Component ---
 const ProductsContent = ({ products }: { products: Product[] }) => {
-    const searchParams = useSearchParams();
     const pathname = usePathname();
+    const { tx } = useLanguage();
 
-    // Initialize state from URL params
-    const initialQuery = searchParams.get("q") || "";
-    const initialCategory = searchParams.get("category") || "All";
-
-    const [selectedCategory, setSelectedCategory] = useState(initialCategory);
-    const [searchQuery, setSearchQuery] = useState(initialQuery);
+    // Start unfiltered (that is the cached HTML); SearchParamsSync applies the URL's filters.
+    const [selectedCategory, setSelectedCategory] = useState("All");
+    const [searchQuery, setSearchQuery] = useState("");
+    const syncFromURL = useCallback((query: string, category: string) => {
+        setSearchQuery(query);
+        setSelectedCategory(category);
+    }, []);
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
     useEffect(() => {
         try {
@@ -180,14 +198,6 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
         return () => clearTimeout(debounceTimer);
     }, [searchQuery, selectedCategory, updateURL]);
 
-    // Sync state from URL when navigating
-    useEffect(() => {
-        const urlQuery = searchParams.get("q") || "";
-        const urlCategory = searchParams.get("category") || "All";
-        if (urlQuery !== searchQuery) setSearchQuery(urlQuery);
-        if (urlCategory !== selectedCategory) setSelectedCategory(urlCategory);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [searchParams]);
 
     const [catalogueStatus, setCatalogueStatus] = useState("");
     const [downloadScope, setDownloadScope] = useState<"full" | "selected" | null>(null);
@@ -197,12 +207,12 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
         const items = scope === "selected" ? selectedProducts : products;
         if (!items.length || downloadScope) return;
         setDownloadScope(scope);
-        setCatalogueStatus("Loading products…");
+        setCatalogueStatus(tx("Loading products…"));
         try {
             const { generateProductCatalogue } = await import("@/lib/generateProductPDF");
             await generateProductCatalogue(
                 items,
-                (current, total) => setCatalogueStatus(`Preparing product ${current} of ${total}…`),
+                (current, total) => setCatalogueStatus(tx("Preparing product {current} of {total}…", { current, total })),
                 scope,
                 {
                     theme: catalogueTheme,
@@ -210,7 +220,7 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
                 }
             );
         } catch {
-            toast.error("Could not generate the catalogue. Please try again.");
+            toast.error(tx("Could not generate the catalogue. Please try again."));
         } finally {
             setCatalogueStatus("");
             setDownloadScope(null);
@@ -232,7 +242,7 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
             saveSelection(selectedProducts.filter(p => p.id !== product.id));
         } else {
             if (selectedProducts.length >= selectionLimit) {
-                toast.warning("Capacity Reached", { description: "Maximum 10 items allowed for analysis." });
+                toast.warning(tx("Capacity Reached"), { description: tx("Maximum 10 items allowed for analysis.") });
                 return;
             }
             saveSelection([...selectedProducts, product]);
@@ -245,10 +255,12 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
 
         // 1. Grid Entry Animation
         if (filteredProducts.length > 0) {
+            // Movement only: fading from opacity 0 kept the cards (and their photos) invisible
+            // until this script ran, which delayed the largest paint.
             gsap.fromTo(".product-card",
-                { opacity: 0, y: 50 },
+                { y: 50 },
                 {
-                    opacity: 1, y: 0,
+                    y: 0,
                     duration: 0.6,
                     stagger: 0.05,
                     ease: "power3.out",
@@ -264,6 +276,9 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
     return (
         <div className="min-h-screen overflow-x-clip bg-background text-foreground">
             <Navbar />
+            <Suspense fallback={null}>
+                <SearchParamsSync onChange={syncFromURL} />
+            </Suspense>
 
             {/* --- Section 1: Sticky "Curtain" Hero (Fixed at back) --- */}
             {/* We use 'sticky top-0' and a defined height. 
@@ -283,14 +298,14 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
 
 
                     <h1 className="text-[2.15rem] leading-[1.12] sm:text-5xl md:text-7xl lg:text-8xl font-bold tracking-tight mb-5 sm:mb-8 break-words">
-                        Pharmaceutical <br />
+                        {tx("Pharmaceutical")} <br />
                         <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-accent via-brand-accent/80 to-brand-accent/50">
-                            Product Catalogue
+                            {tx("Product Catalogue")}
                         </span>
                     </h1>
 
                     <p className="text-base sm:text-xl text-muted-foreground max-w-2xl mx-auto mb-8 sm:mb-12 font-light">
-                        Browse injections, syrups and baby care products by name or category.
+                        {tx("Browse injections, syrups and baby care products by name or category.")}
                     </p>
 
                     <div className="mb-6 flex flex-wrap items-center justify-center gap-2.5">
@@ -299,14 +314,14 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
                             onValueChange={(value) => setCatalogueTheme(value as "corporate" | "cartoonish")}
                         >
                             <SelectTrigger
-                                aria-label="Catalogue PDF Theme"
+                                aria-label={tx("Catalogue PDF Theme")}
                                 className="w-[180px] rounded-full bg-background/80 backdrop-blur border-border/60 text-xs sm:text-sm h-10"
                             >
-                                <SelectValue placeholder="PDF Theme" />
+                                <SelectValue placeholder={tx("PDF Theme")} />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="corporate">Corporate Clean PDF</SelectItem>
-                                <SelectItem value="cartoonish">Cartoonish Illustrated</SelectItem>
+                                <SelectItem value="corporate">{tx("Corporate Clean PDF")}</SelectItem>
+                                <SelectItem value="cartoonish">{tx("Cartoonish Illustrated")}</SelectItem>
                             </SelectContent>
                         </Select>
 
@@ -315,18 +330,18 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
                             onValueChange={setPdfCategoryScope}
                         >
                             <SelectTrigger
-                                aria-label="Visual Aid Category Filter"
+                                aria-label={tx("Visual Aid Category Filter")}
                                 className="w-[185px] rounded-full bg-background/80 backdrop-blur border-border/60 text-xs sm:text-sm h-10"
                             >
-                                <SelectValue placeholder="All Categories" />
+                                <SelectValue placeholder={tx("All Categories")} />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="All">Full Formulary (All)</SelectItem>
+                                <SelectItem value="All">{tx("Full Formulary (All)")}</SelectItem>
                                 {categories
                                     .filter((c) => c !== "All")
                                     .map((cat) => (
                                         <SelectItem key={cat} value={cat}>
-                                            Visual Aid: {cat}
+                                            {tx("Visual Aid: {category}", { category: tx(cat) })}
                                         </SelectItem>
                                     ))}
                             </SelectContent>
@@ -338,7 +353,7 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
                             disabled={!!downloadScope || !products.length}
                         >
                             {downloadScope === "full" ? <Loader2 className="animate-spin shrink-0" aria-hidden="true" /> : <Download className="shrink-0" aria-hidden="true" />}
-                            <span aria-live="polite">{downloadScope === "full" ? catalogueStatus : "Download Product Catalogue (PDF)"}</span>
+                            <span aria-live="polite">{downloadScope === "full" ? catalogueStatus : tx("Download Product Catalogue (PDF)")}</span>
                         </Button>
                     </div>
 
@@ -347,7 +362,7 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
                         <div className="relative group">
                             <input
                                 type="text"
-                                placeholder="Search by name, composition, strength or pack size..."
+                                placeholder={tx("Search by name, composition, strength or pack size...")}
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 className="w-full h-12 sm:h-14 pl-11 sm:pl-14 pr-10 rounded-2xl bg-white/50 dark:bg-black/20 border border-border/50 backdrop-blur-xl shadow-lg focus:ring-2 focus:ring-brand-accent focus:border-brand-accent transition-all text-sm sm:text-lg placeholder:text-muted-foreground/60"
@@ -355,6 +370,7 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
                             <Search className="absolute left-3.5 sm:left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground group-focus-within:text-brand-accent transition-colors" />
                             {searchQuery && (
                                 <button
+                                    aria-label={tx("Clear search")}
                                     onClick={() => setSearchQuery("")}
                                     className="absolute right-4 top-1/2 -translate-y-1/2 p-1 hover:bg-muted/50 rounded-full"
                                 >
@@ -384,17 +400,17 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
                         <div className="lg:hidden flex items-center justify-between mb-8 pb-4 border-b border-border">
                             <div className="flex items-center gap-2">
                                 <Atom className="w-5 h-5 text-brand-accent" />
-                                <span className="font-semibold">{filteredProducts.length} Compounds</span>
+                                <span className="font-semibold">{tx("{count} Compounds", { count: filteredProducts.length })}</span>
                             </div>
                             <Sheet>
                                 <SheetTrigger asChild>
                                     <Button variant="outline" size="sm" className="gap-2">
-                                        <Filter className="w-4 h-4" /> Filter
+                                        <Filter className="w-4 h-4" /> {tx("Filter")}
                                     </Button>
                                 </SheetTrigger>
                                 <SheetContent side="left">
                                     <SheetHeader className="mb-8">
-                                        <SheetTitle>Catalog Filters</SheetTitle>
+                                        <SheetTitle>{tx("Catalog Filters")}</SheetTitle>
                                     </SheetHeader>
                                     <FilterSidebar
                                         categories={categories}
@@ -412,9 +428,9 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
                                     <div className="p-4 bg-secondary rounded-full mb-4">
                                         <Search className="w-6 h-6 text-muted-foreground" />
                                     </div>
-                                    <h3 className="text-lg font-medium">No results found</h3>
+                                    <h2 className="text-lg font-medium">{tx("No results found")}</h2>
                                     <Button variant="link" onClick={() => { setSearchQuery(""); setSelectedCategory("All"); }}>
-                                        Reset Search Criteria
+                                        {tx("Reset Search Criteria")}
                                     </Button>
                                 </div>
                             ) : (
@@ -437,7 +453,7 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
                                                         {/* Category Badge */}
                                                         <div className="absolute top-4 left-4">
                                                             <Badge variant="outline" className="bg-white/50 dark:bg-black/60 backdrop-blur-[2px] border-black/10 dark:border-white/20 shadow-sm text-xs font-normal">
-                                                                {product.category}
+                                                                {tx(product.category)}
                                                             </Badge>
                                                         </div>
 
@@ -445,31 +461,31 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
                                                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center backdrop-blur-[2px]">
                                                             <div className="transform translate-y-4 group-hover:translate-y-0 transition-transform duration-300">
                                                                 <Button variant="secondary" size="sm" className="rounded-full gap-2">
-                                                                    View Analysis <ArrowUpRight className="w-3 h-3" />
+                                                                    {tx("View Analysis")} <ArrowUpRight className="w-3 h-3" />
                                                                 </Button>
                                                             </div>
                                                         </div>
                                                     </Link>
 
                                                     {getProductCarton(product) && (
-                                                        <Link href={getProductPath(product)} aria-label={`View ${product.name} in 360°`}
+                                                        <Link href={getProductPath(product)}
                                                             className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 text-sm font-medium shadow-sm hover:text-brand-accent">
-                                                            <Box size={15} />360° view
+                                                            <Box size={15} aria-hidden="true" />{tx("360° view")}<span className="sr-only"> {product.name}</span>
                                                         </Link>
                                                     )}
 
                                                     {/* Selection Action Button (Floating outside card) */}
                                                     <button
                                                         aria-pressed={isSelected}
-                                                        aria-label={`${isSelected ? "Remove" : "Select"} ${product.name}`}
+                                                        aria-label={tx(isSelected ? "Remove {name}" : "Select {name}", { name: product.name })}
                                                         onClick={() => toggleProductSelection(product)}
                                                         className={cn(
                                                             "absolute -bottom-3 right-4 z-20 h-10 w-10 rounded-full flex items-center justify-center shadow-lg transition-all duration-300 border",
                                                             isSelected
-                                                                ? "bg-brand-accent text-white border-brand-accent rotate-0 scale-110"
+                                                                ? "bg-brand-deep text-white border-brand-deep rotate-0 scale-110"
                                                                 : "bg-background text-muted-foreground border-border hover:text-foreground hover:scale-110"
                                                         )}
-                                                        title={isSelected ? "Remove" : "Select for Compare"}
+                                                        title={isSelected ? tx("Remove") : tx("Select for Compare")}
                                                     >
                                                         {isSelected ? <Check className="w-5 h-5" /> : <span className="text-xl">+</span>}
                                                     </button>
@@ -483,19 +499,19 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
                                                         </Link>
                                                     </div>
                                                     <p className="text-sm text-muted-foreground line-clamp-2 mb-3 min-h-[2.5rem]">
-                                                        {product.description}
+                                                        {tx(product.description)}
                                                     </p>
 
                                                     <div className="flex items-center gap-3 pt-3 border-t border-border/40">
                                                         <div className="flex flex-col">
-                                                            <span className="text-[10px] uppercase text-muted-foreground font-mono">Strength / presentation</span>
-                                                            <span className="text-xs font-semibold">{productPresentation(product) || 'Enquire for presentation'}</span>
+                                                            <span className="text-[10px] uppercase text-muted-foreground font-mono">{tx("Strength / presentation")}</span>
+                                                            <span className="text-xs font-semibold">{productPresentation(product) || tx('Enquire for presentation')}</span>
                                                         </div>
                                                         <div className="w-px h-6 bg-border/60" />
                                                         <div className="flex gap-1 flex-wrap">
                                                             {product.features.filter(f => !f.toLowerCase().includes("price")).slice(0, 2).map((f, i) => (
-                                                                <span key={i} className="text-[10px] bg-secondary px-1.5 py-0.5 rounded text-muted-foreground">
-                                                                    {f}
+                                                                <span key={i} className="text-[10px] bg-secondary px-1.5 py-0.5 rounded text-foreground/75">
+                                                                    {featureText(f, tx)}
                                                                 </span>
                                                             ))}
                                                         </div>
@@ -518,12 +534,12 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
             )}>
                 <div className="pointer-events-auto bg-foreground/95 backdrop-blur-xl text-background rounded-2xl shadow-2xl p-2 flex flex-wrap justify-center items-center gap-1 sm:gap-4 border border-white/10 ring-1 ring-black/10 max-w-[90vw]">
                     <div className="flex flex-col md:flex-row md:items-center gap-1 md:gap-3 pl-2">
-                        <span className="text-[10px] uppercase tracking-wider opacity-60 font-mono hidden md:block">Selection</span>
+                        <span className="text-[10px] uppercase tracking-wider opacity-60 font-mono hidden md:block">{tx("Selection")}</span>
                         <div className="flex items-center gap-2">
                             <Badge variant="default" className="bg-brand-accent hover:bg-brand-accent text-white h-5 px-1.5">
                                 {selectedProducts.length}
                             </Badge>
-                            <span className="text-sm font-semibold">Products</span>
+                            <span className="text-sm font-semibold">{tx("Products")}</span>
                         </div>
                     </div>
 
@@ -533,7 +549,7 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
                         <Button size="sm" variant="ghost" className="rounded-xl hover:text-white hover:bg-white/10"
                             disabled={!!downloadScope} onClick={() => downloadCatalogue("selected")}>
                             {downloadScope === "selected" ? <Loader2 className="animate-spin" /> : <Download />}
-                            <span aria-live="polite">{downloadScope === "selected" ? catalogueStatus : "Download Selected PDF"}</span>
+                            <span aria-live="polite">{downloadScope === "selected" ? catalogueStatus : tx("Download Selected PDF")}</span>
                         </Button>
                         <ProductComparison
                             products={selectedProducts.slice(0, 3)}
@@ -542,7 +558,7 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
                             triggerClassName={cn(buttonVariants({ variant: "ghost", size: "sm" }), "text-background/90 hover:text-white hover:bg-white/10 h-10 px-4 rounded-xl")}
                             trigger={
                                 <span className="flex items-center gap-2">
-                                    <GitCompare className="w-4 h-4" /> Compare
+                                    <GitCompare className="w-4 h-4" /> {tx("Compare")}
                                 </span>
                             }
                         />
@@ -552,13 +568,13 @@ const ProductsContent = ({ products }: { products: Product[] }) => {
                             triggerClassName={cn(buttonVariants({ size: "sm" }), "bg-brand-accent hover:bg-brand-accent/90 text-white h-10 px-6 rounded-xl shadow-lg shadow-brand-accent/20")}
                             trigger={
                                 <span className="flex items-center gap-2">
-                                    <Send className="w-4 h-4" /> Inquire
+                                    <Send className="w-4 h-4" /> {tx("Inquire")}
                                 </span>
                             }
                         />
 
                         <Button
-                            aria-label="Clear selected products"
+                            aria-label={tx("Clear selected products")}
                             onClick={() => saveSelection([])}
                             variant="ghost"
                             size="icon"

@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import connectDB from '@/lib/db';
+import { requireAdmin } from '@/lib/adminAuth';
 import Product from '@/models/Product';
 import { generateUniqueProductSlug, getProductCategoryFilter } from '@/lib/products';
 import { getProductSlug } from '@/lib/productSlug';
@@ -7,7 +9,7 @@ import { logAudit } from '@/lib/audit';
 import { getClientIp } from '@/lib/rateLimit';
 import { z } from 'zod';
 import { requiredProductText, optionalProductText } from '@/lib/productText';
-import { cartonSchema, packVariantsSchema } from '@/lib/cartonSchema';
+import { cartonSchema, containerSchema, packVariantsSchema } from '@/lib/cartonSchema';
 import {
   sanitizeAssetPath,
   sanitizeSearchTerm,
@@ -28,6 +30,7 @@ const productImageSchema = z.string().min(1).max(2048).transform((value) => {
 
 const productCreateSchema = z.object({
   carton: cartonSchema,
+  container: containerSchema,
   packVariants: packVariantsSchema.optional().default([]),
   name: requiredProductText(200),
   description: requiredProductText(5000),
@@ -79,7 +82,10 @@ export async function GET(request: Request) {
     const transformedProducts = products.map(product => ({
       _id: product._id,
       carton: product.carton,
+      container: product.container,
       packVariants: product.packVariants || [],
+      sizeGroup: product.sizeGroup,
+      packLabel: product.packLabel,
       id: product._id.toString(),
       slug: getProductSlug({ name: product.name, slug: product.slug }),
       name: product.name,
@@ -134,6 +140,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const auth = await requireAdmin();
+  if (auth.response) return auth.response;
+
   try {
     await connectDB();
     const body = await request.json();
@@ -159,6 +168,9 @@ export async function POST(request: Request) {
         }
 
         const newProducts = await Product.insertMany(productsWithSlugs, { ordered: false });
+        // The catalogue and homepage are cached pages built from the product list.
+        revalidatePath('/products');
+        revalidatePath('/');
         return NextResponse.json({ message: 'Products created successfully', products: newProducts, count: newProducts.length }, { status: 201 });
     }
 
@@ -181,6 +193,7 @@ export async function POST(request: Request) {
 
     const newProduct = await Product.create({
       carton: parsedProduct.data.carton,
+      container: parsedProduct.data.container,
       packVariants: packVariants || [],
       slug,
       name,
@@ -213,6 +226,9 @@ export async function POST(request: Request) {
       ip: getClientIp(request),
     });
 
+    // The catalogue and homepage are cached pages built from the product list.
+    revalidatePath('/products');
+    revalidatePath('/');
     return NextResponse.json({ message: 'Product created successfully', product: newProduct }, { status: 201 });
   } catch (error) {
     console.error('Error creating product:', error);
