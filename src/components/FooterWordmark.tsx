@@ -22,7 +22,7 @@ interface Line {
   size: number;
 }
 
-function Vessel({ id, lines, height, rest, outline, className }: { id: string; lines: Line[]; height: number; rest: number; outline: boolean; className?: string }) {
+function Vessel({ id, lines, height, rest, className }: { id: string; lines: Line[]; height: number; rest: number; className?: string }) {
   const letters = lines.map(line => (
     <text key={line.text} x="500" y={line.y} fontSize={line.size} textAnchor="middle" textLength="985" lengthAdjust="spacingAndGlyphs">
       {line.text}
@@ -31,8 +31,10 @@ function Vessel({ id, lines, height, rest, outline, className }: { id: string; l
   return (
     <svg viewBox={`0 0 1000 ${height}`} data-height={height} data-rest={rest} className={cn("vessel w-full overflow-visible font-display font-bold", className)}>
       <defs><clipPath id={id}>{letters}</clipPath></defs>
+      {/* The rim sits under an opaque body, which hides the seams where strokes of one letter overlap. */}
+      <g fill="none" stroke="#9A9DC6" strokeWidth="2">{letters}</g>
       <g clipPath={`url(#${id})`}>
-        <rect width="1000" height={height * 1.2} fill="#fff" fillOpacity={outline ? 0.1 : 0.2} />
+        <rect width="1000" height={height * 1.2} fill="#23276C" />
         <g className="vessel-tilt">
           <g className="vessel-level" transform={`translate(0 ${rest})`}>
             <path className="vessel-back" d={liquid(height * 0.09, height * 3)} fill="#8FD3FF" />
@@ -40,7 +42,6 @@ function Vessel({ id, lines, height, rest, outline, className }: { id: string; l
           </g>
         </g>
       </g>
-      {outline && <g fill="none" stroke="#fff" strokeOpacity="0.55">{letters}</g>}
       <path className="vessel-drop" d="M500 -34c9 15 14 21 14 28a14 14 0 0 1-28 0c0-7 5-13 14-28Z" fill="#FEC600" opacity="0" />
     </svg>
   );
@@ -118,7 +119,6 @@ export default function FooterWordmark() {
         id="footer-vessel-wide"
         className="hidden md:block"
         height={hindi ? 190 : 118}
-        outline={!hindi} // Devanagari glyphs overlap, so an outline would show their seams
         rest={hindi ? 62 : 36}
         lines={[{ text: `${first} ${second}`, y: hindi ? 145 : 110, size: hindi ? 165 : 138 }]}
       />
@@ -126,7 +126,6 @@ export default function FooterWordmark() {
         id="footer-vessel-tall"
         className="md:hidden"
         height={hindi ? 560 : 520}
-        outline={!hindi}
         rest={hindi ? 150 : 110}
         lines={[
           { text: first, y: hindi ? 250 : 292, size: hindi ? 330 : 400 },

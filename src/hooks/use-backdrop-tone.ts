@@ -87,7 +87,7 @@ function imagePixel(img: HTMLImageElement, x: number, y: number): RGBA | null {
 }
 
 // Colour actually painted at one point of the page, ignoring the elements in `skip`.
-function colorAt(x: number, y: number, skip: Element[]): { r: number; g: number; b: number } {
+function colorAt(x: number, y: number, skip: Element[], countTint: boolean): { r: number; g: number; b: number } {
   let r = 0, g = 0, b = 0, alpha = 0;
   const add = (c: RGBA) => {
     const a = c.a * (1 - alpha);
@@ -97,12 +97,12 @@ function colorAt(x: number, y: number, skip: Element[]): { r: number; g: number;
   for (const el of document.elementsFromPoint(x, y)) {
     if (skip.some((s) => s.contains(el))) {
       // The bar's own tint (e.g. a frosted glass fill) still sits between the text and the page.
-      const own = parseColor(getComputedStyle(el).backgroundColor);
+      const own = countTint ? parseColor(getComputedStyle(el).backgroundColor) : null;
       if (own && own.a > 0 && own.a < 1) add(own);
       continue;
     }
-    // An explicit hint wins: <section data-nav-tone="dark">
-    const hint = (el as HTMLElement).dataset?.navTone;
+    // An explicit hint wins, also over what sits inside it: <section data-nav-tone="dark">
+    const hint = el.closest<HTMLElement>("[data-nav-tone]")?.dataset.navTone;
     if (hint === "dark" || hint === "light") {
       add(hint === "dark" ? { r: 0, g: 0, b: 0, a: 1 } : { r: 255, g: 255, b: 255, a: 1 });
       break;
@@ -141,7 +141,7 @@ function colorAt(x: number, y: number, skip: Element[]): { r: number; g: number;
 }
 
 // Tone of the backdrop behind one element, sampled on a small grid across it.
-function toneBehind(el: Element, skip: Element[]): BackdropTone | null {
+function toneBehind(el: Element, skip: Element[], countTint: boolean): BackdropTone | null {
   const rect = el.getBoundingClientRect();
   if (rect.width === 0 || rect.height === 0) return null;
   let total = 0;
@@ -152,7 +152,7 @@ function toneBehind(el: Element, skip: Element[]): BackdropTone | null {
     for (const fx of [0.2, 0.5, 0.8]) {
       const x = rect.left + rect.width * fx;
       if (x < 0 || x > window.innerWidth) continue;
-      total += luminance(colorAt(x, y, skip));
+      total += luminance(colorAt(x, y, skip, countTint));
       count++;
     }
   }
@@ -165,12 +165,15 @@ function toneBehind(el: Element, skip: Element[]): BackdropTone | null {
  * Watches what is painted behind each element matching `selector` inside `ref`
  * (e.g. the links of a floating, see-through navbar) and reports, per element,
  * whether that backdrop is light or dark, so each can pick a readable text colour.
+ * Pass countTint = false when the reading decides the bar's own background: a plate caught halfway
+ * through its fade would otherwise be mistaken for the page.
  * Entries stay null until measured, so server HTML falls back to the theme colours.
  */
 export function useBackdropTones(
   ref: RefObject<HTMLElement | null>,
   selector: string,
-  deps: unknown[] = []
+  deps: unknown[] = [],
+  countTint = true
 ): (BackdropTone | null)[] {
   const [tones, setTones] = useState<(BackdropTone | null)[]>([]);
 
@@ -193,7 +196,7 @@ export function useBackdropTones(
       const skip: Element[] = [root];
       const nav = root.closest("nav");
       if (nav) skip.push(nav);
-      const next = Array.from(root.querySelectorAll(selector)).map((el) => toneBehind(el, skip));
+      const next = Array.from(root.querySelectorAll(selector)).map((el) => toneBehind(el, skip, countTint));
       setTones((prev) =>
         prev.length === next.length && prev.every((t, i) => t === next[i]) ? prev : next
       );

@@ -36,7 +36,7 @@ const Navbar = () => {
   const mobileTones = useBackdropTones(mobileBarRef, "[data-nav-item]", [pathname, isDesktop]);
   // The logo keeps its own navy, so it gets a white plate wherever the page behind it is dark.
   const logoRef = useRef<HTMLDivElement>(null);
-  const [logoTone] = useBackdropTones(logoRef, "[data-nav-logo]", [pathname, isDesktop]);
+  const [logoTone] = useBackdropTones(logoRef, "[data-nav-logo]", [pathname, isDesktop], false);
   const textFor = (tone: BackdropTone | null | undefined) =>
     tone === "dark" ? "text-white" : tone === "light" ? "text-black" : "text-black dark:text-white";
   // Active label: bright orange only on dark backdrops; on light ones the deeper brand
