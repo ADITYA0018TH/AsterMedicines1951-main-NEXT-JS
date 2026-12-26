@@ -10,6 +10,8 @@ type RGBA = { r: number; g: number; b: number; a: number };
 // Most of the site's imagery is dark or carries a dark overlay, so treat it as dark.
 const MEDIA_COLOR: RGBA = { r: 40, g: 40, b: 40, a: 1 };
 
+const GAP_MS = 140;
+
 const COLOR_RE = /rgba?\(([^)]+)\)/g;
 
 function parseColor(value: string): RGBA | null {
@@ -175,8 +177,16 @@ export function useBackdropTones(
   useEffect(() => {
     let frame = 0;
 
+    let pause = 0;
+    let again = false;
+
     const measure = () => {
       frame = 0;
+      // Hit-testing the page is slow on phones: at most one reading per GAP_MS, plus one after the last event.
+      pause = window.setTimeout(() => {
+        pause = 0;
+        if (again) { again = false; schedule(); }
+      }, GAP_MS);
       const root = ref.current;
       if (!root) return;
       // Skip the bar itself (and the whole <nav>, with the logo and glass pills).
@@ -190,7 +200,8 @@ export function useBackdropTones(
     };
 
     const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(measure);
+      if (pause) again = true;
+      else if (!frame) frame = requestAnimationFrame(measure);
     };
 
     schedule();
@@ -207,6 +218,7 @@ export function useBackdropTones(
 
     return () => {
       if (frame) cancelAnimationFrame(frame);
+      clearTimeout(pause);
       timers.forEach(clearTimeout);
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);

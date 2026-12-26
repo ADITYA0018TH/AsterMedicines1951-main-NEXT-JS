@@ -1,19 +1,25 @@
 "use client";
 
-import { useState } from "react";
+import { useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useGSAP } from "@gsap/react";
 import { motion } from "framer-motion";
-import { Plus } from "lucide-react";
+import KineticHeading from "@/components/home/KineticHeading";
 import { homepageImage, type HomepageImages } from "@/data/homepageImages";
 import { useLanguage } from "@/context/LanguageContext";
 import { useSettings } from "@/context/SettingsContext";
 import { msg } from "@/data/hindi";
 import { cn } from "@/lib/utils";
 
+gsap.registerPlugin(useGSAP, ScrollTrigger);
+
 const divisions = [
   {
     id: "third-party",
+    color: "bg-[#FEC600] text-[#0A0F5C]",
     title: msg("Your brand, made by us"),
     text: msg("Third-party injections from sourcing to printed carton, with your artwork and batch documents."),
     points: [msg("Custom Brand Artwork & Carton Printing"), msg("Batch-Level COA & Stability Backing")],
@@ -24,6 +30,7 @@ const divisions = [
   },
   {
     id: "dry-powder",
+    color: "bg-[#8FD3FF] text-[#0A0F5C]",
     title: msg("Dry powder vials"),
     text: msg("Sterile powder antibiotics for hospitals, tenders and intensive care."),
     points: [msg("Meropenem 1g & 500mg Presentations"), msg("Piperacillin + Tazobactam 4.5g Vials")],
@@ -34,6 +41,7 @@ const divisions = [
   },
   {
     id: "ampoules",
+    color: "bg-[#0A0F5C] text-white",
     title: msg("Liquid ampoules"),
     text: msg("Amber and clear glass ampoules for emergency, allergy and steroid injections."),
     points: [msg("1 mL, 2 mL & 5 mL OPC Ampoules"), msg("10 × 2 mL Institutional Dispenser Cartons")],
@@ -44,77 +52,86 @@ const divisions = [
   },
 ];
 
-const grow = { type: "spring", stiffness: 210, damping: 30 } as const;
-
-/** What we make for others: three panels, the chosen one opens. */
+/** What we make for others: full-screen cards that pile up, each one pushing the last back. */
 const PharmaceuticalSection = ({ images }: { images?: HomepageImages }) => {
-  const [openId, setOpenId] = useState(divisions[0].id);
+  const root = useRef<HTMLElement>(null);
   const { settings } = useSettings();
   const { tx } = useLanguage();
   const brandPhoto = homepageImage(images ?? settings.homepageImages, "hero");
 
-  return (
-    <section id="capabilities" className="bg-background pt-20 lg:pt-28">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <h2 className="max-w-3xl font-display text-3xl font-bold leading-[1.1] tracking-tight text-foreground sm:text-5xl">
-          {tx("What we can make for you")}
-        </h2>
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add("(prefers-reduced-motion: no-preference) and (min-height: 640px)", () => {
+        const slots = gsap.utils.toArray<HTMLElement>(".division");
+        slots.forEach((slot, index) => {
+          const card = slot.querySelector(".division-card");
+          gsap.from(slot.querySelector(".division-photo"), {
+            scale: 0.55,
+            rotation: index % 2 ? 14 : -14,
+            ease: "none",
+            scrollTrigger: { trigger: slot, start: "top 90%", end: "top 12%", scrub: 0.7 },
+          });
+          const next = slots[index + 1];
+          if (!next) return;
+          gsap.to(card, {
+            scale: 0.86,
+            rotationX: 9,
+            rotationZ: index % 2 ? 2.5 : -2.5,
+            transformPerspective: 1400,
+            transformOrigin: "50% 0%",
+            ease: "none",
+            scrollTrigger: { trigger: next, start: "top bottom", end: "top 10%", scrub: 0.5 },
+          });
+        });
+      });
+    },
+    { scope: root }
+  );
 
-        <div className="mt-10 flex flex-col gap-3 lg:h-[680px] lg:flex-row">
+  return (
+    <section ref={root} id="capabilities" className="bg-background py-20 lg:py-28">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+        <KineticHeading className="max-w-3xl text-foreground">{tx("What we can make for you")}</KineticHeading>
+
+        <div className="mt-10 lg:mt-14">
           {divisions.map(division => {
-            const open = division.id === openId;
             const photo = division.image ? { src: division.image, alt: division.alt } : brandPhoto;
             return (
-              <motion.article
-                key={division.id}
-                initial={false}
-                animate={{ flexGrow: open ? 2.6 : 1 }}
-                transition={grow}
-                className="relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-secondary lg:basis-0"
-              >
-                <div className={cn("relative w-full overflow-hidden bg-white lg:block lg:min-h-0 lg:flex-1", open ? "aspect-[4/3] lg:aspect-auto" : "hidden")}>
-                  <Image src={photo.src} alt={photo.alt} fill sizes="(max-width: 1024px) 100vw, 55vw" className="object-cover" />
-                </div>
-                <h3>
-                  <button
-                    type="button"
-                    aria-expanded={open}
-                    aria-controls={`division-${division.id}`}
-                    onClick={() => setOpenId(division.id)}
-                    className="flex w-full items-center justify-between gap-4 p-5 text-left text-xl font-semibold tracking-tight text-foreground after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring sm:p-6 sm:text-2xl"
-                  >
-                    {tx(division.title)}
-                    <motion.span animate={{ rotate: open ? 45 : 0, opacity: open ? 0 : 1 }} transition={{ duration: 0.2 }} aria-hidden="true">
-                      <Plus className="h-6 w-6 shrink-0" />
-                    </motion.span>
-                  </button>
-                </h3>
-                <motion.div
-                  id={`division-${division.id}`}
-                  initial={false}
-                  animate={{ height: open ? "auto" : 0, opacity: open ? 1 : 0 }}
-                  transition={{ height: grow, opacity: { duration: open ? 0.3 : 0.1, delay: open ? 0.12 : 0 } }}
-                  inert={!open}
-                  className="overflow-hidden"
-                >
-                  <div className="px-5 pb-6 sm:px-6 lg:w-[34rem] lg:max-w-[46vw]">
-                    <p className="max-w-[52ch] leading-relaxed text-muted-foreground">{tx(division.text)}</p>
-                    <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-foreground marker:text-brand-accent sm:text-base">
+              <article key={division.id} className="division pb-6">
+                <div className={cn("division-card grid overflow-hidden rounded-[28px] lg:grid-cols-2", division.color)}>
+                  <div className="order-2 flex flex-col justify-center p-6 sm:p-10 lg:order-none lg:p-14">
+                    <h3 className="font-display text-4xl font-bold leading-[1.05] tracking-tight sm:text-6xl">{tx(division.title)}</h3>
+                    <p className="mt-4 max-w-[44ch] text-base leading-relaxed sm:text-lg">{tx(division.text)}</p>
+                    <ul className="mt-4 list-disc space-y-1 pl-5 font-medium">
                       {division.points.map(point => <li key={point}>{tx(point)}</li>)}
                     </ul>
-                    <Link
-                      href={division.href}
-                      className="relative z-10 mt-3 inline-flex min-h-11 items-center font-semibold text-foreground underline decoration-brand-accent decoration-2 underline-offset-4 hover:text-brand-accent"
-                    >
+                    <Link href={division.href} className="mt-4 inline-flex min-h-11 items-center self-start font-semibold underline decoration-2 underline-offset-4 hover:decoration-4">
                       {tx(division.cta)}
                     </Link>
                   </div>
-                </motion.div>
-              </motion.article>
+                  <div className="flex min-h-0 items-center justify-center p-5 pb-0 sm:p-10 lg:pb-10">
+                    <motion.div whileHover={{ rotate: -3, scale: 1.03 }} transition={{ type: "spring", stiffness: 220, damping: 14 }} className="h-full w-full">
+                      <div className="division-photo relative h-full min-h-[20svh] w-full overflow-hidden rounded-2xl bg-white shadow-2xl">
+                        <Image src={photo.src} alt={photo.alt} fill sizes="(max-width: 1024px) 100vw, 45vw" className="object-cover" />
+                      </div>
+                    </motion.div>
+                  </div>
+                </div>
+              </article>
             );
           })}
         </div>
       </div>
+
+      <style href="home-divisions" precedence="home">{`
+        @media (prefers-reduced-motion: no-preference) and (min-height: 640px) {
+          .division { position: sticky; top: 5.5rem; }
+          .division-card { height: calc(100svh - 12.5rem); max-height: 680px; }
+        }
+        @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) { .division-card { height: calc(100svh - 8rem); } }
+        @media (max-width: 1023px) { .division-card { grid-template-rows: minmax(0, 1fr) auto; } }
+      `}</style>
     </section>
   );
 };

@@ -2,12 +2,18 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useGSAP } from "@gsap/react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Play, X } from "lucide-react";
+import KineticHeading from "@/components/home/KineticHeading";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/context/LanguageContext";
 import { msg } from "@/data/hindi";
+
+gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 const videos = [
   {
@@ -30,6 +36,31 @@ const VideoShowcase = () => {
   const opener = useRef<HTMLButtonElement | null>(null);
   const openVideo = videos.find(video => video.videoId === openId);
 
+  const root = useRef<HTMLElement>(null);
+
+  // The stills fly in from a loose pile and lock together into the grid as you scroll.
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add("(prefers-reduced-motion: no-preference) and (min-width: 1024px)", () => {
+        const from = [
+          { xPercent: 26, yPercent: 30, rotation: -11, scale: 0.55 },
+          { xPercent: -70, yPercent: 60, rotation: 16, scale: 0.8 },
+          { xPercent: -95, yPercent: 20, rotation: -20, scale: 0.8 },
+        ];
+        gsap.utils.toArray<HTMLElement>(".film").forEach((film, index) => {
+          gsap.from(film, { ...from[index], ease: "none", scrollTrigger: { trigger: ".films", start: "top bottom", end: "top 22%", scrub: 0.8 } });
+        });
+      });
+      mm.add("(prefers-reduced-motion: no-preference) and (max-width: 1023px)", () => {
+        gsap.utils.toArray<HTMLElement>(".film").forEach((film, index) => {
+          gsap.from(film, { rotation: index % 2 ? 9 : -9, scale: 0.72, ease: "none", scrollTrigger: { trigger: film, start: "top bottom", end: "top 45%", scrub: 0.6 } });
+        });
+      });
+    },
+    { scope: root }
+  );
+
   useEffect(() => {
     if (!openId) return;
     closeButton.current?.focus();
@@ -47,10 +78,10 @@ const VideoShowcase = () => {
   }, [openId]);
 
   return (
-    <section id="media" className="bg-secondary py-20 lg:py-28">
+    <section ref={root} id="media" className="overflow-x-clip bg-secondary py-20 lg:py-28">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-          <h2 className="font-display text-3xl font-bold leading-[1.1] tracking-tight text-foreground sm:text-5xl">{tx("Watch our films")}</h2>
+          <KineticHeading className="text-foreground">{tx("Watch our films")}</KineticHeading>
           <a
             href="https://www.youtube.com/@astermedicines13"
             target="_blank"
@@ -61,13 +92,13 @@ const VideoShowcase = () => {
           </a>
         </div>
 
-        <div className="mt-8 grid gap-3 lg:grid-cols-3">
+        <div className="films mt-8 grid gap-3 lg:grid-cols-3">
           {videos.map(video => (
+            <div key={video.videoId} className={cn("film", video.className)}>
             <button
-              key={video.videoId}
               type="button"
               onClick={event => { opener.current = event.currentTarget; setOpenId(video.videoId); }}
-              className={cn("group relative block aspect-video w-full rounded-2xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background", video.className)}
+              className="group relative block aspect-video h-full w-full rounded-2xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
               <motion.span layoutId={`film-${video.videoId}`} transition={morph} className="absolute inset-0 block overflow-hidden bg-black" style={{ borderRadius: 16 }}>
                 <Image src={`https://img.youtube.com/vi/${video.videoId}/hqdefault.jpg`} alt="" fill sizes="(max-width: 1024px) 100vw, 60vw" className="object-cover" />
@@ -83,6 +114,7 @@ const VideoShowcase = () => {
                 </span>
               </span>
             </button>
+            </div>
           ))}
         </div>
       </div>

@@ -46,6 +46,9 @@ const VialStage = forwardRef<SVGSVGElement, { cartonSrc: string }>(function Vial
           <g clipPath="url(#vial-inside)">
             <rect x="140" y="150" width="120" height="260" fill="#fff" fillOpacity="0.1" />
             <rect className="v-liquid" x="140" y="236" width="120" height="180" fill="#8FD3FF" fillOpacity="0.85" />
+            <g className="v-bubbles" fill="#fff" fillOpacity="0.7">
+              {[[172, 4], [204, 6], [228, 3], [188, 5], [216, 4]].map(([x, r]) => <circle key={x} className="v-bubble" cx={x} cy="400" r={r} />)}
+            </g>
           </g>
           <g className="v-label">
             <rect x="150" y="262" width="100" height="98" fill="#fff" />

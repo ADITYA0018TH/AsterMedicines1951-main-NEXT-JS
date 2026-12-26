@@ -4,6 +4,7 @@ import { useState, type CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
+import KineticHeading from "@/components/home/KineticHeading";
 import ProductCartonViewer from "@/components/ProductCartonViewer";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/context/LanguageContext";
@@ -34,9 +35,7 @@ export default function SpecsSection({ items, productCount }: { items: ShelfItem
   return (
     <section id="specifications" className="bg-background py-20 lg:py-28">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <h2 className="max-w-3xl font-display text-3xl font-bold leading-[1.1] tracking-tight text-foreground sm:text-5xl">
-          {tx("Pick a carton and turn it over.")}
-        </h2>
+        <KineticHeading className="max-w-3xl text-foreground">{tx("Pick a carton and turn it over.")}</KineticHeading>
         <p className="mt-4 max-w-[60ch] text-base leading-relaxed text-muted-foreground">
           {tx("Choose what it is used for, then drag the box to read every printed side before you order.")}
         </p>
@@ -67,10 +66,11 @@ export default function SpecsSection({ items, productCount }: { items: ShelfItem
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={selected.id}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.18 }}
+                  style={{ transformPerspective: 1200 }}
+                  initial={{ opacity: 0, rotateY: -70, scale: 0.92 }}
+                  animate={{ opacity: 1, rotateY: 0, scale: 1 }}
+                  exit={{ opacity: 0, rotateY: 70, scale: 0.92, transition: { duration: 0.16 } }}
+                  transition={{ type: "spring", stiffness: 210, damping: 22 }}
                 >
                   <ProductCartonViewer carton={selected.carton} name={selected.fullName} />
                   <div className="border-t border-border p-4 sm:p-6">
@@ -103,9 +103,10 @@ export default function SpecsSection({ items, productCount }: { items: ShelfItem
                       key={item.id}
                       layout="position"
                       className="w-[44vw] shrink-0 snap-start sm:w-auto"
-                      initial={{ opacity: 0, y: -24 }}
-                      animate={{ opacity: 1, y: 0, transition: { ...settle, delay: index * 0.04 } }}
-                      exit={{ opacity: 0, transition: { duration: 0.12 } }}
+                      style={{ transformPerspective: 700, transformOrigin: "50% 0%" }}
+                      initial={{ opacity: 0, y: -110, rotateY: index % 2 ? 100 : -100, rotateZ: index % 2 ? 10 : -10 }}
+                      animate={{ opacity: 1, y: 0, rotateY: 0, rotateZ: 0, transition: { type: "spring", stiffness: 190, damping: 17, delay: index * 0.05 } }}
+                      exit={{ opacity: 0, y: 60, rotateZ: index % 2 ? 14 : -14, transition: { duration: 0.18 } }}
                     >
                       <button
                         type="button"
@@ -117,7 +118,7 @@ export default function SpecsSection({ items, productCount }: { items: ShelfItem
                           <motion.span
                             className="relative block bg-white shadow-[0_1px_0_1px_rgba(0,0,0,0.08)]"
                             animate={{ y: active ? -8 : 0 }}
-                            whileHover={{ y: -8 }}
+                            whileHover={{ y: -12, rotate: index % 2 ? 5 : -5, scale: 1.08 }}
                             transition={settle}
                             style={{ width: `calc(var(--mm) * ${lengthMm})`, height: `calc(var(--mm) * ${breadthMm})` } as CSSProperties}
                           >

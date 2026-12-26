@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { Suspense, useEffect } from "react";
 import Navbar from "@/components/Navbar";
 import Hero from "@/components/Hero";
 import PharmaceuticalSection from "@/components/PharmaceuticalSection";
@@ -10,6 +10,9 @@ import Features from "@/components/Features";
 import VideoShowcase from "@/components/VideoShowcase";
 import DetailsSection from "@/components/DetailsSection";
 import FAQSection from "@/components/FAQSection";
+import AmpouleProgress from "@/components/home/AmpouleProgress";
+import Conveyor from "@/components/home/Conveyor";
+import NameWall from "@/components/home/NameWall";
 import Footer from "@/components/Footer";
 import type { ShelfItem } from "@/lib/homeShelf";
 import type { HomepageImages } from "@/data/homepageImages";
@@ -50,15 +53,19 @@ const HomeContent = ({ shelf, productCount, homepageImages }: HomeContentProps) 
 
       <main id="main-content" className="flex-grow">
         <Hero shelf={shelf.hero} productCount={productCount} />
-        <SpecsSection items={shelf.range} productCount={productCount} />
-        <ImageShowcaseSection images={homepageImages} />
-        <PharmaceuticalSection images={homepageImages} />
-        <Features />
-        <VideoShowcase />
-        <FAQSection />
-        <DetailsSection />
+        {/* Each boundary wakes up as its own task, so a phone can answer taps between sections. */}
+        <Suspense><NameWall items={shelf.range} /></Suspense>
+        <Suspense><SpecsSection items={shelf.range} productCount={productCount} /></Suspense>
+        <Suspense><ImageShowcaseSection images={homepageImages} /></Suspense>
+        <Suspense><PharmaceuticalSection images={homepageImages} /></Suspense>
+        <Suspense><Features /></Suspense>
+        <Suspense><VideoShowcase /></Suspense>
+        <Suspense><FAQSection /></Suspense>
+        <Suspense><Conveyor items={shelf.range} /></Suspense>
+        <Suspense><DetailsSection /></Suspense>
       </main>
 
+      <AmpouleProgress />
       <Footer />
     </div>
   );

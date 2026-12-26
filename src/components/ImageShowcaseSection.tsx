@@ -5,7 +5,6 @@ import Image from "next/image";
 import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { SplitText } from "gsap/SplitText";
 import { useGSAP } from "@gsap/react";
 import VialStage from "@/components/home/VialStage";
 import { Button } from "@/components/ui/button";
@@ -14,7 +13,7 @@ import { useSettings } from "@/context/SettingsContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { msg } from "@/data/hindi";
 
-gsap.registerPlugin(useGSAP, ScrollTrigger, SplitText);
+gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 const steps = [
   { title: msg("Purify the water"), text: msg("Double pass RO and EDI turn raw water into Water For Injection of IP and BP grade.") },
@@ -38,12 +37,26 @@ const ImageShowcaseSection = ({ images }: { images?: HomepageImages }) => {
       const mm = gsap.matchMedia();
       const motionOk = "(prefers-reduced-motion: no-preference)";
       const animate = (line: string) => {
+        // A drop falls, hits the page and floods it navy; the heading was under the flood all along.
+        gsap.timeline({
+          defaults: { ease: "none" },
+          scrollTrigger: { trigger: ".flood-track", start: "top 45%", end: "bottom bottom", scrub: 0.6,
+            // The flood is still moving when scrolling stops: let the navbar re-read its backdrop.
+            onScrubComplete: () => window.dispatchEvent(new Event("scroll")) },
+        })
+          .fromTo(".flood-drop", { yPercent: -160, scaleY: 1.3 }, { yPercent: 0, scaleY: 1, duration: 0.34, ease: "power2.in" }, 0)
+          .to(".flood-drop", { scaleX: 1.9, scaleY: 0.15, autoAlpha: 0, duration: 0.06 }, 0.34)
+          .fromTo(".flood", { clipPath: "circle(0% at 50% 60%)" }, { clipPath: "circle(125% at 50% 60%)", duration: 0.5, ease: "power1.in" }, 0.36)
+          .fromTo(".flood-ring", { scale: 0, autoAlpha: 1 }, { scale: 1, autoAlpha: 0, duration: 0.3, stagger: 0.05, ease: "power2.out" }, 0.36)
+          .from(".make-title", { scale: 0.7, yPercent: 30, duration: 0.45, ease: "power2.out" }, 0.45);
+
         // Starting state: an empty stage.
         gsap.set([".v-vial", ".v-cap", ".v-label", ".v-carton"], { autoAlpha: 0 });
         gsap.set(".v-vial", { rotation: 180, transformOrigin: "50% 50%" });
         gsap.set(".v-liquid", { scaleY: 0, transformOrigin: "50% 100%" });
         gsap.set(".v-stream", { scaleY: 0, transformOrigin: "50% 0%" });
         gsap.set(".v-needle", { y: -160 });
+        gsap.set(".v-bubbles", { autoAlpha: 0 });
         gsap.set(".v-cap", { y: -120 });
         gsap.set(".v-carton", { y: 460 });
         gsap.set(".v-jets", { scaleY: 0.2, transformOrigin: "50% 100%" });
@@ -69,6 +82,7 @@ const ImageShowcaseSection = ({ images }: { images?: HomepageImages }) => {
           .to(".v-needle", { y: 0, autoAlpha: 1, duration: 0.2 }, 2)
           .to(".v-stream", { scaleY: 1, duration: 0.08 }, 2.2)
           .to(".v-liquid", { scaleY: 1, duration: 0.5 }, 2.26)
+          .to(".v-bubbles", { autoAlpha: 1, duration: 0.1 }, 2.6)
           .to(".v-stream", { autoAlpha: 0, duration: 0.05 }, 2.76)
           .to(".v-needle", { y: -220, autoAlpha: 0, duration: 0.18 }, 2.8)
 
@@ -85,26 +99,15 @@ const ImageShowcaseSection = ({ images }: { images?: HomepageImages }) => {
           .to([".v-pack", ".v-stamp"], { autoAlpha: 0, duration: 0.05 }, 5.56)
           .to({}, { duration: 0.39 }, 5.61);
 
+        // The step number rolls behind the drawing like a counter.
+        gsap.timeline({ scrollTrigger: { trigger: ".make-steps", start: `top ${line}`, end: `bottom ${line}`, scrub: 0.5 } })
+          .to(".make-roll", { yPercent: (-100 * (steps.length - 1)) / steps.length, ease: `steps(${steps.length - 1})`, duration: 1 });
+        gsap.to(".v-bubble", { y: -150, autoAlpha: 0, duration: 1.8, ease: "power1.in", stagger: { each: 0.35, repeat: -1 },
+          scrollTrigger: { trigger: ".make-steps", start: "top bottom", end: "bottom top", toggleActions: "play pause resume pause" } });
+
         // The step level with the drawing is the bright one.
         gsap.utils.toArray<HTMLElement>(".make-step").forEach(step => {
           ScrollTrigger.create({ trigger: step, start: `top ${line}`, end: `bottom ${line}`, toggleClass: "is-now" });
-        });
-
-        SplitText.create(".make-title", {
-          type: "lines",
-          mask: "lines",
-          linesClass: "make-line",
-          autoSplit: true,
-          onSplit: split =>
-            gsap.from(split.lines, {
-              yPercent: 105,
-              duration: 0.9,
-              ease: "power4.out",
-              stagger: 0.12,
-              // Back to one plain heading, so it wraps by itself again (Hindi lines measure slightly wider).
-              onComplete: () => split.revert(),
-              scrollTrigger: { trigger: ".make-title", start: "top 80%", end: "bottom top", once: true },
-            }),
         });
       };
       // `line` is where on the screen a step counts as current. On phones the drawing covers the top half.
@@ -116,18 +119,37 @@ const ImageShowcaseSection = ({ images }: { images?: HomepageImages }) => {
   );
 
   return (
-    <section ref={root} id="technology-showcase" data-nav-tone="dark" className="relative bg-[#0A0F5C] text-white">
-      <div className="container mx-auto px-4 pt-20 sm:px-6 lg:px-8 lg:pt-28">
-        <h2 key={language} className="make-title max-w-4xl font-display text-3xl font-bold leading-[1.1] tracking-tight sm:text-5xl lg:text-6xl">
-          {tx("How a vial is made in Hajipur")}
-        </h2>
-        <p className="mt-4 max-w-[58ch] text-base leading-relaxed text-indigo-100/80 sm:text-lg">
-          {tx("Six steps, all inside our plant at Plot E/4, Industrial Area. Scroll to follow one vial.")}
-        </p>
+    <section ref={root} id="technology-showcase" className="relative bg-background text-white">
+      <div className="flood-track">
+        <div className="flood-stage relative overflow-clip">
+          {[0, 1, 2].map(ring => (
+            <span key={ring} aria-hidden="true" className="flood-ring invisible absolute left-1/2 top-[60%] -ml-[35vmax] -mt-[35vmax] block h-[70vmax] w-[70vmax] rounded-full border-[6px] border-[#8FD3FF]" />
+          ))}
+          <svg aria-hidden="true" viewBox="0 0 68 102" className="flood-drop absolute left-1/2 top-[60%] -ml-14 -mt-[10.5rem] hidden h-[10.5rem] w-28 motion-safe:block">
+            <path d="M34 0c22 32 34 50 34 68a34 34 0 0 1-68 0c0-18 12-36 34-68Z" fill="#0A0F5C" />
+            <path d="M18 72a17 17 0 0 0 14 16" stroke="#8FD3FF" strokeWidth="4" strokeLinecap="round" fill="none" />
+          </svg>
+          <div className="flood relative flex h-full items-center bg-[#0A0F5C]">
+            <div className="container mx-auto px-4 py-20 text-center sm:px-6 lg:px-8">
+              <h2 className="make-title mx-auto max-w-5xl font-display text-5xl font-bold leading-[1.05] tracking-tight text-balance sm:text-7xl lg:text-8xl">
+                {tx("How a vial is made in Hajipur")}
+              </h2>
+              <p className="mx-auto mt-6 max-w-[58ch] text-base leading-relaxed text-indigo-100/80 sm:text-lg">
+                {tx("Six steps, all inside our plant at Plot E/4, Industrial Area. Scroll to follow one vial.")}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
 
+      <div className="bg-[#0A0F5C]">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="lg:grid lg:grid-cols-12 lg:gap-14">
           <div className="sticky top-0 z-10 flex h-[46svh] items-end justify-center bg-[#0A0F5C] pb-4 pt-20 lg:col-span-6 lg:h-screen lg:items-center lg:pb-0 lg:pt-24">
-            <div className="h-full w-full max-w-[460px] lg:h-[min(70vh,620px)]">
+            <div aria-hidden="true" className="make-count absolute left-0 top-1/2 h-[1em] -translate-y-1/2 overflow-hidden font-display text-[46svh] font-bold leading-none text-white/[0.09] motion-reduce:hidden lg:text-[78svh]">
+              <div className="make-roll">{steps.map((step, index) => <span key={step.title} className="block h-[1em]">{index + 1}</span>)}</div>
+            </div>
+            <div className="relative h-full w-full max-w-[460px] lg:h-[min(76vh,680px)]">
               <VialStage cartonSrc="/cartons/phamag/front.webp" />
             </div>
           </div>
@@ -148,7 +170,9 @@ const ImageShowcaseSection = ({ images }: { images?: HomepageImages }) => {
         </div>
       </div>
 
-      <div className="container relative z-20 mx-auto bg-[#0A0F5C] px-4 pb-20 sm:px-6 lg:px-8 lg:pb-28">
+      </div>
+      <div className="relative z-20 bg-[#0A0F5C]">
+      <div className="container mx-auto px-4 pb-20 sm:px-6 lg:px-8 lg:pb-28">
         <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-14">
           <div className="relative aspect-[3/2] overflow-hidden rounded-2xl bg-white/5 lg:col-span-7">
             <Image src={photo.src} alt={photo.alt} fill sizes="(max-width: 1024px) 100vw, 56vw" className="object-cover" />
@@ -170,12 +194,16 @@ const ImageShowcaseSection = ({ images }: { images?: HomepageImages }) => {
         </div>
       </div>
 
+      </div>
       <style href="home-make" precedence="home">{`
-        /* Room for descenders inside the line masks. */
-        .make-line { padding-bottom: 0.2em; }
+        @media (prefers-reduced-motion: no-preference) {
+          .flood-track { height: 230svh; }
+          .flood-stage { position: sticky; top: 0; height: 100svh; }
+          .flood { clip-path: circle(0% at 50% 60%); }
+        }
         .make-number { color: #fec600; }
         @media (prefers-reduced-motion: no-preference) {
-          .make-step { opacity: 0.38; transition: opacity 0.35s ease-out; }
+          .make-step { opacity: 0.55; transition: opacity 0.35s ease-out; }
           .make-step.is-now { opacity: 1; }
         }
         @media (prefers-reduced-motion: reduce) {

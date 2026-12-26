@@ -7,6 +7,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import KineticHeading from "@/components/home/KineticHeading";
 import { faqStructuredData } from "@/data/structuredData";
 import { useLanguage } from "@/context/LanguageContext";
 
@@ -19,9 +20,7 @@ const FAQSection = () => {
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-14">
           <div className="lg:sticky lg:top-32 lg:col-span-5">
-            <h2 className="font-display text-3xl font-bold leading-[1.1] tracking-tight text-foreground sm:text-5xl">
-              {tx("Questions buyers ask us")}
-            </h2>
+            <KineticHeading className="text-foreground">{tx("Questions buyers ask us")}</KineticHeading>
             <p className="mt-4 max-w-md leading-relaxed text-muted-foreground">
               {tx("Answers on minimum order quantities, third-party formulation timelines, and quality documentation.")}
             </p>

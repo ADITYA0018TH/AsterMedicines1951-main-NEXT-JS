@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { toast } from "sonner";
 import { Loader2, Mail, MapPin, Phone } from "lucide-react";
+import KineticHeading from "@/components/home/KineticHeading";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -84,10 +85,8 @@ const DetailsSection = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-start">
           <div className="lg:col-span-6 space-y-8">
             <div className="space-y-4">
-              <h2 className="font-display text-3xl font-bold leading-[1.1] tracking-tight text-foreground sm:text-5xl">
-                {tx("Tell us what you need made")}
-              </h2>
-              <p className="text-base text-muted-foreground leading-relaxed max-w-lg">
+              <KineticHeading className="text-foreground">{tx("Tell us what you need made")}</KineticHeading>
+              <p className="text-base text-foreground/75 leading-relaxed max-w-lg">
                 {tx("Whether you are commissioning contract injection manufacturing or launching a regional distribution franchise, connect directly with our Patna & Hajipur team.")}
               </p>
             </div>
@@ -99,7 +98,7 @@ const DetailsSection = () => {
                   key={row.k}
                   className="flex flex-col sm:flex-row sm:items-center justify-between py-3.5 gap-1 text-sm"
                 >
-                  <span className="text-muted-foreground">
+                  <span className="text-foreground/75">
                     {tx(row.k)}
                   </span>
                   <span className="font-semibold text-foreground">{tx(row.v)}</span>
@@ -108,7 +107,7 @@ const DetailsSection = () => {
             </div>
 
             {/* Direct Contact Links */}
-            <div className="space-y-2.5 text-sm text-muted-foreground">
+            <div className="space-y-2.5 text-sm text-foreground/75">
               <div className="flex items-center gap-2.5">
                 <Phone className="h-4 w-4 text-brand-accent shrink-0" />
                 <a href="tel:+917909071165" className="font-medium text-foreground hover:text-brand-accent transition-colors">
