@@ -24,16 +24,16 @@ const ThemeToggle = () => {
 
   return (
     <div className="[--toggle-size:10px] [--container-width:5.625em] [--container-height:2.5em] [--container-radius:6.25em] [--container-light-bg:#3D7EAE] [--container-night-bg:#1D1F2C] [--circle-container-diameter:3.375em] [--sun-moon-diameter:2.125em] [--sun-bg:#ECCA2F] [--moon-bg:#C4C9D1] [--spot-color:#959DB1] [--circle-container-offset:calc((var(--circle-container-diameter)-var(--container-height))/2*-1)] [--stars-color:#fff] [--clouds-color:#F3FDFF] [--back-clouds-color:#AACADF] [--transition:.5s_cubic-bezier(0,-0.02,0.4,1.25)] [--circle-transition:.3s_cubic-bezier(0,-0.02,0.35,1.17)] text-[length:var(--toggle-size)]" style={{ viewTransitionName: "theme-toggle" } as React.CSSProperties}>
-      <label className="block text-[length:var(--toggle-size)] m-0 p-0 box-border">
+      <label className="relative block text-[length:var(--toggle-size)] m-0 p-0 box-border">
         <input
           ref={ref as React.RefObject<HTMLInputElement>}
           type="checkbox"
-          className="hidden"
+          className="peer sr-only"
           checked={isDark}
           onChange={toggleTheme}
           aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
         />
-        <div className={`w-[var(--container-width)] h-[var(--container-height)] bg-[var(--container-light-bg)] rounded-[var(--container-radius)] overflow-hidden cursor-pointer shadow-[0em_-0.062em_0.062em_rgba(0,0,0,0.25),0em_0.062em_0.125em_rgba(255,255,255,0.94)] transition-[background-color] duration-500 ease-elastic-toggle relative before:content-[''] before:absolute before:inset-0 before:z-[1] before:shadow-[0em_0.05em_0.187em_rgba(0,0,0,0.25)_inset,0em_0.05em_0.187em_rgba(0,0,0,0.25)_inset] before:rounded-[var(--container-radius)] ${isDark ? '!bg-[var(--container-night-bg)]' : ''}`}>
+        <div className={`w-[var(--container-width)] h-[var(--container-height)] bg-[var(--container-light-bg)] rounded-[var(--container-radius)] overflow-hidden cursor-pointer peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#8FD3FF] shadow-[0em_-0.062em_0.062em_rgba(0,0,0,0.25),0em_0.062em_0.125em_rgba(255,255,255,0.94)] transition-[background-color] duration-500 ease-elastic-toggle relative before:content-[''] before:absolute before:inset-0 before:z-[1] before:shadow-[0em_0.05em_0.187em_rgba(0,0,0,0.25)_inset,0em_0.05em_0.187em_rgba(0,0,0,0.25)_inset] before:rounded-[var(--container-radius)] ${isDark ? '!bg-[var(--container-night-bg)]' : ''}`}>
 
           {/* Clouds */}
           <div className={`w-[1.25em] h-[1.25em] bg-[var(--clouds-color)] rounded-[var(--container-radius)] absolute bottom-[-0.625em] left-[0.312em] shadow-[0.937em_0.312em_var(--clouds-color),-0.312em_-0.312em_var(--back-clouds-color),1.437em_0.375em_var(--clouds-color),0.5em_-0.125em_var(--back-clouds-color),2.187em_0_var(--clouds-color),1.25em_-0.062em_var(--back-clouds-color),2.937em_0.312em_var(--clouds-color),2em_-0.312em_var(--back-clouds-color),3.625em_-0.062em_var(--clouds-color),2.625em_0em_var(--back-clouds-color),4.5em_-0.312em_var(--clouds-color),3.375em_-0.437em_var(--back-clouds-color),4.625em_-1.75em_0_0.437em_var(--clouds-color),4em_-0.625em_var(--back-clouds-color),4.125em_-2.125em_0_0.437em_var(--back-clouds-color)] transition-all duration-500 ease-elastic-toggle ${isDark ? '!bottom-[-4.062em]' : ''}`}></div>

@@ -1,281 +1,178 @@
 "use client";
-import { useState, useEffect, useRef, type CSSProperties } from "react";
+
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion } from "framer-motion"; // Removed AnimatePresence as it was used for the old menu
-import {
-  Home,
-  Package,
-  Info,
-  Mail,
-  BookOpen
-} from "lucide-react"; // Added icons for the bottom bar
+import { motion, useReducedMotion } from "framer-motion";
+import { BookOpen, Home, Info, Mail, Package, Phone } from "lucide-react";
 import AnimatedLogo from "./AnimatedLogo";
 import ThemeToggle from "./ThemeToggle";
+import { msg } from "@/data/hindi";
 import { useLanguage } from "@/context/LanguageContext";
-import GlassSurface from "@/components/ui/GlassSurface";
+import { useSettings } from "@/context/SettingsContext";
+import { useScrollAway } from "@/hooks/use-scroll-away";
 import { cn } from "@/lib/utils";
-import { useBackdropTones, type BackdropTone } from "@/hooks/use-backdrop-tone";
 
-// Orange that stays readable on the backdrop: the brighter one on dark, the deeper one on light.
-const accentFor = (tone: BackdropTone | null): CSSProperties | undefined =>
-  tone ? ({ "--accent": tone === "dark" ? "25 100% 50%" : "22 100% 37%" } as CSSProperties) : undefined;
+const navLinks = [
+  { name: msg("Home"), href: "/", icon: Home },
+  { name: msg("Products"), href: "/products", icon: Package },
+  { name: msg("Blog"), href: "/blog", icon: BookOpen },
+  { name: msg("About"), href: "/about", icon: Info },
+  { name: msg("Contact"), href: "/contact", icon: Mail },
+];
 
+const focusRing = "focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#8FD3FF]";
+/** Periwinkle edge plus soft shadow: shows on white, black and navy pages alike. */
+const shell = "shadow-[0_0_0_1px_rgba(132,142,226,0.45),0_10px_30px_-6px_rgba(10,15,92,0.45)]";
+
+// The capsule opens itself once per visit, not again on every page change.
+let introPlayed = false;
+
+/**
+ * A capsule: white half with the logo, navy half with the links. It closes while the visitor reads
+ * down the page and opens again on scroll up, hover, focus or a tap on "Menu". It is opaque, so its
+ * text stays readable over any page. Phones get the short capsule on top and the links in a bottom bar.
+ */
 const Navbar = () => {
-  const [isScrolled, setIsScrolled] = useState(false);
-  // Removed isMobileMenuOpen state as it is no longer needed
   const pathname = usePathname();
-  const { tx } = useLanguage();
-  const [hoveredLink, setHoveredLink] = useState<string | null>(null);
-  const [isDesktop, setIsDesktop] = useState(false);
-
-  // The navbars are see-through, so pick text colour from whatever is painted behind them.
-  const desktopLinksRef = useRef<HTMLDivElement>(null);
-  const mobileBarRef = useRef<HTMLDivElement>(null);
-  const desktopTones = useBackdropTones(desktopLinksRef, "[data-nav-item]", [pathname, isDesktop]);
-  const mobileTones = useBackdropTones(mobileBarRef, "[data-nav-item]", [pathname, isDesktop]);
-  // The logo keeps its own navy, so it gets a white plate wherever the page behind it is dark.
-  const logoRef = useRef<HTMLDivElement>(null);
-  const [logoTone] = useBackdropTones(logoRef, "[data-nav-logo]", [pathname, isDesktop], false);
-  const textFor = (tone: BackdropTone | null | undefined) =>
-    tone === "dark" ? "text-white" : tone === "light" ? "text-black" : "text-black dark:text-white";
-  // Active label: bright orange only on dark backdrops; on light ones the deeper brand
-  // orange keeps the 10px label readable (WCAG AA 4.5:1).
-  const activeFor = (tone: BackdropTone | null | undefined) =>
-    tone === "dark" ? "text-[#FE5C02]" : tone === "light" ? "text-[#BD4500]" : "text-[#BD4500] dark:text-[#FE5C02]";
-  const mutedFor = (tone: BackdropTone | null | undefined) =>
-    tone === "dark" ? "text-gray-300" : tone === "light" ? "text-gray-600" : "text-gray-500 dark:text-gray-400";
+  const { t, tx } = useLanguage();
+  const { settings } = useSettings();
+  const away = useScrollAway();
+  const reduceMotion = useReducedMotion();
+  const [held, setHeld] = useState(false); // pointer or keyboard focus is on the capsule
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [intro] = useState(() => !introPlayed);
 
   useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 50);
-    };
-
-    const checkDesktop = () => {
-      setIsDesktop(window.matchMedia("(min-width: 768px)").matches);
-    };
-
-    checkDesktop();
-    window.addEventListener("scroll", handleScroll);
-    window.addEventListener("resize", checkDesktop);
-
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-      window.removeEventListener("resize", checkDesktop);
-    };
+    introPlayed = true;
   }, []);
 
-  // Added 'icon' property to navLinks for the bottom bar
-  const navLinks = [
-    { name: "Home", href: "/", icon: Home },
-    { name: "Products", href: "/products", icon: Package },
-    { name: "Blog", href: "/blog", icon: BookOpen },
-    { name: "About", href: "/about", icon: Info },
-    { name: "Contact", href: "/contact", icon: Mail },
-  ];
+  // A tap on "Menu" has no pointerleave, and Safari gives buttons no focus: close on the next touch elsewhere.
+  const capsule = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!held) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!capsule.current?.contains(event.target as Node)) setHeld(false);
+    };
+    window.addEventListener("pointerdown", onPointerDown);
+    return () => window.removeEventListener("pointerdown", onPointerDown);
+  }, [held]);
+
+  const open = !away || held;
+  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/"));
+  const pillAt = hovered ?? navLinks.find(link => isActive(link.href))?.href;
+  const phone = settings.contact.phone || "+91 7909071165";
+  const slide = "grid transition-[grid-template-columns] duration-500 ease-[cubic-bezier(0.65,0,0.2,1)] motion-reduce:transition-none";
 
   return (
     <>
-      {/* --- MAIN NAVBAR (Desktop Links + Mobile Logo) --- */}
-      <motion.nav
-        className={cn(
-          "fixed top-0 left-0 right-0 z-50 transition-all duration-300 px-6 py-4",
-          isScrolled ? "py-2" : "py-4"
-        )}
-      >
-        {/* Changed w-full to w-fit on mobile to keep logo compact, matches desktop style */}
-        <div className="w-fit md:w-fit mx-auto px-6 flex items-stretch justify-between gap-4">
+      <motion.nav layoutRoot aria-label={tx("Main menu")} className="pointer-events-none fixed inset-x-0 top-3 z-50 flex justify-center px-3 md:top-4">
+        <div
+          ref={capsule}
+          className={cn("pointer-events-auto flex h-16 overflow-hidden rounded-full bg-[linear-gradient(90deg,#fff_3rem,#0A0F5C_3rem)] md:h-[68px]", shell)}
+          onPointerEnter={event => { if (event.pointerType === "mouse") setHeld(true); }}
+          onPointerLeave={event => { if (event.pointerType === "mouse") setHeld(false); }}
+          onFocus={() => setHeld(true)}
+          onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setHeld(false); }}
+        >
+          <Link
+            href="/"
+            className={cn("group relative z-10 flex shrink-0 items-center rounded-full bg-white pl-5 pr-5 shadow-[4px_0_12px_rgba(0,0,0,0.35)] md:pl-6", focusRing)}
+          >
+            <AnimatedLogo width={80} height={48} className="h-11 w-[72px] transition-transform duration-300 group-hover:scale-105 md:h-12 md:w-20 motion-reduce:transition-none" />
+          </Link>
 
-          {/* 1. Logo Section */}
-          <div ref={logoRef} className="contents">
-          {isDesktop ? (
-            <GlassSurface
-              width="auto"
-              height="auto"
-              borderRadius={50}
-              borderWidth={isScrolled ? 0.07 : 0}
-              backgroundOpacity={0}
-              opacity={isScrolled ? 0.93 : 0}
-              className={cn("px-6 py-2 transition-all duration-300 dark:!bg-white", logoTone === "dark" && "!bg-white")}
-              id="navbar-logo-surface"
-            >
-              <Link href="/" data-nav-logo className="flex items-center gap-2 group">
-                <div className="relative h-14 w-20">
-                  <AnimatedLogo
-                    width={80}
-                    height={56}
-                    className="w-full h-full transition-transform duration-300 group-hover:scale-105"
-                  />
-                </div>
-              </Link>
-            </GlassSurface>
-          ) : (
-            <div className={cn(
-              "px-0 py-0 transition-all duration-300 rounded-full backdrop-blur-md border border-white/20 dark:border-white/10",
-              logoTone === "dark" ? "bg-white" : "bg-white/10 dark:bg-black/10"
-            )}>
-              <Link href="/" data-nav-logo className="flex items-center gap-2 group">
-                <div className="relative h-10 w-16 my-3 mx-4 py-0.5">
-                  <AnimatedLogo
-                    width={96}
-                    height={64}
-                    className="w-full h-full transition-transform duration-300 group-hover:scale-105"
-                  />
-                </div>
-              </Link>
+          {/* Navy half: a one-column grid, so it can slide between nothing and its natural width. */}
+          <div className={cn("nav-slide", slide, open ? "grid-cols-[1fr]" : "grid-cols-[0fr]", intro && "nav-intro")}>
+            <div className="min-w-0 overflow-hidden">
+              <div className="flex h-full w-max items-center gap-2 pl-3 pr-2 md:gap-3 md:pl-4">
+                <ul className="hidden items-center md:flex lg:gap-1" onMouseLeave={() => setHovered(null)}>
+                  {navLinks.map(link => (
+                    <li key={link.href}>
+                      <Link
+                        href={link.href}
+                        aria-current={isActive(link.href) ? "page" : undefined}
+                        onMouseEnter={() => setHovered(link.href)}
+                        className={cn("relative flex h-11 items-center whitespace-nowrap rounded-full px-4 text-[15px] font-medium transition-colors duration-200 lg:px-5", focusRing, pillAt === link.href ? "text-[#0A0F5C]" : "text-white")}
+                      >
+                        {pillAt === link.href && (
+                          <motion.span
+                            layoutId="nav-dose"
+                            aria-hidden="true"
+                            className="absolute inset-0 rounded-full bg-[#FEC600]"
+                            transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 30 }}
+                          />
+                        )}
+                        <span className="relative">{tx(link.name)}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                <span className="grid h-[25px] w-[57px] place-items-center"><ThemeToggle /></span>
+                <a
+                  href={"tel:" + phone.replace(/[^\d+]/g, "")}
+                  aria-label={`${tx("Call Us")}: ${phone}`}
+                  title={phone}
+                  className={cn("nav-call group grid h-12 w-12 place-items-center rounded-full bg-white text-[#0A0F5C] transition-colors duration-200 hover:bg-[#FEC600] md:h-[52px] md:w-[52px]", focusRing)}
+                >
+                  <Phone className="nav-phone h-5 w-5" aria-hidden="true" />
+                </a>
+              </div>
             </div>
-          )}
           </div>
 
-          {/* REMOVED: Mobile Menu Button (Hamburger) */}
-
-          {/* 2. Desktop Navigation Section (UNCHANGED - STRICTLY PRESERVED) */}
-          <GlassSurface
-            width="auto"
-            height="auto"
-            borderRadius={50}
-            borderWidth={isScrolled ? 0.07 : 0}
-            backgroundOpacity={0}
-            opacity={isScrolled ? 0.93 : 0}
-            className="hidden md:flex flex-1 px-6 py-2 items-center justify-center gap-8 transition-all duration-300"
-            id="navbar-content-surface"
-          >
-            <div
-              ref={desktopLinksRef}
-              className="flex items-center space-x-8 relative"
-              onMouseLeave={() => setHoveredLink(null)}
-            >
-              {navLinks.map((link, i) => (
-                <Link
-                  key={link.name}
-                  href={link.href}
-                  className="group"
-                  onMouseEnter={() => setHoveredLink(link.href)}
-                >
-                  <div
-                    data-nav-item
-                    data-backdrop={desktopTones[i] ?? undefined}
-                    style={accentFor(desktopTones[i])}
-                    className={`relative inline-flex items-center justify-center px-4 py-2 text-sm font-medium transition-colors hover:text-brand-accent dark:hover:text-brand-accent ${pathname === link.href ? "text-brand-accent" : textFor(desktopTones[i])
-                      }`}
-                  >
-                    {pathname === link.href && isDesktop && (
-                      <motion.div
-                        layoutId="active-nav-pill"
-                        className="absolute inset-0 -z-10"
-                        transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                      >
-                        <GlassSurface
-                          width="100%"
-                          height="100%"
-                          borderRadius={50}
-                          borderWidth={0}
-                          backgroundOpacity={0}
-                          opacity={0.2}
-                          blur={5}
-                          className="w-full h-full"
-                        />
-                      </motion.div>
-                    )}
-                    {hoveredLink === link.href && (
-                      <motion.div
-                        layoutId="hover-nav-pill"
-                        className="absolute inset-0 -z-10"
-                        transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                      >
-                        <GlassSurface
-                          width="100%"
-                          height="100%"
-                          borderRadius={50}
-                          borderWidth={0}
-                          backgroundOpacity={0}
-                          opacity={0.15}
-                          blur={5}
-                          className="w-full h-full"
-                        />
-                      </motion.div>
-                    )}
-                    {tx(link.name)}
-                  </div>
-                </Link>
-              ))}
-              <ThemeToggle />
-
+          {/* What is left showing of the navy half when the capsule is closed. */}
+          <div className={cn(slide, "hidden md:grid", open ? "grid-cols-[0fr]" : "grid-cols-[1fr]")}>
+            <div className="min-w-0 overflow-hidden">
+              <button
+                type="button"
+                tabIndex={open ? -1 : 0}
+                aria-hidden={open}
+                onClick={() => setHeld(true)}
+                className={cn("flex h-full w-max items-center gap-3 rounded-r-full pl-5 pr-7 text-[15px] font-medium text-white", focusRing)}
+              >
+                <span aria-hidden="true" className="space-y-1.5">
+                  <span className="block h-0.5 w-5 rounded-full bg-[#FEC600]" />
+                  <span className="block h-0.5 w-3.5 rounded-full bg-[#FEC600]" />
+                </span>
+                {tx("Menu")}
+              </button>
             </div>
-          </GlassSurface>
+          </div>
         </div>
       </motion.nav>
 
-      {/* --- NEW: MOBILE BOTTOM NAVIGATION (Transparent) --- */}
-      <div
-        ref={mobileBarRef}
-        className="md:hidden fixed bottom-6 left-0 right-0 z-50 px-4"
-      >
-        <GlassSurface
-          width="100%"
-          height="auto"
-          borderRadius={24}
-          borderWidth={0.05}        // Thin border
-          backgroundOpacity={0}     // Transparent
-          blur={15}                 // Frosted effect
-          className="flex items-center justify-between px-2 py-3 shadow-lg"
-        >
-          {navLinks.map((link, i) => {
-            const isActive = pathname === link.href;
-            const Icon = link.icon;
-
+      <nav aria-label={t("footer.nav_title")} className="fixed inset-x-0 bottom-4 z-50 px-3 md:hidden">
+        <ul className={cn("mx-auto flex h-[68px] max-w-md rounded-full bg-[#0A0F5C] px-3", shell)}>
+          {navLinks.map(({ name, href, icon: Icon }) => {
+            const active = isActive(href);
             return (
-              <Link
-                key={link.name}
-                href={link.href}
-                className="relative flex-1 flex flex-col items-center gap-1 group"
-              >
-                <motion.div
-                  initial={false}
-                  animate={{
-                    scale: isActive ? 1.1 : 1,
-                    y: isActive ? -4 : 0
-                  }}
-                  data-nav-item
-                  data-backdrop={mobileTones[i] ?? undefined}
-                  className={cn(
-                    "flex flex-col items-center transition-colors duration-300",
-                    isActive
-                      ? activeFor(mobileTones[i])
-                      : mutedFor(mobileTones[i])
-                  )}
-                >
-                  <Icon className="w-6 h-6 stroke-[1.5]" />
-                  <span className="text-[10px] font-bold uppercase tracking-tighter">
-                    {tx(link.name)}
+              <li key={href} className="min-w-0 flex-1">
+                <Link href={href} aria-current={active ? "page" : undefined} className={cn("group relative flex h-full flex-col items-center justify-end rounded-2xl pb-2.5 text-white", focusRing)}>
+                  <span className={cn(
+                    "absolute grid place-items-center rounded-full transition-transform duration-150 group-active:scale-90",
+                    active ? "nav-pop -top-3 h-[50px] w-[50px] bg-[#FEC600] text-[#0A0F5C] shadow-[0_0_0_5px_#0A0F5C]" : "top-2.5 h-7 w-7"
+                  )}>
+                    <Icon className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
                   </span>
-                </motion.div>
-
-                {isActive && (
-                  <motion.div
-                    layoutId="active-indicator"
-                    className="absolute -bottom-1 w-1 h-1 bg-[#FE5C02] rounded-full"
-                    transition={{ type: "spring", stiffness: 350, damping: 25 }}
-                  />
-                )}
-              </Link>
+                  <span className={cn("whitespace-nowrap text-[11px] leading-4", active ? "font-semibold text-[#FEC600]" : "font-medium")}>{tx(name)}</span>
+                </Link>
+              </li>
             );
           })}
+        </ul>
+      </nav>
 
-          {/* Vertical Divider */}
-          <div
-            className={cn(
-              "h-8 w-[1px] mx-1",
-              mobileTones[2] === "dark" ? "bg-white/15" : mobileTones[2] === "light" ? "bg-black/10" : "bg-black/10 dark:bg-white/10"
-            )}
-          />
-
-          {/* Theme Toggle in Bottom Bar */}
-          <div className="flex-1 flex justify-center">
-            <ThemeToggle />
-          </div>
-        </GlassSurface>
-      </div>
+      <style href="site-navbar" precedence="home">{`
+        @media (prefers-reduced-motion: no-preference) {
+          .nav-intro { animation: nav-open 0.9s cubic-bezier(0.65, 0, 0.2, 1) 0.35s backwards; }
+          .nav-pop { animation: nav-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) backwards; }
+          .nav-call:hover .nav-phone { animation: nav-ring 0.5s ease-in-out; }
+        }
+        @keyframes nav-open { from { grid-template-columns: 0fr; } }
+        @keyframes nav-pop { from { transform: translateY(22px) scale(0.4); } }
+        @keyframes nav-ring { 20%, 60% { transform: rotate(-16deg); } 40%, 80% { transform: rotate(16deg); } }
+      `}</style>
     </>
   );
 };
