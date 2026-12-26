@@ -1,242 +1,157 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import { useState, type CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Box, FileCheck2 } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
 import ProductCartonViewer from "@/components/ProductCartonViewer";
 import { Button } from "@/components/ui/button";
-import {
-  dexamethasoneCarton,
-  getProductCarton,
-  phenovilCarton,
-  type ProductCarton,
-} from "@/data/productCartons";
-import { getProductPath } from "@/lib/productSlug";
-import { cn } from "@/lib/utils";
-import type { Product } from "@/types/product";
 import { useLanguage } from "@/context/LanguageContext";
+import { shelfGroups, type ShelfGroup, type ShelfItem } from "@/lib/homeShelf";
+import { cn } from "@/lib/utils";
 
-interface SpecsSectionProps {
-  products?: Product[];
-}
+const PER_SHELF = 8;
+const settle = { type: "spring", stiffness: 260, damping: 32 } as const;
 
-export default function SpecsSection({ products = [] }: SpecsSectionProps) {
+/** Browse the range by use; the chosen carton can be turned over in the viewer. */
+export default function SpecsSection({ items, productCount }: { items: ShelfItem[]; productCount: number }) {
   const { tx } = useLanguage();
-  const interactiveCartons = useMemo(() => {
-    const dynamicItems: { id: string; label: string; sub: string; carton: ProductCarton; href: string }[] = [];
+  const groups = shelfGroups.filter(group => items.some(item => item.group === group.id));
+  const [group, setGroup] = useState<ShelfGroup>(groups[0].id);
+  const shown = items.filter(item => item.group === group).slice(0, PER_SHELF);
+  const [selectedId, setSelectedId] = useState(shown[0].id);
+  const selected = items.find(item => item.id === selectedId) ?? shown[0];
 
-    for (const product of products) {
-      const explicitCarton = product.carton ?? getProductCarton(product);
-      const variantWithCarton = product.packVariants?.find((v) => Boolean(v.carton));
-      const resolvedCarton = explicitCarton ?? variantWithCarton?.carton ?? null;
+  // The shelf is as high as the tallest carton on it, with room to lift one.
+  const tallest = Math.max(...shown.map(item => item.carton.breadthMm));
 
-      if (!resolvedCarton) continue;
-
-      dynamicItems.push({
-        id: product.id,
-        label: product.name,
-        sub:
-          resolvedCarton.packLabel ||
-          variantWithCarton?.label ||
-          product.composition ||
-          product.category,
-        carton: resolvedCarton,
-        href: getProductPath(product),
-      });
-    }
-
-    if (dynamicItems.length > 0) {
-      // Show featured products first so newly added featured 3D cartons lead the selector
-      return dynamicItems.sort((a, b) => {
-        const prodA = products.find((p) => p.id === a.id);
-        const prodB = products.find((p) => p.id === b.id);
-        return Number(Boolean(prodB?.featured)) - Number(Boolean(prodA?.featured));
-      });
-    }
-
-    // Fallback when catalogue query returns no carton-configured items
-    return [
-      {
-        id: "dexa",
-        label: "A-Dexa 4 mg/mL",
-        sub: "Dexamethasone Sodium Phosphate",
-        carton: dexamethasoneCarton,
-        href: "/products/dexamethasone-sodium-phosphate-injection-i-p",
-      },
-      {
-        id: "phenovil",
-        label: "Phenovil Injection",
-        sub: "Pheniramine Maleate I.P.",
-        carton: phenovilCarton,
-        href: "/products/phenovil-injection",
-      },
-    ];
-  }, [products]);
-
-  const [selectedCartonIdx, setSelectedCartonIdx] = useState(0);
-  const currentCarton = interactiveCartons[selectedCartonIdx] ?? interactiveCartons[0];
-
-  const highlightedProducts = useMemo(() => {
-    const featured = products.filter(p => p.featured);
-    const pool = featured.length >= 4 ? featured : products;
-    return pool.slice(0, 4);
-  }, [products]);
+  const chooseGroup = (id: ShelfGroup) => {
+    setGroup(id);
+    const first = items.find(item => item.group === id);
+    if (first) setSelectedId(first.id);
+  };
 
   return (
-    <section
-      id="specifications"
-      className="bg-secondary/35 dark:bg-neutral-950 py-20 sm:py-24 lg:py-28 border-b border-border"
-    >
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
-        {/* Top Row: Live Interactive 360° Carton Lab + Procurement Specs */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          <div className="lg:col-span-5 space-y-6">
-            <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-[0.2em] text-brand-accent">
-              <Box className="h-3.5 w-3.5" />
-              <span>02 // {tx("Interactive 360° Packaging")}</span>
-            </div>
+    <section id="specifications" className="bg-background py-20 lg:py-28">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+        <h2 className="max-w-3xl font-display text-3xl font-bold leading-[1.1] tracking-tight text-foreground sm:text-5xl">
+          {tx("Pick a carton and turn it over.")}
+        </h2>
+        <p className="mt-4 max-w-[60ch] text-base leading-relaxed text-muted-foreground">
+          {tx("Choose what it is used for, then drag the box to read every printed side before you order.")}
+        </p>
 
-            <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-foreground leading-[1.08]">
-              {tx("Inspect Every Carton")}{" "}
-              <span className="italic font-normal text-muted-foreground">
-                {tx("Before You Order.")}
-              </span>
-            </h2>
-
-            <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-              {tx("Rotate our real production cartons in 360°. Preparing a supplier qualification file or tender? Request batch COAs, COPP, and stability dossiers directly from our Hajipur QA team.")}
-            </p>
-
-            {/* Interactive Carton Selector */}
-            <div className="space-y-2 pt-1">
-              <p className="text-[11px] font-mono uppercase tracking-widest text-muted-foreground">
-                {tx("Select Presentation")}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {interactiveCartons.map((item, idx) => {
-                  const active = idx === selectedCartonIdx;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setSelectedCartonIdx(idx)}
-                      className={cn(
-                        "rounded-full px-4 py-2 text-xs sm:text-sm font-medium border transition-all",
-                        active
-                          ? "bg-foreground text-background border-foreground"
-                          : "bg-background text-foreground border-border hover:border-brand-accent/60"
-                      )}
-                    >
-                      {item.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="border-t border-border pt-6 flex flex-wrap items-center gap-3">
-              <Button
-                asChild
-                size="lg"
-                className="rounded-full bg-brand-deep hover:bg-brand-deep/90 text-white font-semibold"
+        <div className="-mx-4 mt-8 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0" role="group" aria-label={tx("Filter by use")}>
+          <div className="flex w-max gap-1 sm:w-auto sm:flex-wrap">
+            {groups.map(({ id, label }) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={id === group}
+                onClick={() => chooseGroup(id)}
+                className={cn(
+                  "relative min-h-11 whitespace-nowrap rounded-full px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  id === group ? "text-background" : "text-muted-foreground hover:text-foreground"
+                )}
               >
-                <Link href="/contact?manufacturing=hajipur#contact-form" className="gap-2">
-                  <FileCheck2 className="h-4 w-4" />
-                  {tx("Request QA Dossier")}
-                </Link>
-              </Button>
-              <Button asChild variant="outline" size="lg" className="rounded-full">
-                <Link href={currentCarton.href} className="gap-1.5">
-                  {tx("Product Spec Sheet")}
-                  <ArrowUpRight className="h-4 w-4" />
-                </Link>
-              </Button>
-            </div>
-          </div>
-
-          {/* Right Live 3D Carton Box */}
-          <div className="lg:col-span-7">
-            <div className="overflow-hidden rounded-3xl border border-border bg-background shadow-2xl shadow-black/5 dark:shadow-black/50">
-              <div className="flex items-center justify-between border-b border-border px-5 py-3 text-xs font-mono">
-                <span className="font-semibold text-foreground">
-                  {currentCarton.label}
-                </span>
-                <span className="text-muted-foreground">
-                  {currentCarton.sub}
-                </span>
-              </div>
-              <ProductCartonViewer
-                key={currentCarton.id}
-                carton={currentCarton.carton}
-                name={currentCarton.label}
-              />
-            </div>
+                {id === group && <motion.span layoutId="range-tab" transition={settle} className="absolute inset-0 rounded-full bg-foreground" />}
+                <span className="relative">{tx(label)}</span>
+              </button>
+            ))}
           </div>
         </div>
 
-        {/* Bottom Highlighted Catalogue Shelf */}
-        {highlightedProducts.length > 0 && (
-          <div className="border-t border-border pt-12">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-              <div>
-                <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-brand-accent mb-1">
-                  {tx("Active Formulations")}
-                </p>
-                <h3 className="font-display text-2xl sm:text-3xl font-bold text-foreground">
-                  {tx("Featured Hospital & Trade Range")}
-                </h3>
-              </div>
-              <Link
-                href="/catalogue"
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground hover:text-brand-accent transition-colors"
-              >
-                <span>{tx("Open Digital Catalogue")}</span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-l border-border">
-              {highlightedProducts.map(product => (
-                <Link
-                  key={product.id}
-                  href={getProductPath(product)}
-                  className="group flex flex-col justify-between border-r border-b border-border bg-background p-5 transition-colors hover:bg-secondary/40"
+        <div className="mt-8 grid gap-10 lg:grid-cols-12 lg:gap-14">
+          <div className="order-2 min-w-0 lg:order-none lg:col-span-5">
+            <div className="overflow-hidden rounded-2xl border border-border bg-background lg:sticky lg:top-28">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={selected.id}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.18 }}
                 >
-                  <div>
-                    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-white mb-4 border border-border/60">
-                      {product.images?.[0] ? (
-                        <Image
-                          src={product.images[0]}
-                          alt={product.name}
-                          fill
-                          sizes="(max-width: 640px) 100vw, 25vw"
-                          className="object-contain p-3 transition-transform duration-500 group-hover:scale-105"
-                        />
-                      ) : (
-                        <div className="flex h-full items-center justify-center text-xs font-mono text-muted-foreground">
-                          {tx("Aster Formulation")}
-                        </div>
-                      )}
+                  <ProductCartonViewer carton={selected.carton} name={selected.fullName} />
+                  <div className="border-t border-border p-4 sm:p-6">
+                    <h3 className="text-lg font-semibold leading-snug text-foreground">{selected.fullName}</h3>
+                    <div className="mt-4 flex flex-wrap gap-3">
+                      <Button asChild className="h-11 rounded-full px-6 font-semibold">
+                        <Link href={selected.href}>{tx("Open product page")}</Link>
+                      </Button>
+                      <Button asChild variant="outline" className="h-11 rounded-full px-6 font-semibold hover:bg-secondary hover:text-foreground">
+                        <Link href="/contact?manufacturing=hajipur#contact-form">{tx("Request QA Dossier")}</Link>
+                      </Button>
                     </div>
-                    <p className="text-[10px] font-mono uppercase tracking-wider text-brand-accent mb-1 line-clamp-1">
-                      {product.category}
-                    </p>
-                    <h4 className="font-display text-lg font-bold text-foreground line-clamp-2 group-hover:text-brand-accent transition-colors">
-                      {product.name}
-                    </h4>
                   </div>
-
-                  <div className="mt-4 flex items-center justify-between border-t border-border/60 pt-3 text-xs text-muted-foreground">
-                    <span className="truncate">{product.dosage || tx("Pharmacopoeial Spec")}</span>
-                    <ArrowUpRight className="h-4 w-4 shrink-0 text-foreground group-hover:text-brand-accent" />
-                  </div>
-                </Link>
-              ))}
+                </motion.div>
+              </AnimatePresence>
             </div>
           </div>
-        )}
+
+          <div className="min-w-0 lg:col-span-7">
+            <ul
+              className="range-shelf -mx-4 flex snap-x scroll-px-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0"
+              style={{ "--tallest": tallest } as CSSProperties}
+            >
+              <AnimatePresence mode="popLayout" initial={false}>
+                {shown.map((item, index) => {
+                  const { lengthMm, breadthMm, faces } = item.carton;
+                  const active = item.id === selected.id;
+                  return (
+                    <motion.li
+                      key={item.id}
+                      layout="position"
+                      className="w-[44vw] shrink-0 snap-start sm:w-auto"
+                      initial={{ opacity: 0, y: -24 }}
+                      animate={{ opacity: 1, y: 0, transition: { ...settle, delay: index * 0.04 } }}
+                      exit={{ opacity: 0, transition: { duration: 0.12 } }}
+                    >
+                      <button
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setSelectedId(item.id)}
+                        className="group flex h-full w-full flex-col text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                      >
+                        <span className="flex h-[calc(var(--mm)*var(--tallest)+20px)] w-full items-end justify-center border-b-2 border-border">
+                          <motion.span
+                            className="relative block bg-white shadow-[0_1px_0_1px_rgba(0,0,0,0.08)]"
+                            animate={{ y: active ? -8 : 0 }}
+                            whileHover={{ y: -8 }}
+                            transition={settle}
+                            style={{ width: `calc(var(--mm) * ${lengthMm})`, height: `calc(var(--mm) * ${breadthMm})` } as CSSProperties}
+                          >
+                            <Image src={faces.front} alt="" fill sizes="200px" />
+                          </motion.span>
+                        </span>
+                        <span className="relative block w-full px-2 pb-8 pt-3">
+                          {active && <motion.span layoutId="range-mark" transition={settle} className="absolute inset-x-0 -top-0.5 h-0.5 bg-brand-accent" />}
+                          <span className={cn("line-clamp-3 text-sm leading-snug transition-colors", active ? "font-semibold text-foreground" : "text-muted-foreground group-hover:text-foreground")}>
+                            {item.name}
+                          </span>
+                        </span>
+                      </button>
+                    </motion.li>
+                  );
+                })}
+              </AnimatePresence>
+            </ul>
+            <Link
+              href="/products"
+              className="mt-2 inline-flex min-h-11 items-center px-2 font-semibold text-foreground underline decoration-brand-accent decoration-2 underline-offset-4 hover:text-brand-accent"
+            >
+              {tx("See all {count} products", { count: productCount })}
+            </Link>
+          </div>
+        </div>
       </div>
+
+      <style href="home-range" precedence="home">{`
+        .range-shelf { --mm: 0.255vw; }
+        @media (min-width: 1400px) { .range-shelf { --mm: 1.06px; } }
+        @media (min-width: 640px) and (max-width: 1023px) { .range-shelf { --mm: 0.135vw; } }
+        @media (min-width: 1024px) and (max-width: 1399px) { .range-shelf { --mm: 0.072vw; } }
+      `}</style>
     </section>
   );
 }

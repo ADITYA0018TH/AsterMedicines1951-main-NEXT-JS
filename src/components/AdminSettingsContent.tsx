@@ -828,7 +828,7 @@ const AdminSettingsContent = () => {
                                             ...prev, homepageImages: { ...prev.homepageImages, [slot]: { src, alt } },
                                         }));
                                         return <fieldset key={slot} className="min-w-0 space-y-3">
-                                            <legend className="font-semibold">{slot === "hero" ? "Homepage hero" : "Manufacturing section"}</legend>
+                                            <legend className="font-semibold">{slot === "hero" ? "Contract manufacturing section" : "Manufacturing plant section"}</legend>
                                             <ImageUpload folder="aster-medicines/homepage" value={custom?.src} disabled={!isEditing} onChange={src => update(src, "")}/>
                                             <Label htmlFor={slot + "-alt"}>Image description (alt text)</Label>
                                             <Input id={slot + "-alt"} value={preview.alt} maxLength={250} disabled={!isEditing || !custom?.src} onChange={e => update(custom?.src || "", e.target.value)}/>

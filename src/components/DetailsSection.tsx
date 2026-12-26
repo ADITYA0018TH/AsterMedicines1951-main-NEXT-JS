@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { toast } from "sonner";
-import { ArrowRight, Loader2, Mail, MapPin, Phone } from "lucide-react";
+import { Loader2, Mail, MapPin, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -78,21 +78,14 @@ const DetailsSection = () => {
   return (
     <section
       id="contact-section"
-      className="bg-secondary/35 dark:bg-neutral-950 py-20 sm:py-24 lg:py-28 border-b border-border"
+      className="bg-secondary py-20 lg:py-28"
     >
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-start">
-          {/* Left Architectural Ledger */}
           <div className="lg:col-span-6 space-y-8">
             <div className="space-y-4">
-              <p className="text-xs font-mono uppercase tracking-[0.22em] text-brand-accent">
-                06 // {tx("Procurement & Trade Desk")}
-              </p>
-              <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-foreground leading-[1.08]">
-                {tx("Ready to Scale?")}{" "}
-                <span className="italic font-normal text-muted-foreground">
-                  {tx("Let's Manufacture Together.")}
-                </span>
+              <h2 className="font-display text-3xl font-bold leading-[1.1] tracking-tight text-foreground sm:text-5xl">
+                {tx("Tell us what you need made")}
               </h2>
               <p className="text-base text-muted-foreground leading-relaxed max-w-lg">
                 {tx("Whether you are commissioning contract injection manufacturing or launching a regional distribution franchise, connect directly with our Patna & Hajipur team.")}
@@ -106,7 +99,7 @@ const DetailsSection = () => {
                   key={row.k}
                   className="flex flex-col sm:flex-row sm:items-center justify-between py-3.5 gap-1 text-sm"
                 >
-                  <span className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+                  <span className="text-muted-foreground">
                     {tx(row.k)}
                   </span>
                   <span className="font-semibold text-foreground">{tx(row.v)}</span>
@@ -125,7 +118,7 @@ const DetailsSection = () => {
               <div className="flex items-start gap-2.5">
                 <Mail className="h-4 w-4 text-brand-accent shrink-0 mt-0.5" />
                 <span className="break-all">
-                  accounts@astermedicines.com · hr@astermedicines.com · astermedicinespvtltd@gmail.com
+                  accounts@astermedicines.com, hr@astermedicines.com, astermedicinespvtltd@gmail.com
                 </span>
               </div>
               <div className="flex items-start gap-2.5">
@@ -135,11 +128,10 @@ const DetailsSection = () => {
             </div>
           </div>
 
-          {/* Right Form Monolith */}
           <div className="lg:col-span-6">
-            <div className="rounded-[2rem] border border-border bg-background p-7 sm:p-10 shadow-2xl shadow-black/5 dark:shadow-black/50">
-              <div className="border-b border-border pb-6 mb-6">
-                <h3 className="font-display text-2xl sm:text-3xl font-bold text-foreground">
+            <div className="rounded-2xl border border-border bg-background p-6 sm:p-10">
+              <div className="mb-6">
+                <h3 className="text-2xl font-semibold tracking-tight text-foreground">
                   {tx("Request a Quotation")}
                 </h3>
                 <p className="text-sm text-muted-foreground mt-1">
@@ -151,7 +143,7 @@ const DetailsSection = () => {
                 <div className="space-y-2">
                   <Label
                     htmlFor="quote-service"
-                    className="text-xs font-mono uppercase tracking-wider text-muted-foreground"
+                    className="text-sm font-medium text-foreground"
                   >
                     {tx("Enquiry Type")}
                   </Label>
@@ -181,7 +173,7 @@ const DetailsSection = () => {
                   <div className="space-y-2">
                     <Label
                       htmlFor="quote-name"
-                      className="text-xs font-mono uppercase tracking-wider text-muted-foreground"
+                      className="text-sm font-medium text-foreground"
                     >
                       {tx("Your Name")}
                     </Label>
@@ -199,7 +191,7 @@ const DetailsSection = () => {
                   <div className="space-y-2">
                     <Label
                       htmlFor="quote-mobile"
-                      className="text-xs font-mono uppercase tracking-wider text-muted-foreground"
+                      className="text-sm font-medium text-foreground"
                     >
                       {tx("Mobile Number")}
                     </Label>
@@ -219,7 +211,7 @@ const DetailsSection = () => {
                 <div className="space-y-2">
                   <Label
                     htmlFor="quote-email"
-                    className="text-xs font-mono uppercase tracking-wider text-muted-foreground"
+                    className="text-sm font-medium text-foreground"
                   >
                     {tx("Work Email")}
                   </Label>
@@ -239,7 +231,7 @@ const DetailsSection = () => {
                   type="submit"
                   size="lg"
                   disabled={loading}
-                  className="w-full h-12 rounded-full bg-brand-deep hover:bg-brand-deep/90 text-white font-semibold text-base shadow-lg shadow-orange-500/20"
+                  className="w-full h-12 rounded-full bg-brand-deep hover:bg-brand-deep/90 text-white font-semibold text-base"
                 >
                   {loading ? (
                     <>
@@ -249,7 +241,6 @@ const DetailsSection = () => {
                   ) : (
                     <>
                       {tx("Request Call Back")}
-                      <ArrowRight className="ml-2 h-4 w-4" />
                     </>
                   )}
                 </Button>

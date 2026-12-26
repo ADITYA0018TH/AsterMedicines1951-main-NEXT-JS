@@ -11,15 +11,17 @@ import VideoShowcase from "@/components/VideoShowcase";
 import DetailsSection from "@/components/DetailsSection";
 import FAQSection from "@/components/FAQSection";
 import Footer from "@/components/Footer";
-import type { Product } from "@/types/product";
+import type { ShelfItem } from "@/lib/homeShelf";
 import type { HomepageImages } from "@/data/homepageImages";
 
 interface HomeContentProps {
-  products?: Product[];
+  /** Cartons for the hero line-up and for the browsable range (see lib/homeShelf). */
+  shelf: { hero: ShelfItem[]; range: ShelfItem[] };
+  productCount: number;
   homepageImages?: HomepageImages;
 }
 
-const HomeContent = ({ products = [], homepageImages }: HomeContentProps) => {
+const HomeContent = ({ shelf, productCount, homepageImages }: HomeContentProps) => {
   useEffect(() => {
     const anchors = Array.from(document.querySelectorAll('a[href^="#"]'));
     const handler = (e: Event) => {
@@ -47,14 +49,14 @@ const HomeContent = ({ products = [], homepageImages }: HomeContentProps) => {
       <Navbar />
 
       <main id="main-content" className="flex-grow">
-        <Hero images={homepageImages} />
-        <PharmaceuticalSection />
-        <SpecsSection products={products} />
+        <Hero shelf={shelf.hero} productCount={productCount} />
+        <SpecsSection items={shelf.range} productCount={productCount} />
         <ImageShowcaseSection images={homepageImages} />
+        <PharmaceuticalSection images={homepageImages} />
         <Features />
         <VideoShowcase />
-        <DetailsSection />
         <FAQSection />
+        <DetailsSection />
       </main>
 
       <Footer />

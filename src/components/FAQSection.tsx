@@ -1,8 +1,6 @@
 "use client";
 
-import React from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import {
   Accordion,
   AccordionContent,
@@ -17,31 +15,22 @@ const FAQSection = () => {
   const { tx } = useLanguage();
 
   return (
-    <section id="faq-section" className="bg-background py-20 sm:py-24">
+    <section id="faq-section" className="bg-background py-20 lg:py-28">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-          <div className="lg:col-span-5 lg:sticky lg:top-32 space-y-4">
-            <p className="text-xs font-mono uppercase tracking-[0.22em] text-brand-accent">
-              07 // {tx("Enquiries & Standards")}
-            </p>
-            <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-foreground leading-[1.08]">
-              {tx("Common")}{" "}
-              <span className="italic font-normal text-muted-foreground">
-                {tx("Questions.")}
-              </span>
+        <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-14">
+          <div className="lg:sticky lg:top-32 lg:col-span-5">
+            <h2 className="font-display text-3xl font-bold leading-[1.1] tracking-tight text-foreground sm:text-5xl">
+              {tx("Questions buyers ask us")}
             </h2>
-            <p className="text-sm sm:text-base text-muted-foreground leading-relaxed max-w-md">
+            <p className="mt-4 max-w-md leading-relaxed text-muted-foreground">
               {tx("Answers on minimum order quantities, third-party formulation timelines, and quality documentation.")}
             </p>
-            <div className="pt-2">
-              <Link
-                href="/contact#contact-form"
-                className="inline-flex items-center gap-2 text-sm font-semibold text-foreground border-b border-foreground/30 pb-1 hover:border-brand-accent hover:text-brand-accent transition-colors"
-              >
-                <span>{tx("Speak with our QA & Sales desk")}</span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
+            <Link
+              href="/contact#contact-form"
+              className="mt-2 inline-flex min-h-11 items-center font-semibold text-foreground underline decoration-brand-accent decoration-2 underline-offset-4 hover:text-brand-accent"
+            >
+              {tx("Speak with our QA & Sales desk")}
+            </Link>
           </div>
 
           <div className="lg:col-span-7 border-t border-border">
@@ -52,15 +41,10 @@ const FAQSection = () => {
                   value={`faq-${index}`}
                   className="border-b border-border"
                 >
-                  <AccordionTrigger className="py-6 text-left font-display text-lg sm:text-xl font-bold text-foreground hover:no-underline hover:text-brand-accent data-[state=open]:text-brand-accent">
-                    <span className="flex items-baseline gap-4 pr-4">
-                      <span className="font-mono text-xs text-muted-foreground">
-                        0{index + 1}
-                      </span>
-                      <span>{tx(faq.name)}</span>
-                    </span>
+                  <AccordionTrigger className="py-6 text-left text-lg sm:text-xl font-semibold text-foreground hover:no-underline hover:text-brand-accent data-[state=open]:text-brand-accent">
+                    <span className="pr-4">{tx(faq.name)}</span>
                   </AccordionTrigger>
-                  <AccordionContent className="pl-8 pr-4 pb-6 text-sm sm:text-base text-muted-foreground leading-relaxed">
+                  <AccordionContent className="max-w-[68ch] pr-4 pb-6 text-base text-muted-foreground leading-relaxed">
                     {tx(faq.acceptedAnswer.text)}
                   </AccordionContent>
                 </AccordionItem>

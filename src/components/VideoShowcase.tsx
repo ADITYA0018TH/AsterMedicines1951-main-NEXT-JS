@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUpRight, Play, X } from "lucide-react";
+import { Play, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/context/LanguageContext";
@@ -11,197 +11,122 @@ import { msg } from "@/data/hindi";
 
 const videos = [
   {
-    id: "1",
     title: "नन्हे सितारों की कोमल त्वचा के लिए... Aster का स्पर्श",
-    thumbnail: "https://img.youtube.com/vi/bJf-X2QSWdw/hqdefault.jpg",
     videoId: "bJf-X2QSWdw",
     desc: msg("Aster Baby Care Ad - Gentle Protection"),
-    className: "lg:col-span-2 lg:row-span-2 min-h-[300px] lg:min-h-[430px]",
+    className: "lg:col-span-2 lg:row-span-2",
   },
-  {
-    id: "2",
-    title: "BABY CARE ASTER AD OIL",
-    thumbnail: "https://img.youtube.com/vi/kiS6EiIzNhA/hqdefault.jpg",
-    videoId: "kiS6EiIzNhA",
-    desc: msg("Essential Care for Delicate Skin"),
-    className: "lg:col-span-1 lg:row-span-1 min-h-[210px]",
-  },
-  {
-    id: "3",
-    title: msg("Aster Medicines - Latest Update"),
-    thumbnail: "https://img.youtube.com/vi/iizGan_HXj8/hqdefault.jpg",
-    videoId: "iizGan_HXj8",
-    desc: msg("Corporate Highlights & Updates"),
-    className: "lg:col-span-1 lg:row-span-1 min-h-[210px]",
-  },
+  { title: "BABY CARE ASTER AD OIL", videoId: "kiS6EiIzNhA", desc: msg("Essential Care for Delicate Skin"), className: "" },
+  { title: msg("Aster Medicines - Latest Update"), videoId: "iizGan_HXj8", desc: msg("Corporate Highlights & Updates"), className: "" },
 ];
 
+const morph = { type: "spring", stiffness: 240, damping: 30 } as const;
+
+/** Films: the clicked still grows into the player and shrinks back when closed. */
 const VideoShowcase = () => {
-  const [activeVideo, setActiveVideo] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
   const { tx } = useLanguage();
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const openVideo = videos.find(video => video.videoId === openId);
 
   useEffect(() => {
-    if (!activeVideo) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setActiveVideo(null);
+    if (!openId) return;
+    closeButton.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenId(null);
     };
+    const { overflow } = document.body.style;
+    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeVideo]);
+    return () => {
+      document.body.style.overflow = overflow;
+      window.removeEventListener("keydown", onKeyDown);
+      opener.current?.focus({ preventScroll: true });
+    };
+  }, [openId]);
 
   return (
-    <section
-      id="media"
-      className="bg-background py-20 sm:py-24 lg:py-28 border-b border-border"
-    >
+    <section id="media" className="bg-secondary py-20 lg:py-28">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="mb-12 flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-border pb-8">
-          <div className="max-w-2xl space-y-2">
-            <p className="text-xs font-mono uppercase tracking-[0.22em] text-brand-accent">
-              05 // {tx("Media & Campaigns")}
-            </p>
-            <h2 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-foreground">
-              {tx("Visual")} <span className="italic font-normal text-muted-foreground">{tx("Stories.")}</span>
-            </h2>
-          </div>
-
+        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+          <h2 className="font-display text-3xl font-bold leading-[1.1] tracking-tight text-foreground sm:text-5xl">{tx("Watch our films")}</h2>
           <a
             href="https://www.youtube.com/@astermedicines13"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground border-b border-foreground/30 pb-1 w-fit hover:border-brand-accent hover:text-brand-accent transition-colors"
+            className="inline-flex min-h-11 items-center font-semibold text-foreground underline decoration-brand-accent decoration-2 underline-offset-4 hover:text-brand-accent"
           >
-            <span>{tx("@astermedicines13 on YouTube")}</span>
-            <ArrowUpRight className="h-4 w-4" />
+            {tx("@astermedicines13 on YouTube")}
           </a>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div className="mt-8 grid gap-3 lg:grid-cols-3">
           {videos.map(video => (
-            <SpotlightCard
-              key={video.id}
-              className={video.className}
-              onClick={() => setActiveVideo(video.videoId)}
+            <button
+              key={video.videoId}
+              type="button"
+              onClick={event => { opener.current = event.currentTarget; setOpenId(video.videoId); }}
+              className={cn("group relative block aspect-video w-full rounded-2xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background", video.className)}
             >
-              <div className="relative w-full h-full min-h-[inherit] overflow-hidden">
-                <Image
-                  src={video.thumbnail}
-                  alt={video.title}
-                  fill
-                  className="object-cover transition-transform duration-700 group-hover:scale-105"
-                  sizes="(max-width: 1024px) 100vw, 45vw"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
-
-                <div className="absolute inset-x-0 bottom-0 p-6 flex flex-col items-start justify-end">
-                  <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-brand-deep text-white shadow-lg transition-transform duration-300 group-hover:scale-110">
-                    <Play className="h-4 w-4 ml-0.5 fill-current" />
-                  </div>
-                  <h3 className="text-lg sm:text-xl font-display font-bold text-white leading-snug">
-                    {tx(video.title)}
-                  </h3>
-                  <p className="text-xs text-white/75 mt-1 line-clamp-1">
-                    {tx(video.desc)}
-                  </p>
-                </div>
-              </div>
-            </SpotlightCard>
+              <motion.span layoutId={`film-${video.videoId}`} transition={morph} className="absolute inset-0 block overflow-hidden bg-black" style={{ borderRadius: 16 }}>
+                <Image src={`https://img.youtube.com/vi/${video.videoId}/hqdefault.jpg`} alt="" fill sizes="(max-width: 1024px) 100vw, 60vw" className="object-cover" />
+                <span className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+              </motion.span>
+              <span className="absolute inset-x-0 bottom-0 flex items-end gap-4 p-5 text-white">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#FEC600] text-[#0A0F5C] transition-transform duration-200 group-hover:scale-110">
+                  <Play className="ml-0.5 h-5 w-5 fill-current" aria-hidden="true" />
+                </span>
+                <span className="min-w-0">
+                  <span className="line-clamp-2 block font-semibold leading-snug sm:text-lg">{tx(video.title)}</span>
+                  <span className="line-clamp-1 block text-sm text-white/80">{tx(video.desc)}</span>
+                </span>
+              </span>
+            </button>
           ))}
         </div>
       </div>
 
       <AnimatePresence>
-        {activeVideo && (
+        {openVideo && (
           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-xl"
-            onClick={() => setActiveVideo(null)}
+            role="dialog"
+            aria-modal="true"
+            aria-label={tx(openVideo.title)}
+            className="fixed inset-0 z-[60] flex items-center justify-center p-4"
+            onClick={() => setOpenId(null)}
           >
+            <motion.div className="absolute inset-0 bg-black/90" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} />
             <Button
+              ref={closeButton}
               type="button"
               variant="secondary"
               size="icon"
               aria-label={tx("Close video")}
-              className="absolute top-6 right-6 rounded-full h-11 w-11"
-              onClick={e => {
-                e.stopPropagation();
-                setActiveVideo(null);
-              }}
+              className="absolute right-5 top-5 z-10 h-11 w-11 rounded-full"
+              onClick={() => setOpenId(null)}
             >
               <X className="h-5 w-5" />
             </Button>
-
             <motion.div
-              initial={{ scale: 0.96, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.96, opacity: 0 }}
-              transition={{ type: "spring", stiffness: 300, damping: 28 }}
-              className="w-full max-w-5xl aspect-video rounded-2xl overflow-hidden shadow-2xl bg-black border border-white/15"
-              onClick={e => e.stopPropagation()}
+              layoutId={`film-${openVideo.videoId}`}
+              transition={morph}
+              className="relative aspect-video w-full max-w-5xl overflow-hidden bg-black"
+              style={{ borderRadius: 16 }}
+              onClick={event => event.stopPropagation()}
             >
               <iframe
-                width="100%"
-                height="100%"
-                src={`https://www.youtube.com/embed/${activeVideo}?autoplay=1`}
-                title="YouTube video player"
+                src={`https://www.youtube.com/embed/${openVideo.videoId}?autoplay=1`}
+                title={tx(openVideo.title)}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
-                className="w-full h-full border-0"
+                className="h-full w-full border-0"
               />
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
     </section>
-  );
-};
-
-const SpotlightCard = ({
-  children,
-  className = "",
-  onClick,
-}: {
-  children: React.ReactNode;
-  className?: string;
-  onClick?: () => void;
-}) => {
-  const divRef = useRef<HTMLDivElement>(null);
-  const [position, setPosition] = useState({ x: 0, y: 0 });
-  const [opacity, setOpacity] = useState(0);
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!divRef.current) return;
-    const rect = divRef.current.getBoundingClientRect();
-    setPosition({ x: e.clientX - rect.left, y: e.clientY - rect.top });
-  };
-
-  return (
-    <motion.div
-      ref={divRef}
-      onMouseMove={handleMouseMove}
-      onMouseEnter={() => setOpacity(1)}
-      onMouseLeave={() => setOpacity(0)}
-      onClick={onClick}
-      initial={{ opacity: 0, y: 14 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
-      className={cn(
-        "relative rounded-2xl overflow-hidden bg-muted border border-border cursor-pointer group hover:border-brand-accent/40 transition-colors",
-        className
-      )}
-    >
-      <div
-        className="pointer-events-none absolute inset-0 z-10 transition-opacity duration-300"
-        style={{
-          opacity,
-          background: `radial-gradient(500px circle at ${position.x}px ${position.y}px, rgba(255,107,0,0.16), transparent 45%)`,
-        }}
-      />
-      {children}
-    </motion.div>
   );
 };
 

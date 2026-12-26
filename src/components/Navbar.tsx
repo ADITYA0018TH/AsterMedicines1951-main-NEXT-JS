@@ -34,6 +34,9 @@ const Navbar = () => {
   const mobileBarRef = useRef<HTMLDivElement>(null);
   const desktopTones = useBackdropTones(desktopLinksRef, "[data-nav-item]", [pathname, isDesktop]);
   const mobileTones = useBackdropTones(mobileBarRef, "[data-nav-item]", [pathname, isDesktop]);
+  // The logo keeps its own navy, so it gets a white plate wherever the page behind it is dark.
+  const logoRef = useRef<HTMLDivElement>(null);
+  const [logoTone] = useBackdropTones(logoRef, "[data-nav-logo]", [pathname, isDesktop]);
   const textFor = (tone: BackdropTone | null | undefined) =>
     tone === "dark" ? "text-white" : tone === "light" ? "text-black" : "text-black dark:text-white";
   // Active label: bright orange only on dark backdrops; on light ones the deeper brand
@@ -84,6 +87,7 @@ const Navbar = () => {
         <div className="w-fit md:w-fit mx-auto px-6 flex items-stretch justify-between gap-4">
 
           {/* 1. Logo Section */}
+          <div ref={logoRef} className="contents">
           {isDesktop ? (
             <GlassSurface
               width="auto"
@@ -92,10 +96,10 @@ const Navbar = () => {
               borderWidth={isScrolled ? 0.07 : 0}
               backgroundOpacity={0}
               opacity={isScrolled ? 0.93 : 0}
-              className="px-6 py-2 transition-all duration-300 dark:!bg-white"
+              className={cn("px-6 py-2 transition-all duration-300 dark:!bg-white", logoTone === "dark" && "!bg-white")}
               id="navbar-logo-surface"
             >
-              <Link href="/" className="flex items-center gap-2 group">
+              <Link href="/" data-nav-logo className="flex items-center gap-2 group">
                 <div className="relative h-14 w-20">
                   <AnimatedLogo
                     width={80}
@@ -106,8 +110,11 @@ const Navbar = () => {
               </Link>
             </GlassSurface>
           ) : (
-            <div className="px-0 py-0 transition-all duration-300 rounded-full backdrop-blur-md bg-white/10 dark:bg-black/10 border border-white/20 dark:border-white/10">
-              <Link href="/" className="flex items-center gap-2 group">
+            <div className={cn(
+              "px-0 py-0 transition-all duration-300 rounded-full backdrop-blur-md border border-white/20 dark:border-white/10",
+              logoTone === "dark" ? "bg-white" : "bg-white/10 dark:bg-black/10"
+            )}>
+              <Link href="/" data-nav-logo className="flex items-center gap-2 group">
                 <div className="relative h-10 w-16 my-3 mx-4 py-0.5">
                   <AnimatedLogo
                     width={96}
@@ -118,6 +125,7 @@ const Navbar = () => {
               </Link>
             </div>
           )}
+          </div>
 
           {/* REMOVED: Mobile Menu Button (Hamburger) */}
 

@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import HomeContent from "@/components/HomeContent";
 import { faqStructuredData, organizationStructuredData, websiteStructuredData } from "@/data/structuredData";
 import { getCatalogueProducts } from "@/lib/products";
+import { buildHomeShelf } from "@/lib/homeShelf";
 import { getHomepageImages } from "@/lib/homepageImages";
 
 export const revalidate = 3600;
@@ -16,8 +17,7 @@ export const metadata: Metadata = pageMetadata(
 
 export default async function Home() {
   const [allProducts, homepageImages] = await Promise.all([getCatalogueProducts(), getHomepageImages()]);
-  const featuredPool = allProducts.filter((p) => p.featured);
-  const products = (featuredPool.length >= 4 ? featuredPool : allProducts).slice(0, 4);
+  const shelf = buildHomeShelf(allProducts);
   const combinedStructuredData = {
     "@context": "https://schema.org",
     "@graph": [
@@ -30,7 +30,7 @@ export default async function Home() {
   return (
     <>
       <JsonLd data={combinedStructuredData} />
-      <HomeContent products={products} homepageImages={homepageImages} />
+      <HomeContent shelf={shelf} productCount={allProducts.length} homepageImages={homepageImages} />
     </>
   );
 }
