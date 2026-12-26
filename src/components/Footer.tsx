@@ -1,368 +1,183 @@
 "use client"
 
-import { motion, useScroll, useTransform, AnimatePresence } from "framer-motion"
-import { Facebook, Instagram, Linkedin, Twitter, Youtube, ArrowUp, Heart, MapPin, Phone, Mail, Globe, Check, ChevronUp, ShieldCheck } from "lucide-react"
-import { useRef, useState } from "react"
+import { motion } from "framer-motion"
+import { ArrowUp, ArrowUpRight, Facebook, Instagram, Linkedin, ShieldCheck, Twitter, Youtube } from "lucide-react"
 import Link from "next/link"
-import { registeredOffice, factoryAddress } from "@/data/companyLocations";
-import { useSettings } from "@/context/SettingsContext";
-import { useLanguage } from "@/context/LanguageContext";
-import { isCertificateValid, isoCertificate } from "@/data/certifications";
+import { usePathname } from "next/navigation"
+import FooterWordmark from "@/components/FooterWordmark"
+import { factoryAddress, registeredOffice } from "@/data/companyLocations"
+import { isCertificateValid, isoCertificate } from "@/data/certifications"
+import { msg } from "@/data/hindi"
+import { useLanguage } from "@/context/LanguageContext"
+import { useSettings } from "@/context/SettingsContext"
+import { cn } from "@/lib/utils"
 
-interface FooterProps {
-  setCursorVariant?: (variant: "default" | "text" | string) => void
-}
+const focusRing = "rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FEC600]"
+/**
+ * Underline that pours in from the left on hover and drains to the right. A pseudo-element, not a
+ * background gradient: the navbar reads backgrounds to choose its text colour.
+ */
+const pour = "relative inline-block pb-1 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-right after:scale-x-0 after:bg-[#FEC600] after:transition-transform after:duration-500 after:ease-out hover:after:origin-left hover:after:scale-x-100 motion-reduce:after:transition-none"
 
-export default function Footer({ setCursorVariant = () => { } }: FooterProps) {
-  const containerRef = useRef<HTMLElement>(null)
-  const [hoveredLink, setHoveredLink] = useState<string | null>(null)
-  const { settings } = useSettings();
-  const contact = settings.contact;
-  const phone = contact.phone || "+91 7909071165";
-  const rows = [{ label: "phone", value: phone, href: "tel:" + phone.replace(/[^\d+]/g, "") }];
+const languages = [
+  { code: "en", label: "English" },
+  { code: "hi", label: "हिंदी" },
+] as const
+
+export default function Footer() {
+  const { settings } = useSettings()
+  const { language, setLanguage, t, tx } = useLanguage()
+  const pathname = usePathname()
+  const contact = settings.contact
+  const phone = contact.phone || "+91 7909071165"
+
+  const emails: Array<{ label: string; value: string }> = []
   for (const [role, address] of [
     ["enquiries", contact.email || "accounts@astermedicines.com"],
-    ["careers", contact.hrEmail], ["support", contact.supportEmail],
+    ["careers", contact.hrEmail],
+    ["support", contact.supportEmail],
   ]) {
-    const email = address?.trim();
-    if (!email || rows.some(row => row.value.toLowerCase() === email.toLowerCase())) continue;
-    rows.push({ label: /^accounts@/i.test(email) ? "accounts" : role!, value: email, href: "mailto:" + email });
+    const value = address?.trim()
+    if (!value || emails.some(email => email.value.toLowerCase() === value.toLowerCase())) continue
+    emails.push({ label: /^accounts@/i.test(value) ? "accounts" : role!, value })
   }
-
-  const { language, setLanguage, t, tx } = useLanguage();
-  const [isLangOpen, setIsLangOpen] = useState(false)
-
-  const languages = [
-    { code: "en", label: "English", flag: "🇬🇧" },
-    { code: "hi", label: "हिंदी", flag: "🇮🇳" }
-  ]
 
   const socialLinks = [
     { icon: Facebook, href: settings.social.facebook, label: "Facebook" },
     { icon: Twitter, href: settings.social.twitter, label: "Twitter" },
     { icon: Instagram, href: settings.social.instagram, label: "Instagram" },
     { icon: Linkedin, href: settings.social.linkedin, label: "LinkedIn" },
-    { icon: Youtube, href: settings.social.youtube, label: "Youtube" },
-  ].filter(link => link.href); // Only show links that are set
+    { icon: Youtube, href: settings.social.youtube, label: "YouTube" },
+  ].filter(link => link.href) // Only show links that are set
 
   const isoValid = isCertificateValid(isoCertificate)
 
-  const navLinks: Array<{ label: string; href: string }> = [
-    { label: "Home", href: "/" },
-    { label: "About Us", href: "/about" },
-    { label: "Products", href: "/products" },
-    { label: "Blog", href: "/blog" },
-    { label: "Batch & Quality Check", href: "/product-issues" },
-    ...(isoValid ? [{ label: "Quality & Certifications", href: "/quality" }] : []),
-    { label: "Contact", href: "/contact" },
-    { label: "Privacy Policy", href: "/privacy-policy" },
+  const navLinks = [
+    { label: msg("Home"), href: "/" },
+    { label: msg("About Us"), href: "/about" },
+    { label: msg("Products"), href: "/products" },
+    { label: msg("Blog"), href: "/blog" },
+    { label: msg("Batch & Quality Check"), href: "/product-issues" },
+    ...(isoValid ? [{ label: msg("Quality & Certifications"), href: "/quality" }] : []),
+    { label: msg("Contact"), href: "/contact" },
+    { label: msg("Privacy Policy"), href: "/privacy-policy" },
   ]
-
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ["start end", "end end"],
-  })
-
-  // Removed y transform to fix CLS
-  const opacity = useTransform(scrollYProgress, [0, 0.5], [0, 1])
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" })
   }
 
-  const handleMouseEnter = () => setCursorVariant("text")
-  const handleMouseLeave = () => setCursorVariant("default")
-
   return (
-    <motion.footer
-      ref={containerRef}
-      style={{ opacity, transform: 'none' }}
-      className="relative border-t border-brand-accent/20 bg-background/95 backdrop-blur-xl overflow-hidden pt-24 pb-12"
-    >
-      {/* Animated grid background */}
-      <div className="absolute inset-0 opacity-10 pointer-events-none">
-        <div
-          className="absolute inset-0"
-          style={{
-            backgroundImage: `
-              linear-gradient(rgba(251, 146, 60, 0.1) 1px, transparent 1px),
-              linear-gradient(90deg, rgba(251, 146, 60, 0.1) 1px, transparent 1px)
-            `,
-            backgroundSize: "50px 50px",
-          }}
-        />
-      </div>
-
-      {/* Glowing orbs: static. Animating scale/opacity on a 120px blur repainted the blur every frame on every page. */}
-      <div className="absolute -top-20 left-1/4 w-60 h-60 bg-brand-accent/10 rounded-full blur-[120px] pointer-events-none opacity-30" aria-hidden="true" />
-      <div className="absolute bottom-0 right-0 w-80 h-80 bg-red-500/5 rounded-full blur-[150px] pointer-events-none opacity-20" aria-hidden="true" />
-
-      <div className="relative z-10 max-w-7xl mx-auto px-6 lg:px-8">
-        {/* Main footer content - 4 Column Layout */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 md:gap-16 lg:gap-20 mb-16 md:mb-20">
-
-          {/* Column 1: Brand & Info */}
-          <div className="space-y-8">
-            <motion.div className="relative inline-block" whileHover={{ scale: 1.02 }}>
-              <h2 className="text-3xl font-black tracking-tighter">
-                <span className="text-brand-accent">{tx("ASTER")}</span>
-                <br />
-                <span className="text-foreground">{t('footer.brand_sub')}</span>
-              </h2>
-              <motion.div
-                className="absolute -bottom-2 left-0 h-[3px] bg-gradient-to-r from-brand-accent to-transparent"
-                initial={{ width: 0 }}
-                whileInView={{ width: "100%" }}
-                transition={{ duration: 0.8, delay: 0.2 }}
-              />
-            </motion.div>
-
-            <p className="text-muted-foreground text-sm leading-relaxed font-mono">
-              {t('footer.tagline')}
-              <span className="text-brand-accent block mt-2 font-bold">{t('footer.trusted')}</span>
-            </p>
-
-            {/* Status indicator */}
-            <div className="flex items-center gap-3 pt-2">
-              <motion.div
-                className="w-2.5 h-2.5 bg-green-500 rounded-full"
-                animate={{
-                  boxShadow: ["0 0 0 0 rgba(34, 197, 94, 0.4)", "0 0 0 8px rgba(34, 197, 94, 0)"],
-                }}
-                transition={{ duration: 1.5, repeat: Number.POSITIVE_INFINITY }}
-              />
-              <span className="text-xs font-mono text-muted-foreground uppercase tracking-widest">{t('footer.status')}</span>
-            </div>
+    <footer data-nav-tone="dark" className="relative overflow-clip bg-[#0A0F5C] text-white selection:bg-[#FEC600] selection:text-[#0A0F5C]">
+      <div className="mx-auto max-w-7xl px-6 pb-32 pt-16 md:pb-10 lg:px-8 lg:pt-24">
+        {/* Phone and email come first: they are what people scroll down here for. */}
+        <div className="grid gap-10 lg:grid-cols-[1fr_auto] lg:items-end">
+          <div className="min-w-0">
+            <a href={"tel:" + phone.replace(/[^\d+]/g, "")} className={cn("group block w-fit max-w-full", focusRing)}>
+              <span className="block text-base text-white/80">{t("footer.phone")}</span>
+              <span className="mt-1 block whitespace-nowrap font-display text-[min(11.5vw,6.25rem)] font-bold leading-[1.1] tracking-tight transition-colors duration-300 [font-variant-numeric:lining-nums] group-hover:text-[#FEC600]">
+                {phone}
+              </span>
+            </a>
+            <ul className="mt-8 flex flex-col gap-x-12 gap-y-5 sm:flex-row sm:flex-wrap">
+              {emails.map(email => (
+                <li key={email.value} className="min-w-0">
+                  <span className="block text-sm text-white/80">{t("footer." + email.label)}</span>
+                  <a href={"mailto:" + email.value} className={cn("mt-1 pt-1 text-lg font-medium [overflow-wrap:anywhere] sm:text-xl", pour, focusRing)}>
+                    {email.value}
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
+          <p className="max-w-sm text-pretty font-display text-2xl font-medium leading-snug">
+            {t("footer.tagline")} <span className="whitespace-nowrap text-[#FEC600]">{t("footer.trusted")}</span>
+          </p>
+        </div>
 
-          {/* Column 2: Navigation */}
-          <div className="lg:pl-8">
-            <h3 className="text-xs font-mono text-muted-foreground uppercase tracking-[0.3em] mb-8">{t('footer.nav_title')}</h3>
-            <nav className="flex flex-col gap-4">
-              {navLinks.map((link, index) => (
-                <motion.div
-                  key={link.label}
-                  initial={{ opacity: 0, x: -10 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  transition={{ delay: index * 0.05 }}
-                >
-                  <Link
-                    href={link.href}
-                    className="relative group inline-flex items-center gap-2"
-                    onMouseEnter={() => {
-                      handleMouseEnter()
-                      setHoveredLink(link.label)
-                    }}
-                    onMouseLeave={() => {
-                      handleMouseLeave()
-                      setHoveredLink(null)
-                    }}
-                  >
-                    <span className="text-muted-foreground text-sm font-medium transition-colors group-hover:text-brand-accent">
-                      {tx(link.label)}
-                    </span>
-                    <motion.span
-                      className="text-brand-accent text-xs absolute -left-4"
-                      initial={{ opacity: 0, x: -5 }}
-                      animate={{
-                        opacity: hoveredLink === link.label ? 1 : 0,
-                        x: hoveredLink === link.label ? 0 : -5,
-                      }}
-                    >
-                      →
-                    </motion.span>
+        <div className="mt-14 grid gap-12 border-t border-white/20 pt-12 md:grid-cols-2 lg:mt-20 lg:grid-cols-[1.25fr_1.25fr_1fr] lg:gap-16">
+          <nav aria-labelledby="footer-explore">
+            <h2 id="footer-explore" className="font-display text-2xl font-bold">{t("footer.explore")}</h2>
+            <ul className="mt-5 grid grid-cols-2 gap-x-6 gap-y-1">
+              {navLinks.map(link => (
+                <li key={link.href}>
+                  <Link href={link.href} aria-current={pathname === link.href ? "page" : undefined} className={cn("inline-flex min-h-11 items-center", focusRing)}>
+                    <span className={cn(pour, "text-white/90 hover:text-white ", pathname === link.href && "text-white after:scale-x-100")}>{tx(link.label)}</span>
                   </Link>
-                </motion.div>
+                </li>
               ))}
-            </nav>
+            </ul>
+          </nav>
+
+          <div>
+            <h2 className="font-display text-2xl font-bold">{t("footer.contact_title")}</h2>
+            <address className="mt-6 text-pretty space-y-5 not-italic leading-relaxed text-white/80">
+              <p><strong className="block font-semibold text-white">{t("footer.office")}</strong>{contact.registeredOffice || registeredOffice}</p>
+              <p><strong className="block font-semibold text-white">{t("footer.factory")}</strong>{contact.address || factoryAddress}</p>
+              {contact.mapLink && (
+                <a href={contact.mapLink} target="_blank" rel="noopener noreferrer" className={cn("inline-flex min-h-11 items-center gap-1.5 font-medium text-[#FEC600] underline underline-offset-4", focusRing)}>
+                  {t("footer.map")}<ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </a>
+              )}
+            </address>
           </div>
 
-          {/* Column 3: Contact Info */}
-          <div className="space-y-6">
-            <h3 className="text-xs font-mono text-muted-foreground uppercase tracking-[0.3em] mb-8">{t('footer.contact_title')}</h3>
-            <div className="space-y-6">
-              <address className="flex gap-3 text-sm text-muted-foreground not-italic">
-                <MapPin className="mt-1 h-5 w-5 shrink-0 text-brand-accent" />
-                <div className="space-y-3">
-                  <p><strong className="block">{t("footer.office")}</strong>{contact.registeredOffice || registeredOffice}</p>
-                  <p><strong className="block">{t("footer.factory")}</strong>{contact.address || factoryAddress}</p>
-                  {contact.mapLink && <a href={contact.mapLink} className="text-brand-accent underline" target="_blank" rel="noopener noreferrer">{t("footer.map")}</a>}
-                </div>
-              </address>
-              {rows.map(row => (
-                <motion.a key={row.href} href={row.href} whileHover={{ x: 5 }}
-                  className="group flex min-h-12 w-full items-center gap-3 text-sm text-muted-foreground hover:text-foreground">
-                  {row.label === "phone" ? <Phone className="h-5 w-5 shrink-0 text-brand-accent" /> : <Mail className="h-5 w-5 shrink-0 text-brand-accent" />}
-                  <span className="min-w-0 [overflow-wrap:anywhere]"><span className="block">{t("footer." + row.label)}</span>{row.value}</span>
-                </motion.a>
-              ))}
-            </div>
-          </div>
-
-          {/* Column 4: Connect & Actions */}
-          <div className="flex flex-col justify-between">
-            <div>
-              <h3 className="text-xs font-mono text-muted-foreground uppercase tracking-[0.3em] mb-8">{t('footer.connect_title')}</h3>
-              <div className="flex gap-4 flex-wrap">
-                {socialLinks.map((social, index) => (
-                  <motion.a
-                    key={social.label}
-                    href={social.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group relative"
-                    aria-label={social.label}
-                    initial={{ opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.1 }}
-                    whileHover={{ y: -5 }}
-                    onMouseEnter={handleMouseEnter}
-                    onMouseLeave={handleMouseLeave}
-                  >
-                    <div className="relative p-3 border border-border rounded-xl bg-secondary/50 backdrop-blur-sm transition-all duration-300 group-hover:border-brand-accent/50 group-hover:bg-brand-accent/10">
-                      <social.icon className="w-5 h-5 text-muted-foreground transition-colors group-hover:text-brand-accent" aria-hidden="true" />
-                      {/* Glow effect */}
-                      <motion.div className="absolute inset-0 rounded-xl bg-brand-accent/20 blur-xl opacity-0 group-hover:opacity-100 transition-opacity" />
-                    </div>
-                  </motion.a>
+          <div className="flex flex-wrap gap-x-16 gap-y-10 md:col-span-2 lg:col-span-1 lg:flex-col">
+            {socialLinks.length > 0 && (
+              <div>
+                <h2 className="font-display text-2xl font-bold">{t("footer.connect_title")}</h2>
+                <ul className="mt-5 flex flex-wrap gap-3">
+                  {socialLinks.map(social => (
+                    <li key={social.label}>
+                      <a href={social.href} target="_blank" rel="noopener noreferrer" aria-label={social.label}
+                        className="group relative grid h-12 w-12 place-items-center overflow-hidden rounded-full border border-white/40 transition-colors duration-300 hover:border-[#FEC600] hover:text-[#0A0F5C] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FEC600]">
+                        <span aria-hidden="true" className="absolute inset-0 translate-y-full bg-[#FEC600] transition-transform duration-300 ease-out group-hover:translate-y-0 motion-reduce:transition-none" />
+                        <social.icon className="relative h-5 w-5" aria-hidden="true" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <div role="group" aria-labelledby="footer-language">
+              <h2 id="footer-language" className="font-display text-2xl font-bold">{t("footer.language")}</h2>
+              <div className="mt-5 inline-flex rounded-full border border-white/40 p-1">
+                {languages.map(({ code, label }) => (
+                  <button key={code} type="button" lang={code} aria-pressed={language === code} onClick={() => setLanguage(code)}
+                    className={cn("relative min-h-11 rounded-full px-5 font-medium transition-colors duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FEC600]", language === code ? "text-[#0A0F5C]" : "text-white/80 hover:text-white")}>
+                    {language === code && (
+                      <motion.span layoutId="footer-language-pill" className="absolute inset-0 rounded-full bg-[#FEC600]" transition={{ type: "spring", duration: 0.5, bounce: 0.15 }} />
+                    )}
+                    <span className="relative">{label}</span>
+                  </button>
                 ))}
               </div>
             </div>
-
-            {/* Back to top button */}
-            <motion.button
-              onClick={scrollToTop}
-              className="group flex items-center gap-3 mt-12 self-start"
-              whileHover={{ x: 5 }}
-              onMouseEnter={handleMouseEnter}
-              onMouseLeave={handleMouseLeave}
-              aria-label={t("footer.back_to_top")}
-            >
-              <div className="p-3 border border-border rounded-lg bg-secondary/50 transition-all group-hover:border-brand-accent/50 group-hover:bg-brand-accent/10">
-                <ArrowUp className="w-4 h-4 text-muted-foreground group-hover:text-brand-accent transition-colors" aria-hidden="true" />
-              </div>
-              <span className="text-xs font-mono text-muted-foreground uppercase tracking-[0.2em] group-hover:text-brand-accent transition-colors">
-                {t('footer.back_to_top')}
-              </span>
-            </motion.button>
           </div>
         </div>
 
-        {/* Divider with animation */}
-        <div className="relative h-px mb-8">
-          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-brand-accent/20 to-transparent" />
-          <motion.div
-            className="absolute top-0 left-0 h-full w-1/3 bg-gradient-to-r from-transparent via-brand-accent to-transparent"
-            animate={{ x: ["-100%", "400%"] }}
-            transition={{ duration: 4, repeat: Number.POSITIVE_INFINITY, ease: "linear" }}
-          />
-        </div>
+        <div className="mt-20 lg:mt-28"><FooterWordmark /></div>
 
-        {/* Bottom bar */}
-        <div className="flex flex-col md:flex-row items-center justify-between gap-4 pt-4">
-          <motion.p
-            className="text-xs font-mono text-muted-foreground flex items-center gap-2"
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-          >
-            <span className="text-muted-foreground">©</span>
-            <span>{new Date().getFullYear()}</span>
-            <span className="text-muted-foreground">|</span>
-            <span>{t('footer.rights')}</span>
-            <span className="text-muted-foreground">|</span>
-            <span>{t('footer.crafted')}</span>
-            <motion.span
-              animate={{ scale: [1, 1.2, 1] }}
-              transition={{ duration: 0.6, repeat: Number.POSITIVE_INFINITY }}
-            >
-              <Heart className="w-3 h-3 text-red-500 fill-red-500" />
-            </motion.span>
-          </motion.p>
-
-          {/* Tech badges & Language */}
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            {/* Language Selector */}
-            <div className="relative">
-              <motion.button
-                onClick={() => setIsLangOpen(!isLangOpen)}
-                className="flex items-center gap-2 px-3 py-1 text-[10px] font-mono uppercase tracking-wider border border-border rounded bg-secondary/50 text-muted-foreground hover:border-brand-accent/50 hover:text-brand-accent transition-colors"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-              >
-                <Globe className="w-3 h-3" />
-                <span>{languages.find(l => l.code === language)?.label}</span>
-                <ChevronUp
-                  className={`w-3 h-3 transition-transform duration-200 ${isLangOpen ? "rotate-180" : ""}`}
-                />
-              </motion.button>
-
-              <AnimatePresence>
-                {isLangOpen && (
-                  <>
-                    <div className="fixed inset-0 z-40" onClick={() => setIsLangOpen(false)} />
-                    <motion.div
-                      initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                      transition={{ duration: 0.2 }}
-                      className="absolute bottom-full right-0 mb-2 w-32 bg-popover/95 backdrop-blur-md border border-border rounded-lg shadow-xl overflow-hidden z-50"
-                    >
-                      {languages.map((l) => (
-                        <button
-                          key={l.code}
-                          onClick={() => {
-                            setLanguage(l.code as "en" | "hi")
-                            setIsLangOpen(false)
-                          }}
-                          className={`w-full flex items-center justify-between px-3 py-2 text-xs transition-colors ${language === l.code
-                            ? "bg-brand-accent/10 text-brand-accent"
-                            : "text-muted-foreground hover:bg-secondary/50 hover:text-foreground"
-                            }`}
-                        >
-                          <span className="flex items-center gap-2">
-                            <span>{l.flag}</span>
-                            <span className="font-medium">{l.label}</span>
-                          </span>
-                          {language === l.code && <Check className="w-3 h-3" />}
-                        </button>
-                      ))}
-                    </motion.div>
-                  </>
-                )}
-              </AnimatePresence>
-            </div>
-
-            {/* Separator */}
-            <div className="h-4 w-px bg-border hidden sm:block" />
-
+        <div className="mt-10 flex flex-col gap-6 text-sm text-white/80 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-col gap-x-6 gap-y-3 sm:flex-row sm:flex-wrap sm:items-center">
+            <p>© {new Date().getFullYear()} {t("footer.rights")}</p>
+            <p>CIN U24230BR2008PTC013937</p>
             {isoValid && (
-              <Link
-                href="/quality"
-                title={`${isoCertificate.standard} · ${isoCertificate.body} · No. ${isoCertificate.number}`}
-                className="inline-flex items-center gap-1.5 rounded border border-brand-accent/40 bg-brand-accent/10 px-3 py-1 text-[10px] font-mono font-bold uppercase tracking-wider text-brand-accent transition-colors hover:bg-brand-accent/20"
-              >
-                <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                <span>{isoCertificate.standard} {tx("Certified")}</span>
+              <Link href="/quality" title={`${isoCertificate.standard}, ${isoCertificate.body}, No. ${isoCertificate.number}`}
+                className={cn("inline-flex min-h-11 items-center gap-2 font-medium text-white", focusRing)}>
+                <ShieldCheck className="h-5 w-5 text-[#FEC600]" aria-hidden="true" />
+                <span className={pour}>{isoCertificate.standard} {tx("Certified")}</span>
               </Link>
             )}
-
-            <span className="rounded border border-border px-3 py-1 text-[10px] font-mono text-muted-foreground">CIN U24230BR2008PTC013937</span>
           </div>
+          <button type="button" onClick={scrollToTop} className={cn("group inline-flex min-h-12 shrink-0 items-center gap-3 self-start font-medium text-white md:self-auto", focusRing)}>
+            {t("footer.back_to_top")}
+            <span className="grid h-12 w-12 place-items-center overflow-hidden rounded-full bg-[#FEC600] text-[#0A0F5C]">
+              <ArrowUp className="h-5 w-5 transition-transform duration-300 group-hover:-translate-y-1 motion-reduce:transition-none" aria-hidden="true" />
+            </span>
+          </button>
         </div>
       </div>
-
-      {/* Large background text */}
-      <div className="absolute bottom-0 left-0 right-0 overflow-hidden pointer-events-none select-none">
-        <motion.h2
-          className="text-[18vw] font-black text-foreground/5 leading-none tracking-tighter text-center whitespace-nowrap"
-          style={{ transform: "translateY(35%)" }}
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          transition={{ duration: 1 }}
-        >
-          {tx("ASTER MEDICINES")}
-        </motion.h2>
-      </div>
-    </motion.footer>
+    </footer>
   )
 }
