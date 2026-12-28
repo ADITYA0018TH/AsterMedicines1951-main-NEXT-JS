@@ -64,6 +64,9 @@ export default function ProductContainerViewer({ container, name }: { container:
   const canRender = useSyncExternalStore(noSubscription, webglAvailable, () => true);
   const [rotationChoice, setRotationChoice] = useState<boolean | null>(null);
   const rotating = rotationChoice ?? allowAutoplay;
+  // Turning the glass by hand leaves the background moving; the pause button stops both.
+  const [backdropChoice, setBackdropChoice] = useState<boolean | null>(null);
+  const backdropPlaying = backdropChoice ?? allowAutoplay;
   const [view, setView] = useState<ContainerView | "free">("free");
   const [status, setStatus] = useState<"loading" | "ready" | "label-error">("loading");
   const [arMode, setArMode] = useState<ARMode | null>(null);
@@ -71,6 +74,7 @@ export default function ProductContainerViewer({ container, name }: { container:
   const stage = useRef<HTMLDivElement>(null);
   const scene = useRef<ContainerSceneController | null>(null);
   const rotatingRef = useRef(rotating);
+  const backdropPlayingRef = useRef(backdropPlaying);
   const instructions = useId();
   const specKey = JSON.stringify(container);
   const { diameterMm, heightMm } = containerSize(container);
@@ -82,6 +86,11 @@ export default function ProductContainerViewer({ container, name }: { container:
   }, [rotating]);
 
   useEffect(() => {
+    backdropPlayingRef.current = backdropPlaying;
+    scene.current?.setBackdropPlaying(backdropPlaying);
+  }, [backdropPlaying]);
+
+  useEffect(() => {
     const host = stage.current;
     if (!host || !canRender) return;
     const spec = JSON.parse(specKey) as ProductContainer;
@@ -89,6 +98,7 @@ export default function ProductContainerViewer({ container, name }: { container:
     let labelFailed = false;
     const controller = createContainerScene(host, spec, {
       autoRotate: rotatingRef.current,
+      backdropPlaying: backdropPlayingRef.current,
       onUserTurn: () => {
         setRotationChoice(false);
         setView("free");
@@ -223,7 +233,10 @@ export default function ProductContainerViewer({ container, name }: { container:
           <div className="flex items-center" role="group" aria-label={`${kindName} view controls`}>
             <button className={styles.control} type="button" aria-label={tx("Auto-rotate")} aria-pressed={rotating}
               title={rotating ? tx("Pause auto-rotation") : tx("Start auto-rotation")}
-              onClick={() => setRotationChoice(!rotating)}>
+              onClick={() => {
+                setBackdropChoice(!rotating);
+                setRotationChoice(!rotating);
+              }}>
               {rotating ? <Pause size={16} /> : <Play size={16} />}
             </button>
             {turnButtons.map(({ label, icon: Icon, azimuth, polar }) => (

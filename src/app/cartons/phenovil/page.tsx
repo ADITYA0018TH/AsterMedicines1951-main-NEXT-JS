@@ -15,7 +15,7 @@ export default function PhenovilCartonPage() {
       <h1 className="text-3xl font-semibold tracking-tight">PHENOVIL Injection</h1>
       <p className="mb-6 mt-2 text-muted-foreground">Pheniramine Maleate Injection I.P.</p>
       <div className="overflow-hidden rounded-2xl border border-border">
-        <ProductCartonViewer carton={phenovilCarton} name="PHENOVIL Injection" />
+        <ProductCartonViewer carton={phenovilCarton} name="PHENOVIL Injection" liveBackdrop />
       </div>
     </main>
   );

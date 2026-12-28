@@ -123,22 +123,6 @@ function vialShape(radius: number, height: number) {
   };
 }
 
-function backdrop() {
-  const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 412;
-  const context = canvas.getContext("2d")!;
-  const gradient = context.createRadialGradient(246, 148, 20, 246, 180, 420);
-  gradient.addColorStop(0, "#ffffff");
-  gradient.addColorStop(0.55, "#f1f3f6");
-  gradient.addColorStop(1, "#dfe3ea");
-  context.fillStyle = gradient;
-  context.fillRect(0, 0, 512, 412);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
-}
-
 function shadowTexture() {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 256;
@@ -214,8 +198,6 @@ export interface ContainerModel {
   radius: number;
   /** Height of the label's centre. */
   labelCentre: number;
-  /** Studio backdrop, so the glass refracts what is behind it. */
-  background: THREE.Texture;
   /** Soft contact shadow texture for the floor under the container. */
   shadow: THREE.Texture;
   fluid: Fluid | null;
@@ -432,16 +414,14 @@ export function buildContainerModel(
     disposables.push(paper);
   }
 
-  const background = backdrop();
   const shadow = shadowTexture();
-  disposables.push(background, shadow);
+  disposables.push(shadow);
 
   return {
     group,
     height,
     radius,
     labelCentre,
-    background,
     shadow,
     fluid,
     glass,

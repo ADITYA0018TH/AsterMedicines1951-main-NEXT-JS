@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Pause, Play, RotateCcw, Ruler } from "lucide-react";
@@ -14,6 +15,8 @@ import { cartonFaces, type CartonFace, type ProductCarton } from "@/data/product
 import styles from "./ProductCartonViewer.module.css";
 import { useLanguage } from "@/context/LanguageContext";
 import { msg } from "@/data/hindi";
+
+const StageBackdrop = dynamic(() => import("@/components/StageBackdrop"), { ssr: false });
 
 const initialView = { pitch: -15, yaw: 23 };
 const revolutionMs = 18000;
@@ -44,12 +47,16 @@ const turnButtons = [
   { label: msg("Tilt down"), icon: ChevronDown, pitch: 45, yaw: 0 },
 ];
 
-export default function ProductCartonViewer({ carton, name }: { carton: ProductCarton; name: string }) {
+/** liveBackdrop puts the moving liquid background behind the carton. */
+export default function ProductCartonViewer({ carton, name, liveBackdrop = false }: { carton: ProductCarton; name: string; liveBackdrop?: boolean }) {
   const { tx } = useLanguage();
   const [view, setView] = useState(initialView);
   const allowAutoplay = useSyncExternalStore(subscribeToMotionPreference, () => window.matchMedia(motionQuery).matches, () => false);
   const [rotationChoice, setRotationChoice] = useState<boolean | null>(null);
   const rotating = rotationChoice ?? allowAutoplay;
+  // Turning the carton by hand leaves the background moving; the pause button stops both.
+  const [backdropChoice, setBackdropChoice] = useState<boolean | null>(null);
+  const backdropPlaying = backdropChoice ?? allowAutoplay;
   const cartonElement = useRef<HTMLDivElement>(null);
   const spin = useRef<Animation | null>(null);
   const drag = useRef<{ id: number; x: number; y: number; pitch: number; yaw: number } | null>(null);
@@ -157,6 +164,7 @@ export default function ProductCartonViewer({ carton, name }: { carton: ProductC
       <div className={styles.stage} role="group" tabIndex={0} aria-label={`Interactive 3D carton of ${name}`}
         aria-describedby={instructions} onKeyDown={handleKey} onPointerDown={startDrag}
         onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onLostPointerCapture={endDrag}>
+        {liveBackdrop && <StageBackdrop playing={backdropPlaying} />}
         <div className={styles.shadow} aria-hidden="true" />
         <div ref={cartonElement} className={styles.carton} aria-hidden="true" style={{ transform: cartonTransform(view) }}>
           {cartonFaces.map(face => {
@@ -212,7 +220,11 @@ export default function ProductCartonViewer({ carton, name }: { carton: ProductC
           <div className="flex items-center" role="group" aria-label="Carton view controls">
             <button className={styles.control} type="button" aria-label={tx("Auto-rotate")} aria-pressed={rotating}
               title={rotating ? tx("Pause auto-rotation") : tx("Start auto-rotation")}
-              onClick={() => rotating ? chooseView(currentView()) : setRotationChoice(true)}>
+              onClick={() => {
+                setBackdropChoice(!rotating);
+                if (rotating) chooseView(currentView());
+                else setRotationChoice(true);
+              }}>
               {rotating ? <Pause size={16} /> : <Play size={16} />}
             </button>
             {turnButtons.map(({ label, icon: Icon, pitch, yaw }) => (

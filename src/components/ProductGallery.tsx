@@ -71,7 +71,7 @@ export default function ProductGallery({ product }: { product: Product }) {
               <TabsTrigger value="photos" className="px-4 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"><Images />Photos</TabsTrigger>
             </TabsList>
           </div>
-          {carton && <TabsContent value="carton" className="mt-0"><ProductCartonViewer carton={carton} name={product.name} /></TabsContent>}
+          {carton && <TabsContent value="carton" className="mt-0"><ProductCartonViewer carton={carton} name={product.name} liveBackdrop /></TabsContent>}
           {container && <TabsContent value="container" className="mt-0"><ProductContainerViewer container={container} name={product.name} /></TabsContent>}
           <TabsContent value="photos" className="mt-0">{carousel}</TabsContent>
         </Tabs>

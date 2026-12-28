@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { ProductContainer } from "@/data/productContainers";
 import { buildContainerModel, type ContainerModel } from "@/lib/containerModel";
+import { backdropFragment, connectBackdrop, createBackdropState } from "@/lib/stageBackdrop";
 
 /**
  * Orientations of the container itself, in degrees: azimuth turns it round its
@@ -20,6 +21,7 @@ export const initialContainerView = { azimuth: 20, polar: 0 };
 
 export interface ContainerSceneController {
   setAutoRotate(on: boolean): void;
+  setBackdropPlaying(on: boolean): void;
   /** Turn by degrees: positive azimuth turns the container to the right, positive polar tips its top towards the viewer. */
   turn(azimuth: number, polar: number): void;
   goTo(view: { azimuth: number; polar: number }): void;
@@ -84,10 +86,63 @@ export function glassEnvironment(walls = "#9ea3ab") {
   return studio;
 }
 
+/**
+ * The live background, drawn to a texture the scene uses as its background, so
+ * the glass refracts the moving liquid behind it.
+ */
+function liveBackdrop(renderer: THREE.WebGLRenderer, host: HTMLElement) {
+  const state = createBackdropState();
+  const disconnect = connectBackdrop(host, state);
+  // The target stores sRGB and encodes on write, so the shader hands it linear light.
+  const target = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, colorSpace: THREE.SRGBColorSpace });
+  const uniforms = {
+    uResolution: { value: new THREE.Vector2(1, 1) },
+    uTime: { value: 0 },
+    uDark: { value: 0 },
+    uDrops: { value: state.drops },
+    uRipples: { value: state.ripples },
+  };
+  const material = new THREE.ShaderMaterial({
+    vertexShader: "void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }",
+    fragmentShader: backdropFragment,
+    defines: { LINEAR_OUTPUT: "" },
+    uniforms,
+    depthTest: false,
+    depthWrite: false,
+  });
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+  quad.frustumCulled = false;
+  const scene = new THREE.Scene();
+  scene.add(quad);
+  const camera = new THREE.Camera();
+  return {
+    texture: target.texture,
+    resize(width: number, height: number) {
+      const ratio = Math.min(window.devicePixelRatio, 1.5);
+      target.setSize(Math.round(width * ratio), Math.round(height * ratio));
+      uniforms.uResolution.value.set(target.width, target.height);
+    },
+    render(seconds: number) {
+      state.advance(seconds);
+      uniforms.uTime.value = state.time;
+      uniforms.uDark.value = state.dark;
+      renderer.setRenderTarget(target);
+      renderer.render(scene, camera);
+      renderer.setRenderTarget(null);
+    },
+    dispose() {
+      disconnect();
+      quad.geometry.dispose();
+      material.dispose();
+      target.dispose();
+    },
+  };
+}
+
 export function createContainerScene(
   host: HTMLElement,
   container: ProductContainer,
-  options: { autoRotate: boolean; onUserTurn?: () => void; onLabelError?: () => void; onReady?: () => void }
+  options: { autoRotate: boolean; backdropPlaying: boolean; onUserTurn?: () => void; onLabelError?: () => void; onReady?: () => void }
 ): ContainerSceneController {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -102,7 +157,10 @@ export function createContainerScene(
   canvas.style.touchAction = "none";
   host.appendChild(canvas);
 
+  const backdrop = liveBackdrop(renderer, host);
+  let backdropPlaying = options.backdropPlaying;
   const scene = new THREE.Scene();
+  scene.background = backdrop.texture;
   const pmrem = new THREE.PMREMGenerator(renderer);
   const room = studioEnvironment();
   const environment = pmrem.fromScene(room, 0.02).texture;
@@ -146,6 +204,7 @@ export function createContainerScene(
     const { clientWidth: width, clientHeight: height } = host;
     if (!width || !height) return;
     renderer.setSize(width, height, false);
+    backdrop.resize(width, height);
     camera.aspect = width / height;
     // Fit the whole container at any angle.
     const extent = Math.hypot(model.height / 2, model.radius);
@@ -166,7 +225,6 @@ export function createContainerScene(
     pivot.add(model.group);
     pivot.quaternion.copy(orientation(initialContainerView));
     previous.copy(pivot.quaternion);
-    scene.background = model.background;
     shadow = new THREE.Mesh(
       new THREE.PlaneGeometry(1, 1),
       new THREE.MeshBasicMaterial({ map: model.shadow, transparent: true, depthWrite: false })
@@ -286,6 +344,7 @@ export function createContainerScene(
         shadow.scale.setScalar(footprint);
       }
     }
+    backdrop.render(backdropPlaying ? dt : 0);
     renderer.render(scene, camera);
   }
 
@@ -299,6 +358,9 @@ export function createContainerScene(
     setAutoRotate(on) {
       autoRotate = on;
       if (on) tween = null;
+    },
+    setBackdropPlaying(on) {
+      backdropPlaying = on;
     },
     turn(azimuth, polar) {
       const from = tween?.to ?? pivot.quaternion;
@@ -320,6 +382,7 @@ export function createContainerScene(
       canvas.removeEventListener("pointerup", pointerUp);
       canvas.removeEventListener("pointercancel", pointerUp);
       model?.dispose();
+      backdrop.dispose();
       if (shadow) {
         shadow.geometry.dispose();
         (shadow.material as THREE.Material).dispose();
